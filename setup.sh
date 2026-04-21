@@ -44,6 +44,7 @@ sudo systemctl stop sv_truck_fats
 sudo systemctl enable sv_truck_fats
 sudo systemctl enable sv_truck_fats
 sudo systemctl restart sv_truck_fats
+sudo systemctl start sv_truck_fats
 sudo systemctl status sv_truck_fats
 
 sudo journalctl -u sv_truck_fats.service -f

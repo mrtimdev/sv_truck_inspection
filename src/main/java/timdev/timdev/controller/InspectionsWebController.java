@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -76,7 +77,6 @@ public class InspectionsWebController {
     @Autowired
     private TruckInspectionService truckService;
 
-
     // truck's inspection list
     @GetMapping
     public Object index(
@@ -88,9 +88,7 @@ public class InspectionsWebController {
             @RequestParam(value = "expiredFromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredFromDate,
             @RequestParam(value = "expiredToDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredToDate,
             @RequestParam(value = "export", required = false) String export,
-            HttpServletResponse response
-    ) throws IOException 
-        {
+            HttpServletResponse response) throws IOException {
 
         List<TruckInspection> allTrucks;
         if (licensePlate != null && !licensePlate.isEmpty()) {
@@ -103,40 +101,41 @@ public class InspectionsWebController {
 
         allTrucks.sort((a, b) -> {
             int colorCompare = Integer.compare(getColorPriority(a), getColorPriority(b));
-            if (colorCompare != 0) return colorCompare;
+            if (colorCompare != 0)
+                return colorCompare;
 
             // Same color group → sort by days ascending (most expired first)
             return Long.compare(a.expiredDurationDays(), b.expiredDurationDays());
         });
 
         // allTrucks.sort((a, b) -> {
-        //     long da = a.expiredDurationDays() - 30;
-        //     long db = b.expiredDurationDays() - 30;
+        // long da = a.expiredDurationDays() - 30;
+        // long db = b.expiredDurationDays() - 30;
 
-        //     boolean aExpired = da < 0;
-        //     boolean bExpired = db < 0;
+        // boolean aExpired = da < 0;
+        // boolean bExpired = db < 0;
 
-        //     if (aExpired && bExpired) {
-        //         return Long.compare(da, db); // reverse for expired ones
-        //     } else if (aExpired) {
-        //         return -1; // expired ones first
-        //     } else if (bExpired) {
-        //         return 1;
-        //     }
-        //     return Long.compare(da, db); // normal for non-expired
+        // if (aExpired && bExpired) {
+        // return Long.compare(da, db); // reverse for expired ones
+        // } else if (aExpired) {
+        // return -1; // expired ones first
+        // } else if (bExpired) {
+        // return 1;
+        // }
+        // return Long.compare(da, db); // normal for non-expired
         // });
 
         List<TruckInspection> trucks;
         int totalPages;
         int size;
-        
+
         if ("all".equalsIgnoreCase(sizeParam)) {
             size = Integer.MAX_VALUE;
         } else {
-            size = Integer.parseInt(sizeParam); 
+            size = Integer.parseInt(sizeParam);
         }
         if (showAll) {
-            trucks = allTrucks; 
+            trucks = allTrucks;
             totalPages = 1;
         } else {
             int fromIndex = page * size;
@@ -151,7 +150,7 @@ public class InspectionsWebController {
 
         if ("excel".equalsIgnoreCase(export)) {
             exportInspectionsToExcel(trucks, response);
-            return null; 
+            return null;
         }
 
         model.addAttribute("trucks", trucks);
@@ -167,19 +166,20 @@ public class InspectionsWebController {
         return "inspections/list";
     }
 
-    private void exportInspectionsToExcel(List<TruckInspection> trucks, HttpServletResponse response) throws IOException {
+    private void exportInspectionsToExcel(List<TruckInspection> trucks, HttpServletResponse response)
+            throws IOException {
         // Set response headers
         String fileName = "Inspections-Schedule-Reports-" + LocalDate.now() + ".xlsx";
         String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8.toString())
                 .replace("+", "%20");
-        
+
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodedFileName);
         response.setCharacterEncoding("UTF-8");
-            // Create workbook and sheet
+        // Create workbook and sheet
         Workbook workbook = new XSSFWorkbook();
         Sheet sheet = workbook.createSheet("Inspections Report");
-        
+
         // Create header row with styling
         Row headerRow = sheet.createRow(0);
         CellStyle headerStyle = createHeaderStyle(workbook);
@@ -193,20 +193,19 @@ public class InspectionsWebController {
         whiteFont.setBold(true);
         whiteFont.setColor(IndexedColors.WHITE.getIndex());
         greenHeaderStyle.setFont(whiteFont);
-        
+
         String[] headers = {
-            "#", "License Plate", 
-            "Inspection Date", "Inspection Expired Date", "Inspection Quantity",
-            "Inspection Note", "Inspection Expired Durations", "Created", "Created By", 
+                "#", "License Plate",
+                "Inspection Date", "Inspection Expired Date", "Inspection Quantity",
+                "Inspection Note", "Inspection Expired Durations", "Created", "Created By",
         };
         Set<String> greenHeaders = Set.of(
-            "Inspection Date",
-            "Inspection Expired Date",
-            "Inspection Quantity",
-            "Inspection Note",
-            "Inspection Expired Durations"
-        );
-        
+                "Inspection Date",
+                "Inspection Expired Date",
+                "Inspection Quantity",
+                "Inspection Note",
+                "Inspection Expired Durations");
+
         for (int i = 0; i < headers.length; i++) {
             Cell cell = headerRow.createCell(i);
             cell.setCellValue(headers[i]);
@@ -218,29 +217,36 @@ public class InspectionsWebController {
             }
             sheet.setColumnWidth(i, 5000); // Set column width
         }
-        
+
         // Create data rows with color coding
         int rowNum = 1;
         for (int i = 0; i < trucks.size(); i++) {
             TruckInspection truck = trucks.get(i);
             Row row = sheet.createRow(rowNum++);
-            
+
             // Apply color style based on oil balance
             CellStyle rowStyle = getInspectionCellStyle(workbook, truck);
 
             // Last Fat change data
-            String inspectionDate = truck.getLasInspection() != null && truck.getLasInspection().getDate() != null ?
-                truck.getLasInspection().getDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy")) : "";
+            String inspectionDate = truck.getLasInspection() != null && truck.getLasInspection().getDate() != null
+                    ? truck.getLasInspection().getDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"))
+                    : "";
 
-            String inspectionExpiredDate = truck.getLasInspection() != null && truck.getLasInspection().getExpiredDate() != null ?
-                truck.getLasInspection().getExpiredDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy")) : "";
-            Integer quantity = truck.getLasInspection() != null ? truck.getLasInspection().getQuantity() : null;
+            String inspectionExpiredDate = truck.getLasInspection() != null
+                    && truck.getLasInspection().getExpiredDate() != null
+                            ? truck.getLasInspection().getExpiredDate()
+                                    .format(DateTimeFormatter.ofPattern("MMM dd, yyyy"))
+                            : "";
+            String quantity = truck.getLasInspection() != null ? truck.getLasInspection().getTotalDaysInclusive()
+                    : null;
             String note = truck.getLasInspection() != null ? truck.getLasInspection().getNote() : null;
-            String expiredDurations = truck.getLasInspection() != null ? truck.getLasInspection().expiredDurationText() : null;
+            String expiredDurations = truck.getLasInspection() != null ? truck.getLasInspection().expiredDurationText()
+                    : null;
 
-            String createdBy = truck.getLasInspection() != null ? truck.getLasInspection().getCreatedBy().fullName() : "";
+            String createdBy = truck.getLasInspection() != null ? truck.getLasInspection().getCreatedBy().fullName()
+                    : "";
             String created = truck.getLasInspection() != null ? truck.getLasInspection().getCreatedAgo() : "";
-            
+
             // Populate data
             createCell(row, 0, i + 1, rowStyle); // #
             createCell(row, 1, truck.getLicensePlate(), rowStyle);
@@ -252,12 +258,12 @@ public class InspectionsWebController {
             createCell(row, 7, created, rowStyle);
             createCell(row, 8, createdBy, rowStyle);
         }
-        
+
         // Auto-size columns for better fit
         for (int i = 0; i < headers.length; i++) {
             sheet.autoSizeColumn(i);
         }
-        
+
         // Stream the workbook to response
         try (ServletOutputStream outputStream = response.getOutputStream()) {
             workbook.write(outputStream);
@@ -269,7 +275,7 @@ public class InspectionsWebController {
 
     private void createInspectionReportCell(Row row, int column, Object value) {
         Cell cell = row.createCell(column);
-        
+
         if (value == null) {
             cell.setCellValue("");
         } else if (value instanceof String) {
@@ -287,11 +293,10 @@ public class InspectionsWebController {
         }
     }
 
-
     private void createCell(Row row, int column, Object value, CellStyle style) {
         Cell cell = row.createCell(column);
         cell.setCellStyle(style);
-        
+
         if (value == null) {
             cell.setCellValue("");
         } else if (value instanceof String) {
@@ -321,8 +326,6 @@ public class InspectionsWebController {
         // Default font
         Font font = workbook.createFont();
         font.setColor(IndexedColors.BLACK.getIndex());
-
-        
 
         style.setFont(font);
         return style;
@@ -377,58 +380,58 @@ public class InspectionsWebController {
         return style;
     }
 
-
-
     private CellStyle createHeaderStyle(Workbook workbook) {
         CellStyle style = workbook.createCellStyle();
-        
+
         // Background color
         style.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        
+
         // Borders
         style.setBorderBottom(BorderStyle.THIN);
         style.setBorderTop(BorderStyle.THIN);
         style.setBorderLeft(BorderStyle.THIN);
         style.setBorderRight(BorderStyle.THIN);
-        
+
         // Font
         Font font = workbook.createFont();
         font.setBold(true);
         font.setFontHeightInPoints((short) 11);
         style.setFont(font);
-        
+
         // Alignment
         style.setAlignment(HorizontalAlignment.CENTER);
         // style.setVerticalAlignment(VerticalAlignment.MIDDLE);
-        
+
         return style;
     }
 
     // private int getColorPriority(TruckInspection truck) {
-    //     if (truck.getLastInspection() == null) return 3;
-    //     if (truck.getLastInspection().isExpired()) return 0; // expired → no priority
+    // if (truck.getLastInspection() == null) return 3;
+    // if (truck.getLastInspection().isExpired()) return 0; // expired → no priority
 
-    //     long daysRemaining = truck.getLastInspection().expiredDurationDays() - 30;
+    // long daysRemaining = truck.getLastInspection().expiredDurationDays() - 30;
 
-    //     if (daysRemaining > 0 && daysRemaining <= 30) {
-    //     // Will expire within the next 30 days
-    //     return 2;
-    //     } else if (daysRemaining < 0) {
-    //         // Already expired → red
-    //         return 1;
-    //     }
-    //     // More than 30 days left → normal
-    //     return 4;
+    // if (daysRemaining > 0 && daysRemaining <= 30) {
+    // // Will expire within the next 30 days
+    // return 2;
+    // } else if (daysRemaining < 0) {
+    // // Already expired → red
+    // return 1;
+    // }
+    // // More than 30 days left → normal
+    // return 4;
     // }
 
     private int getColorPriority(TruckInspection truck) {
-        if (truck.getLastInspection() == null) return 4;
-        
+        if (truck.getLastInspection() == null)
+            return 4;
+
         long days = truck.expiredDurationDays();
 
         if (days <= 30) {
-            if (truck.getLastInspection().isExpired()) return 0;
+            if (truck.getLastInspection().isExpired())
+                return 0;
             return 1; // 🔴 red — expired or will expire soon
         } else if (days <= 90) {
             return 2; // 🟡 yellow — mid-term expiring
@@ -436,52 +439,47 @@ public class InspectionsWebController {
         return 3; // ⚪ normal
     }
 
-
-
     @GetMapping("/reports")
     public Object inspectionsReports(
-        Model model,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "50") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-        @RequestParam(value = "licensePlate", required = false) String licensePlate,
-        @RequestParam(name = "truckId", required = false) Long truckId,
-        @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
-        @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
-        @RequestParam(value = "expiredFromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredFromDate,
-        @RequestParam(value = "expiredToDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredToDate,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response
-    ) throws IOException  {
+            Model model,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "50") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(name = "truckId", required = false) Long truckId,
+            @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+            @RequestParam(value = "expiredFromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredFromDate,
+            @RequestParam(value = "expiredToDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredToDate,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response) throws IOException {
         model.addAttribute("inspections", inspectionService.findAll());
-        
+
         List<Inspection> inspections;
         int totalPages = 1;
         int size;
-        
+
         if ("all".equalsIgnoreCase(sizeParam)) {
             size = Integer.MAX_VALUE;
         } else {
-            size = Integer.parseInt(sizeParam); 
+            size = Integer.parseInt(sizeParam);
         }
 
-       if(truckId != null) {
-        TruckInspection truck = truckService.findById(truckId)
-                .orElseThrow(() -> new RuntimeException("Truck not found"));
+        if (truckId != null) {
+            TruckInspection truck = truckService.findById(truckId)
+                    .orElseThrow(() -> new RuntimeException("Truck not found"));
             licensePlate = truck.getLicensePlate();
-       }
+        }
 
         if (showAll) {
-            
+
             inspections = inspectionService.findAllFiltered(
-                licensePlate, fromDate, toDate, expiredFromDate, expiredToDate
-            );
+                    licensePlate, fromDate, toDate, expiredFromDate, expiredToDate);
 
         } else {
             Pageable pageable = PageRequest.of(page, size);
             Page<Inspection> itemsPage = inspectionService.findAllFilteredWithPageable(
-                licensePlate, fromDate, toDate, expiredFromDate, expiredToDate, pageable
-            );
+                    licensePlate, fromDate, toDate, expiredFromDate, expiredToDate, pageable);
             inspections = itemsPage.getContent();
             totalPages = itemsPage.getTotalPages();
         }
@@ -489,10 +487,9 @@ public class InspectionsWebController {
         List<Inspection> inspectionsList = new ArrayList<>(inspections);
         inspectionsList.sort(createStatusComparator());
 
-
         if ("excel".equalsIgnoreCase(export)) {
             exportInspectionsReportToExcel(inspectionsList, response);
-            return null; 
+            return null;
         }
 
         model.addAttribute("inspections", inspectionsList);
@@ -500,12 +497,11 @@ public class InspectionsWebController {
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);
         model.addAttribute("showAll", showAll);
-        model.addAttribute("licensePlate", licensePlate);  
+        model.addAttribute("licensePlate", licensePlate);
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
         model.addAttribute("expiredFromDate", expiredFromDate);
         model.addAttribute("expiredToDate", expiredToDate);
-
 
         model.addAttribute("selectedTruckInspectionId", truckId != null ? truckId : null);
         model.addAttribute("inspection", new Inspection());
@@ -513,20 +509,20 @@ public class InspectionsWebController {
         return "inspections/reports";
     }
 
-
-    private void exportInspectionsReportToExcel(List<Inspection> inspections, HttpServletResponse response) throws IOException {
+    private void exportInspectionsReportToExcel(List<Inspection> inspections, HttpServletResponse response)
+            throws IOException {
         // Set response headers
         String fileName = "Inspections-Reports-" + LocalDate.now() + ".xlsx";
         String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8.toString())
                 .replace("+", "%20");
-        
+
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodedFileName);
         response.setCharacterEncoding("UTF-8");
-            // Create workbook and sheet
+        // Create workbook and sheet
         Workbook workbook = new XSSFWorkbook();
         Sheet sheet = workbook.createSheet("Inspections Report");
-        
+
         // Create header row with styling
         Row headerRow = sheet.createRow(0);
         CellStyle headerStyle = createHeaderStyle(workbook);
@@ -540,17 +536,16 @@ public class InspectionsWebController {
         whiteFont.setBold(true);
         whiteFont.setColor(IndexedColors.WHITE.getIndex());
         greenHeaderStyle.setFont(whiteFont);
-        
+
         String[] headers = {
-            "#", "Date", "License Plate", "Expired Date", "Quantity", "Note", "Created", "Created By", 
+                "#", "Date", "License Plate", "Expired Date", "Quantity", "Note", "Created", "Created By",
         };
         Set<String> greenHeaders = Set.of(
-            "Date",
-            "Expired Date",
-            "Quantity",
-            "Note"
-        );
-        
+                "Date",
+                "Expired Date",
+                "Quantity",
+                "Note");
+
         for (int i = 0; i < headers.length; i++) {
             Cell cell = headerRow.createCell(i);
             cell.setCellValue(headers[i]);
@@ -562,25 +557,26 @@ public class InspectionsWebController {
             }
             sheet.setColumnWidth(i, 5000); // Set column width
         }
-        
+
         // Create data rows with color coding
         int rowNum = 1;
         for (int i = 0; i < inspections.size(); i++) {
             Inspection inspection = inspections.get(i);
             Row row = sheet.createRow(rowNum++);
-            
+
             // Apply color style based on oil balance
             CellStyle rowStyle = getInspectionReportCellStyle(workbook, inspection);
 
             // Last Fat change data
             String inspectionDate = inspection.getDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
 
-            String inspectionExpiredDate = inspection.getExpiredDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
-            Integer quantity = inspection.getQuantity();
+            String inspectionExpiredDate = inspection.getExpiredDate()
+                    .format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
+            String quantity = inspection.getTotalDaysInclusive();
             String note = inspection.getNote();
             String createdBy = inspection.getCreatedBy().fullName();
             String created = inspection.getCreatedAgo();
-            
+
             // Populate data
             createInspectionReportCell(row, 0, i + 1); // #
             createInspectionReportCell(row, 1, inspectionDate);
@@ -591,12 +587,12 @@ public class InspectionsWebController {
             createInspectionReportCell(row, 6, created);
             createInspectionReportCell(row, 7, createdBy);
         }
-        
+
         // Auto-size columns for better fit
         for (int i = 0; i < headers.length; i++) {
             sheet.autoSizeColumn(i);
         }
-        
+
         // Stream the workbook to response
         try (ServletOutputStream outputStream = response.getOutputStream()) {
             workbook.write(outputStream);
@@ -608,34 +604,30 @@ public class InspectionsWebController {
 
     private Comparator<Inspection> createStatusComparator() {
         Map<InspectionStatus, Integer> statusOrder = Map.of(
-            InspectionStatus.ACTIVE, 1,
-            InspectionStatus.COMPLETED, 2,
-            InspectionStatus.EXPIRED, 3
-        );
+                InspectionStatus.ACTIVE, 1,
+                InspectionStatus.COMPLETED, 2,
+                InspectionStatus.EXPIRED, 3);
 
         return Comparator
                 .comparingInt((Inspection i) -> statusOrder.getOrDefault(i.getStatus(), 99))
                 .thenComparingLong(Inspection::expiredDurationDays);
     }
 
-
     @GetMapping("/create")
     public String createForm(@RequestParam(name = "truck_id", required = false) Long truckId, Model model) {
-        
+
         InspectionRequestDTO inspectionDTO = new InspectionRequestDTO();
-        
+
         if (truckId != null) {
             inspectionDTO.setTruckInspectionId(truckId);
         } else {
             inspectionDTO.setTruckInspectionId(null);
             // Truck truck = truckService.findById(truckId)
-            //     .orElseThrow(() -> new RuntimeException("Truck not found"));
+            // .orElseThrow(() -> new RuntimeException("Truck not found"));
 
             // model.addAttribute("selectedTruck", truck);
         }
-        
 
-        
         model.addAttribute("selectedTruckInspectionId", truckId != null ? truckId : null);
         model.addAttribute("inspectionForm", inspectionDTO);
         model.addAttribute("inspection", new Inspection());
@@ -646,19 +638,18 @@ public class InspectionsWebController {
 
     @PostMapping("/save")
     public String save(
-        @Valid @ModelAttribute("inspectionForm") InspectionRequestDTO inspectionDTO,
-        BindingResult result,
-        Model model,
-        RedirectAttributes redirectAttributes,
-        @AuthenticationPrincipal CustomUserDetails userDetails,
-        @RequestParam(value = "action", required = false) String action,
-        @RequestParam(value = "formType", required = false) String formType
-    ) {
+            @Valid @ModelAttribute("inspectionForm") InspectionRequestDTO inspectionDTO,
+            BindingResult result,
+            Model model,
+            RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(value = "action", required = false) String action,
+            @RequestParam(value = "formType", required = false) String formType) {
         if (result.hasErrors()) {
             model.addAttribute("inspectionForm", inspectionDTO);
             model.addAttribute("inspection", new Inspection());
             model.addAttribute("trucks", truckService.getAll());
-            if(inspectionDTO.getId() != null && "edit".equals(formType)) {
+            if (inspectionDTO.getId() != null && "edit".equals(formType)) {
                 return "inspections/edit";
             }
             return "inspections/form";
@@ -670,22 +661,31 @@ public class InspectionsWebController {
             return "inspections/form";
         }
 
-       
         List<Inspection> overlaps = inspectionService.findOverlappingInspections(
-            truck.getId(),
-            inspectionDTO.getDate(),
-            inspectionDTO.getExpiredDate()
-        );
+                truck.getId(),
+                inspectionDTO.getDate(),
+                inspectionDTO.getExpiredDate());
 
         if (inspectionDTO.getId() != null) {
             overlaps = overlaps.stream()
                     .filter(i -> !i.getId().equals(inspectionDTO.getId()))
                     .toList();
         }
+        // don't allow overlap with other active inspections
+        /*
+         * if (!overlaps.isEmpty()) {
+         * redirectAttributes.addFlashAttribute("error", truck.getLicensePlate() +
+         * " Inspection overlaps with an existing active inspection!");
+         * return "redirect:/inspections/create";
+         * }
+         */
 
-        if (!overlaps.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", truck.getLicensePlate() + " Inspection overlaps with an existing active inspection!");
-            return "redirect:/inspections/create";
+        if (inspectionDTO.getDate() != null && inspectionDTO.getExpiredDate() != null) {
+
+            if (inspectionDTO.getExpiredDate().isBefore(inspectionDTO.getDate())) {
+                redirectAttributes.addFlashAttribute("error", "Expired date must be after start date");
+                return "redirect:/inspections/create";
+            }
         }
 
         // ✅ Complete all old inspections for this truck
@@ -696,7 +696,7 @@ public class InspectionsWebController {
                 inspectionService.save(old);
             }
         }
-        
+
         User user = userDetails.getUser();
         Inspection inspection;
         if (inspectionDTO.getId() != null) {
@@ -711,49 +711,56 @@ public class InspectionsWebController {
             inspection.setStatus(InspectionStatus.ACTIVE);
         }
 
-        
-
         inspection.setDate(inspectionDTO.getDate());
         inspection.setExpiredDate(inspectionDTO.getExpiredDate());
-        inspection.setQuantity(inspectionDTO.getQuantity());
+        inspection.setQuantity(getTotalDaysInclusive(inspectionDTO.getDate(), inspectionDTO.getExpiredDate()));
         inspection.setNote(inspectionDTO.getNote());
         inspection.setTruckInspection(truck);
 
-        
-
         truck.setExpiredDate(inspectionDTO.getExpiredDate());
         truckService.save(truck);
-        
-
 
         inspection.setCreatedAt(LocalDateTime.now());
-        
 
         inspectionService.save(inspection);
 
-        if("edit".equals(formType)) {
-            redirectAttributes.addFlashAttribute("success", truck.getLicensePlate() + " Inspection saved change successfully.");
-            return "redirect:/inspections/reports?licensePlate="+truck.getLicensePlate();
+        if ("edit".equals(formType)) {
+            redirectAttributes.addFlashAttribute("success",
+                    truck.getLicensePlate() + " Inspection saved change successfully.");
+            return "redirect:/inspections/reports?licensePlate=" + truck.getLicensePlate();
         } else {
-            if (null == action) { 
-            redirectAttributes.addFlashAttribute("success", truck.getLicensePlate() + " Inspection saved successfully.");
-            return "redirect:/inspections";
-        } else 
-            switch (action) {
-                case "submit" -> {
-                    redirectAttributes.addFlashAttribute("success", truck.getLicensePlate() + " Inspection submitted successfully.");
-                    return "redirect:/inspections";
+            if (null == action) {
+                redirectAttributes.addFlashAttribute("success",
+                        truck.getLicensePlate() + " Inspection saved successfully.");
+                return "redirect:/inspections";
+            } else
+                switch (action) {
+                    case "submit" -> {
+                        redirectAttributes.addFlashAttribute("success",
+                                truck.getLicensePlate() + " Inspection submitted successfully.");
+                        return "redirect:/inspections";
+                    }
+                    case "save_continue" -> {
+                        redirectAttributes.addFlashAttribute("success",
+                                truck.getLicensePlate() + " Inspection saved. Continue more entry.");
+                        return "redirect:/inspections/create";
+                    }
+                    default -> {
+                        redirectAttributes.addFlashAttribute("success",
+                                truck.getLicensePlate() + " Inspection saved successfully.");
+                        return "redirect:/inspections";
+                    }
                 }
-                case "save_continue" -> {
-                    redirectAttributes.addFlashAttribute("success", truck.getLicensePlate() + " Inspection saved. Continue more entry.");
-                    return "redirect:/inspections/create";
-                }
-                default -> {
-                    redirectAttributes.addFlashAttribute("success", truck.getLicensePlate() + " Inspection saved successfully.");
-                    return "redirect:/inspections";
-                }
-            }
         }
+    }
+
+    private Integer getTotalDaysInclusive(LocalDate start, LocalDate end) {
+        if (start == null || end == null)
+            return 0;
+
+        long days = ChronoUnit.DAYS.between(start, end) + 1;
+
+        return (int) Math.max(days, 0);
     }
 
     @GetMapping("/edit/{id}")
@@ -767,24 +774,23 @@ public class InspectionsWebController {
     }
 
     private InspectionRequestDTO toDto(Inspection inspection) {
-        if (inspection == null) return null;
+        if (inspection == null)
+            return null;
         InspectionRequestDTO dto = new InspectionRequestDTO();
         dto.setId(inspection.getId());
         dto.setDate(inspection.getDate());
-        dto.setTruckInspectionId(inspection.getTruckInspection() != null ? inspection.getTruckInspection().getId() : null);
+        dto.setTruckInspectionId(
+                inspection.getTruckInspection() != null ? inspection.getTruckInspection().getId() : null);
         dto.setExpiredDate(inspection.getExpiredDate());
         dto.setQuantity(inspection.getQuantity());
         dto.setNote(inspection.getNote());
         return dto;
     }
 
-
-
-   @GetMapping("/delete/{id}")
+    @GetMapping("/delete/{id}")
     public String deleteInspection(
             @PathVariable Long id,
-            RedirectAttributes redirectAttributes
-    ) {
+            RedirectAttributes redirectAttributes) {
         try {
             Optional<Inspection> inspectionOpt = inspectionService.findById(id);
             if (inspectionOpt.isEmpty()) {
@@ -826,19 +832,16 @@ public class InspectionsWebController {
         return "redirect:/inspections/reports";
     }
 
-
-
-
     @GetMapping("/import")
     public String showImportForm() {
-        return "inspections/import"; 
+        return "inspections/import";
     }
 
     @PostMapping("/import")
     public String importExcel(@RequestParam("file") MultipartFile file, RedirectAttributes redirectAttributes,
-                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         try (InputStream is = file.getInputStream();
-            Workbook workbook = WorkbookFactory.create(is)) {
+                Workbook workbook = WorkbookFactory.create(is)) {
 
             Sheet sheet = workbook.getSheetAt(0);
             User user = userDetails.getUser();
@@ -846,7 +849,8 @@ public class InspectionsWebController {
             // Skip header row (row 0)
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
+                if (row == null)
+                    continue;
 
                 String licensePlate = row.getCell(1).getStringCellValue().trim();
                 TruckInspection truck = truckService.findByLicensePlate(licensePlate).orElse(null);
@@ -854,8 +858,6 @@ public class InspectionsWebController {
                     // Skip if no truck found
                     continue;
                 }
-
-                
 
                 int quantity = (int) row.getCell(2).getNumericCellValue();
 
@@ -869,15 +871,14 @@ public class InspectionsWebController {
 
                 String note = (row.getCell(5) != null) ? row.getCell(5).getStringCellValue() : "";
 
-
                 List<Inspection> overlaps = inspectionService.findOverlappingInspections(
-                    truck.getId(),
-                    date,
-                    expiredDate
-                );
+                        truck.getId(),
+                        date,
+                        expiredDate);
 
                 if (!overlaps.isEmpty()) {
-                    redirectAttributes.addFlashAttribute("error", truck.getLicensePlate() + " Inspection overlaps with an existing active inspection!");
+                    redirectAttributes.addFlashAttribute("error",
+                            truck.getLicensePlate() + " Inspection overlaps with an existing active inspection!");
                     return "redirect:/inspections/import";
                 }
 
@@ -913,28 +914,30 @@ public class InspectionsWebController {
         return "redirect:/inspections";
     }
 
-
     private LocalDate parseExcelDate(Cell cell) {
-        if (cell == null) return null;
+        if (cell == null)
+            return null;
 
         try {
             if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
                 return cell.getLocalDateTimeCellValue().toLocalDate();
             } else if (cell.getCellType() == CellType.STRING) {
                 String dateStr = cell.getStringCellValue().trim();
-                if (dateStr.isEmpty()) return null;
+                if (dateStr.isEmpty())
+                    return null;
 
                 DateTimeFormatter[] formatters = {
-                    DateTimeFormatter.ofPattern("dd-MMM-yy"),
-                    DateTimeFormatter.ofPattern("dd/MM/yy"),
-                    DateTimeFormatter.ofPattern("yyyy-MM-dd"),
-                    DateTimeFormatter.ofPattern("MM/dd/yyyy")
+                        DateTimeFormatter.ofPattern("dd-MMM-yy"),
+                        DateTimeFormatter.ofPattern("dd/MM/yy"),
+                        DateTimeFormatter.ofPattern("yyyy-MM-dd"),
+                        DateTimeFormatter.ofPattern("MM/dd/yyyy")
                 };
 
                 for (DateTimeFormatter fmt : formatters) {
                     try {
                         return LocalDate.parse(dateStr, fmt);
-                    } catch (DateTimeParseException ignored) {}
+                    } catch (DateTimeParseException ignored) {
+                    }
                 }
                 throw new RuntimeException("Unsupported date format: " + dateStr);
             }
@@ -953,7 +956,7 @@ public class InspectionsWebController {
 
         // Header row
         Row header = sheet.createRow(0);
-        String[] columns = {"NO", "ស្លាកលេខ", "ចំនួនភ្លៅ", "ថ្ងៃចូលឆៀក", "សពុលភាពឆៀក", "ផ្សេងៗ"};
+        String[] columns = { "NO", "ស្លាកលេខ", "ចំនួនភ្លៅ", "ថ្ងៃចូលឆៀក", "សពុលភាពឆៀក", "ផ្សេងៗ" };
         for (int i = 0; i < columns.length; i++) {
             Cell cell = header.createCell(i);
             cell.setCellValue(columns[i]);
@@ -971,8 +974,8 @@ public class InspectionsWebController {
 
         // Sample rows
         Object[][] sampleData = {
-                {1, "3E-9570", 2, "08-Jan-25", "08-Jan-26", "Note your reason!"},
-                {2, "3E-3363", 2, "22-Aug-24", "22-Aug-25", ""}
+                { 1, "3E-9570", 2, "08-Jan-25", "08-Jan-26", "Note your reason!" },
+                { 2, "3E-3363", 2, "22-Aug-24", "22-Aug-25", "" }
         };
 
         // Create styles for data cells

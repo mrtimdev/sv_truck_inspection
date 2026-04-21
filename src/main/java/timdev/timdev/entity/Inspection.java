@@ -46,7 +46,7 @@ public class Inspection {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "truck_inspection_id", nullable = false)
-    private TruckInspection truckInspection; 
+    private TruckInspection truckInspection;
 
     private LocalDate expiredDate;
 
@@ -60,10 +60,9 @@ public class Inspection {
     @JoinColumn(name = "created_by")
     private User createdBy;
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")
-    private User updatedBy; 
+    private User updatedBy;
 
     @Column(name = "created_at", updatable = false, nullable = false)
     @CreatedDate
@@ -73,14 +72,15 @@ public class Inspection {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-
     public boolean isExpired() {
-        if (expiredDate == null) return false;
+        if (expiredDate == null)
+            return false;
         return expiredDate.isBefore(LocalDate.now()) || expiredDate.isEqual(LocalDate.now());
     }
 
     public String getCreatedAgo() {
-        if (createdAt == null) return "Unknown";
+        if (createdAt == null)
+            return "Unknown";
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -126,7 +126,8 @@ public class Inspection {
     }
 
     public String getUpdatedAgo() {
-        if (updatedAt == null) return "Never updated";
+        if (updatedAt == null)
+            return "Never updated";
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -171,24 +172,27 @@ public class Inspection {
         return years + " year" + (years > 1 ? "s" : "") + " ago";
     }
 
-
-
-
     public long expiredDurationDays() {
-        if (expiredDate == null) return 0;
+        if (expiredDate == null)
+            return 0;
         return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate) + 1;
     }
 
     public String expiredDurationText() {
-        if (expiredDate == null) return "No expiration date";
+        if (expiredDate == null)
+            return "No expiration date";
         long days = expiredDurationDays();
-        if (days > 0) return days + " days left";
-        else if (days < 0) return Math.abs(days) + " days expired";
-        else return "Expires today";
+        if (days > 0)
+            return days + " days left";
+        else if (days < 0)
+            return Math.abs(days) + " days expired";
+        else
+            return "Expires today";
     }
 
     public String expiredDurationKHText() {
-        if (expiredDate == null) return "មិនមានកាលបរិច្ឆេទផុតកំណត់";
+        if (expiredDate == null)
+            return "មិនមានកាលបរិច្ឆេទផុតកំណត់";
         long days = ChronoUnit.DAYS.between(LocalDate.now(), expiredDate);
 
         if (days < 0) {
@@ -202,11 +206,12 @@ public class Inspection {
         }
     }
 
-
     public String expiredColor_() {
         long days = expiredDurationDays();
-        if (days <= 31) return "bg-red-500 dark:bg-red-700 text-white need-to-inspection"; // less than or equal 31 days
-        else if (days <= 90) return "bg-yellow-500 dark:bg-yellow-600 text-white need-to-inspection"; // 32-90 days
+        if (days <= 31)
+            return "bg-red-500 dark:bg-red-700 text-white need-to-inspection"; // less than or equal 31 days
+        else if (days <= 90)
+            return "bg-yellow-500 dark:bg-yellow-600 text-white need-to-inspection"; // 32-90 days
         return "insufficient"; // more than 90 days → normal
     }
 
@@ -223,11 +228,6 @@ public class Inspection {
         // More than 30 days left → normal
         return "insufficient";
     }
-
-
-
-
-
 
     public Long getId() {
         return id;
@@ -309,14 +309,27 @@ public class Inspection {
         this.updatedAt = updatedAt;
     }
 
-
     public InspectionStatus getStatus() {
         return status;
     }
 
-
     public void setStatus(InspectionStatus status) {
         this.status = status;
+    }
+
+    public String getTotalDaysInclusive() {
+        if (date == null || expiredDate == null) {
+            return "0 day";
+        }
+
+        long days = ChronoUnit.DAYS.between(date, expiredDate) + 1;
+
+        // Prevent negative result (if expiredDate < date)
+        if (days <= 0) {
+            return "0 day";
+        }
+
+        return days == 1 ? "1 day" : days + " days";
     }
 
 }
