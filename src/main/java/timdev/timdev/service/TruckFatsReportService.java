@@ -42,10 +42,16 @@ public class TruckFatsReportService {
         return reportRepo.findAll(pageable);
     }
 
-
-
     public Page<TruckFatsReport> getAllWithPageable(Pageable pageable, Long truckId, LocalDate from, LocalDate to) {
         return reportRepo.findFiltered(truckId, from, to, pageable);
+    }
+
+    public Page<TruckFatsReport> getAllWithFilteredPageable(Pageable pageable, Long truckId,
+            LocalDate from, LocalDate to,
+            LocalDate createdAtStartDate, LocalDate createdAtEndDate
+
+    ) {
+        return reportRepo.findAllWithFilters(truckId, from, to, createdAtStartDate, createdAtEndDate, pageable);
     }
 
     public List<TruckFatsReport> getAllFiltered(Long truckId, LocalDate from, LocalDate to) {
@@ -70,9 +76,9 @@ public class TruckFatsReportService {
     public void deleteReport(Long reportId) {
         TruckFatsReport existing = reportRepo.findById(reportId)
                 .orElseThrow(() -> new RuntimeException("Fats report not found"));
-        
+
         Truck truck = existing.getTruck();
-        
+
         // Update truck's next range
         Double newNextRange = truck.getNextFatsRange() - existing.getDistanceKm();
         if (newNextRange < 0) {
@@ -80,10 +86,10 @@ public class TruckFatsReportService {
         }
         truck.setNextFatsRange(newNextRange);
         truck.setStatus(OilStatus.PENDING);
-        
+
         // Save truck first
         truckService.save(truck);
-        
+
         // Then delete the report
         reportRepo.delete(existing);
     }

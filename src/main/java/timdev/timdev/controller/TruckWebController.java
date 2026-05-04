@@ -920,7 +920,9 @@ public class TruckWebController {
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
             @RequestParam(value = "truck_id", required = false) Long truckId,
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
-            @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate) {
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+            @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate) {
         List<Truck> trucks = truckService.getAll();
 
         int size;
@@ -932,7 +934,8 @@ public class TruckWebController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckFatsReport> truckPage = fatsReportService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+        Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                toDate, createdAtStartDate, createdAtEndDate);
 
         // put everything into model
         model.addAttribute("reports", truckPage);
@@ -945,6 +948,8 @@ public class TruckWebController {
         model.addAttribute("selectedTruckId", truckId != null ? truckId : null);
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
+        model.addAttribute("createdAtStartDate", createdAtStartDate);
+        model.addAttribute("createdAtEndDate", createdAtEndDate);
         model.addAttribute("trucks", trucks);
 
         return "fats_shoot/reports";
@@ -1317,7 +1322,9 @@ public class TruckWebController {
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
             @RequestParam(value = "truck_id", required = false) Long truckId,
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
-            @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate) {
+            @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+            @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate) {
         List<Truck> trucks = truckService.getAll();
 
         int size;
@@ -1328,7 +1335,9 @@ public class TruckWebController {
             size = Integer.parseInt(sizeParam);
         }
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckOilsReport> truckPage = oilsReportService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+        Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                toDate,
+                createdAtStartDate, createdAtEndDate);
 
         // put everything into model
         model.addAttribute("reports", truckPage);
@@ -1341,6 +1350,8 @@ public class TruckWebController {
         model.addAttribute("selectedTruckId", truckId != null ? truckId : null);
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
+        model.addAttribute("createdAtStartDate", createdAtStartDate);
+        model.addAttribute("createdAtEndDate", createdAtEndDate);
         model.addAttribute("trucks", trucks);
 
         return "oils_change/reports";
@@ -1352,6 +1363,8 @@ public class TruckWebController {
             @RequestParam(value = "truck_id", required = false) Long truckId,
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+            @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
             @RequestParam(value = "excel", required = false, defaultValue = "false") boolean excel,
             @RequestParam(value = "pdf", required = false, defaultValue = "false") boolean pdf,
 
@@ -1369,7 +1382,8 @@ public class TruckWebController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckFatsReport> truckPage = fatsReportService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+        Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                toDate, createdAtStartDate, createdAtEndDate);
         List<TruckFatsReport> reports = truckPage.getContent();
 
         if (excel) {
@@ -1659,6 +1673,9 @@ public class TruckWebController {
             @RequestParam(value = "truck_id", required = false) Long truckId,
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+            @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
+
             @RequestParam(value = "excel", required = false, defaultValue = "false") boolean excel,
             @RequestParam(value = "pdf", required = false, defaultValue = "false") boolean pdf,
             @RequestParam(value = "page", defaultValue = "0") int page,
@@ -1675,7 +1692,9 @@ public class TruckWebController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckOilsReport> truckPage = oilsReportService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+        Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                toDate,
+                createdAtStartDate, createdAtEndDate);
         List<TruckOilsReport> reports = truckPage.getContent();
 
         if (excel) {

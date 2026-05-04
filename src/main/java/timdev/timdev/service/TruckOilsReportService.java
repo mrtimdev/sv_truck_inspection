@@ -40,21 +40,23 @@ public class TruckOilsReportService {
         return reportRepo.findAll(pageable);
     }
 
-
-
     public Page<TruckOilsReport> getAllWithPageable(Pageable pageable, Long truckId, LocalDate from, LocalDate to) {
         return reportRepo.findFiltered(truckId, from, to, pageable);
+    }
+
+    public Page<TruckOilsReport> getAllWithFilteredPageable(Pageable pageable, Long truckId, LocalDate from,
+            LocalDate to, LocalDate createdAtStartDate, LocalDate createdAtEndDate) {
+        return reportRepo.findAllWithFilters(truckId, from, to, createdAtStartDate, createdAtEndDate, pageable);
     }
 
     public List<TruckOilsReport> getAllFiltered(Long truckId, LocalDate from, LocalDate to) {
         return reportRepo.findFiltered(truckId, from, to);
     }
 
-
-
     public List<TruckOilsReport> findTop10ByOrderByDateDesc() {
         return reportRepo.findTop10ByOrderByDateDesc();
     }
+
     @Transactional
     public void delete(TruckOilsReport report) {
         reportRepo.delete(report);
