@@ -17,6 +17,7 @@ public class TruckFatsReportDTO {
     private Double kmForFatsShoot;
     private OilStatus status;
     private String note;
+    private String trailerNumber;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String createdBy;
@@ -55,6 +56,9 @@ public class TruckFatsReportDTO {
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+
+    public String getTrailerNumber() { return trailerNumber; }
+    public void setTrailerNumber(String trailerNumber) { this.trailerNumber = trailerNumber; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

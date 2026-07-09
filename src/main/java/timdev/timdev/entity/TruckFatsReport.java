@@ -76,6 +76,9 @@ public class TruckFatsReport {
     @Column(name = "location_changed")
     private String locationChanged;
 
+    @Column(name = "trailer_number")
+    private String trailerNumber;
+
     @Column(name = "file_path")
     private String filePath;
 
@@ -279,6 +282,14 @@ public class TruckFatsReport {
 
     public void setLocationChanged(String locationChanged) {
         this.locationChanged = locationChanged;
+    }
+
+    public String getTrailerNumber() {
+        return trailerNumber;
+    }
+
+    public void setTrailerNumber(String trailerNumber) {
+        this.trailerNumber = trailerNumber;
     }
 
     public String getFilePath() {

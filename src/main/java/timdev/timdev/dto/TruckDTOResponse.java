@@ -121,6 +121,7 @@ public class TruckDTOResponse {
                     r.setKmForFatsShoot(report.getKmForFatsShoot());
                     r.setStatus(report.getStatus());
                     r.setNote(report.getNote());
+                    r.setTrailerNumber(report.getTrailerNumber());
                     r.setCreatedAt(report.getCreatedAt());
                     r.setUpdatedAt(report.getUpdatedAt());
                     return r;
@@ -156,6 +157,7 @@ public class TruckDTOResponse {
             lastFats.setDate(truck.getLastFatsReport().getDate());
             lastFats.setCurrentKm(truck.getLastFatsReport().getCurrentKm());
             lastFats.setNextRange(truck.getLastFatsReport().getNextRange());
+            lastFats.setTrailerNumber(truck.getLastFatsReport().getTrailerNumber());
             dto.setLastFatsReport(lastFats);
         }
 

@@ -81,6 +81,7 @@ CREATE TABLE truck_fats_reports (
     status VARCHAR(20) NOT NULL,
     note VARCHAR(255),
     location_changed VARCHAR(255),
+    trailer_number VARCHAR(255),
     file_path VARCHAR(255),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,

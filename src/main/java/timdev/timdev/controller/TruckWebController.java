@@ -889,6 +889,7 @@ public class TruckWebController {
         existing.setLiterQuantityOfFats(formReport.getLiterQuantityOfFats());
         existing.setNote(formReport.getNote());
         existing.setLocationChanged(formReport.getLocationChanged());
+        existing.setTrailerNumber(formReport.getTrailerNumber());
 
         existing.setNextRange(nextKmForFatShot);
         existing.setStatus(OilStatus.COMPLETED);
@@ -1396,7 +1397,7 @@ public class TruckWebController {
 
                 // Enable auto-sizing for columns
                 sheet.autoSizeColumn(0);
-                for (int i = 0; i < 13; i++) {
+                for (int i = 0; i < 17; i++) {
                     sheet.setColumnWidth(i, 5000); // Set default width
                 }
 
@@ -1427,7 +1428,7 @@ public class TruckWebController {
                 // Header row
                 Row headerRow = sheet.createRow(rowIdx++);
                 String[] headers = { "#", "លេខឡាន", "ប្រភេទ/ម៉ាក", "ផ្នែកការរ៉ាស់", "ឆ្នាំផលិត", "Current Km", "Date",
-                        "Shot Km", "Next Range", "Liter Quantity", "Location Changed", "File Attached", "Note",
+                        "Shot Km", "Next Range", "Liter Quantity", "Location Changed", "លេខរឺម៉ក", "File Attached", "Note",
                         "Created At", "Created By", "Latest Update" };
 
                 for (int i = 0; i < headers.length; i++) {
@@ -1475,9 +1476,11 @@ public class TruckWebController {
                     row.getCell(9).setCellValue(report.getLiterQuantityOfFats());
                     row.getCell(10).setCellValue(report.getLocationChanged());
 
-                    Cell fileCell = row.getCell(11);
+                    row.getCell(11).setCellValue(report.getTrailerNumber() != null ? report.getTrailerNumber() : "");
+
+                    Cell fileCell = row.getCell(12);
                     if (fileCell == null)
-                        fileCell = row.createCell(11);
+                        fileCell = row.createCell(12);
 
                     if (report.getFilePath() != null && !report.getFilePath().isEmpty()) {
                         fileCell.setCellValue("Yes");
@@ -1485,14 +1488,14 @@ public class TruckWebController {
                         fileCell.setCellValue("No");
                     }
 
-                    row.getCell(12)
-                            .setCellValue(report.getNote() != null ? report.getNote().replaceAll("\\<.*?\\>", "") : "");
                     row.getCell(13)
+                            .setCellValue(report.getNote() != null ? report.getNote().replaceAll("\\<.*?\\>", "") : "");
+                    row.getCell(14)
                             .setCellValue(report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                                     : "");
-                    row.getCell(14).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
-                    row.getCell(15).setCellValue(report.getUpdatedAt() != null
+                    row.getCell(15).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
+                    row.getCell(16).setCellValue(report.getUpdatedAt() != null
                             ? report.getUpdatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                             : (report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
@@ -1542,10 +1545,10 @@ public class TruckWebController {
                     document.add(subtitle);
                 }
 
-                PdfPTable table = new PdfPTable(13); // Updated to 13 columns
+                PdfPTable table = new PdfPTable(14);
                 table.setWidthPercentage(100);
                 table.setSpacingBefore(10f);
-                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 });
+                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 });
 
                 // Create blue header style
                 com.itextpdf.text.Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10,
@@ -1554,7 +1557,7 @@ public class TruckWebController {
 
                 // headers
                 String[] pdfHeaders = { "#", "License Plate", "Current Km", "Date", "Shot Km", "Next Range",
-                        "Liter Qty", "Location Changed", "File", "Note", "Created At", "Created By", "Latest Update" };
+                        "Liter Qty", "Location Changed", "Trailer Number", "File", "Note", "Created At", "Created By", "Latest Update" };
 
                 for (String headerTitle : pdfHeaders) {
                     PdfPCell headerCell = new PdfPCell(new Phrase(headerTitle, headerFont));
@@ -1598,6 +1601,9 @@ public class TruckWebController {
 
                     // Location Changed
                     addTableCell(table, report.getLocationChanged(), cellFont, Element.ALIGN_CENTER);
+
+                    // Trailer Number
+                    addTableCell(table, report.getTrailerNumber(), cellFont, Element.ALIGN_CENTER);
 
                     PdfPCell fileCell;
 

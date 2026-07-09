@@ -20871,6 +20871,7 @@ CREATE TABLE `truck_fats_reports` (
   `distance_km` double NOT NULL,
   `file_path` varchar(255) DEFAULT NULL,
   `location_changed` varchar(255) DEFAULT NULL,
+  `trailer_number` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE,
   KEY `FKif3klgley95cf66d2kiiakp7g` (`created_by`) USING BTREE,
   KEY `FKs6g1py46bcyr0pfqqw60wg8p9` (`truck_id`) USING BTREE,
@@ -21122,6 +21123,7 @@ CREATE TABLE `truck_fats_reports_aud` (
   `updated_by` bigint(20) DEFAULT NULL,
   `file_path` varchar(255) DEFAULT NULL,
   `location_changed` varchar(255) DEFAULT NULL,
+  `trailer_number` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`rev`,`id`),
   CONSTRAINT `FKky7wajhtn7h9fmg4sg9o84qxj` FOREIGN KEY (`rev`) REFERENCES `revinfo` (`rev`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

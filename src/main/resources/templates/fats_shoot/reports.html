@@ -207,6 +207,7 @@
                             <tr class="text-gray-600 dark:text-gray-300 uppercase text-sm leading-normal">
                                 <th class="py-3 px-6 text-center">#</th>
                                 <th class="py-3 px-6 text-center">លេខឡាន</th>
+                                <th class="py-3 px-6 text-center">លេខរឺម៉ក</th>
                                 <th class="py-3 px-6 text-left">ប្រភេទ/ម៉ាក</th>
                                 <th class="py-3 px-6 text-left">ផ្នែកការរ៉ាស់</th>
                                 <th class="py-3 px-6 text-left">ឆ្នាំផលិត</th>
@@ -229,6 +230,7 @@
                                 <td class="py-3 px-6 text-center"
                                     th:text="${rowStat.index + 1 + (reports.number * reports.size)}"></td>
                                 <td class="py-3 px-6 text-center" th:text="${report.truck.licensePlate}"></td>
+                                <td class="py-3 px-6 text-center" th:text="${report.trailerNumber}"></td>
                                 <td class="py-3 px-6" th:text="${report.truck.modelName}"></td>
                                 <td class="py-3 px-6" th:text="${report.truck.groupName}"></td>
                                 <td class="py-3 px-6" th:text="${report.truck.yearOfManufacture}"></td>
