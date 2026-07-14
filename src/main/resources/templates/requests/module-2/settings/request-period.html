@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Request Edit/Delete Period')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto max-w-3xl sm:px-6 lg:px-8">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Request Edit/Delete Period</h1>
+                <p class="mt-2 text-sm text-gray-500 dark:text-gray-300">Set how long request creators may edit or delete their Repair and Spare Part requests, including completed requests.</p>
+            </div>
+
+            <div th:if="${success}" class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700" th:text="${success}"></div>
+            <div th:if="${error}" class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" th:text="${error}"></div>
+
+            <form th:action="@{/requests/module-2/settings/request-period}" method="post" class="rounded-xl bg-white p-6 shadow-md dark:bg-gray-800">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="editDeletePeriodValue" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Period</label>
+                        <input id="editDeletePeriodValue" name="editDeletePeriodValue" type="number" min="1" required
+                               th:value="${setting.editDeletePeriodValue}"
+                               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                    </div>
+                    <div>
+                        <label for="editDeletePeriodUnit" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">Unit</label>
+                        <select id="editDeletePeriodUnit" name="editDeletePeriodUnit" required
+                                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option th:each="unit : ${periodUnits}" th:value="${unit}" th:text="${unit.label}" th:selected="${setting.editDeletePeriodUnit == unit}">Hours</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">The period starts from the request's creation time. Only the request creator can edit or delete it before the period expires.</p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <a th:href="@{/requests/module-2/settings/trucks}" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</a>
+                    <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </th:block>
+</th:block>
+</html>

@@ -11,12 +11,16 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import timdev.timdev.enums.RoleType;
 import timdev.timdev.service.CustomUserDetailsService;
+import timdev.timdev.service.PermissionRedirectService;
 
 @Configuration
 @EnableWebSecurity
@@ -25,10 +29,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService customUserDetailsService;
+    private final PermissionRedirectService permissionRedirectService;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, CustomUserDetailsService customUserDetailsService) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          CustomUserDetailsService customUserDetailsService,
+                          PermissionRedirectService permissionRedirectService) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.customUserDetailsService = customUserDetailsService;
+        this.permissionRedirectService = permissionRedirectService;
 
     }
 
@@ -48,7 +56,8 @@ public class SecurityConfig {
                     "/js/**",
                     "/images/**",
                     "/webjars/**",
-                    "/error"
+                    "/error",
+                    "/access-denied"
                 ).permitAll()
                 
                 // API endpoints
@@ -56,15 +65,47 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/**").authenticated()
                 .requestMatchers("/api/v1/**")
                 .hasAnyRole(
+                    RoleType.USER.toString(),
                     RoleType.ADMIN.toString(),
                     RoleType.MANAGER.toString(),
                     RoleType.SUPERVISOR.toString(),
                     RoleType.REPAIRMAN.toString()
                 )
 
+                // Web page permissions
+                .requestMatchers("/admin/dashboard", "/dashboard/**").hasAuthority("DASHBOARD_FATS_OILS")
+                .requestMatchers("/admin/trucks/shoot/fats", "/admin/trucks/fats/shoot").hasAuthority("TRUCK_FATS_SHOOT")
+                .requestMatchers("/admin/trucks/change/oils", "/admin/trucks/oils/change").hasAuthority("TRUCK_OILS_CHANGE")
+                .requestMatchers("/admin/trucks/fats/reports").hasAuthority("FATS_REPORTS")
+                .requestMatchers("/admin/trucks/oils/reports").hasAuthority("OILS_REPORTS")
+                .requestMatchers("/truck-distances/**", "/truck-distances").hasAuthority("TRUCK_DISTANCES")
+                .requestMatchers("/admin/trucks", "/admin/trucks/**").hasAuthority("TRUCKS_MANAGE")
+                .requestMatchers("/inspections", "/inspections/create", "/inspections/import").hasAuthority("INSPECTIONS_MANAGE")
+                .requestMatchers("/admin/trucks-inspection", "/admin/trucks-inspection/**").hasAuthority("TRUCKS_FOR_INSPECTIONS")
+                .requestMatchers("/inspections/reports", "/inspections/reports/**").hasAuthority("INSPECTIONS_REPORTS")
+                .requestMatchers("/maintenance", "/maintenance/edit/**").hasAuthority("PM_PLANNING")
+                .requestMatchers("/maintenance/history", "/maintenance/history/**").hasAuthority("PM_REPORT")
+                .requestMatchers("/maintenance/bulk", "/maintenance/bulk/**").hasAuthority("PM_BULK_CREATE")
+                .requestMatchers("/maintenance/import", "/maintenance/import/**").hasAuthority("PM_IMPORT")
+                .requestMatchers("/maintenance/template", "/maintenance/template/**").hasAuthority("PM_TEMPLATE")
+                .requestMatchers("/requests/module-2").hasAnyAuthority("REQUEST_REPAIR", "REQUEST_REPAIR_MANAGE", "REQUEST_SPARE_PART", "REQUEST_SPARE_PART_MANAGE", "REQUEST_EXPECTED_DATE", "REQUEST_REPORTS")
+                .requestMatchers("/requests/module-2/reports", "/requests/module-2/reports/**").hasAuthority("REQUEST_REPORTS")
+                .requestMatchers("/requests/module-2/repair/list").hasAnyAuthority("REQUEST_REPAIR", "REQUEST_REPAIR_MANAGE", "REQUEST_EXPECTED_DATE")
+                .requestMatchers("/requests/module-2/spare-part/list").hasAnyAuthority("REQUEST_SPARE_PART", "REQUEST_SPARE_PART_MANAGE", "REQUEST_EXPECTED_DATE")
+                .requestMatchers("/requests/module-2/repair/create", "/requests/module-2/repair/edit/**", "/requests/module-2/repair/delete/**").hasAuthority("REQUEST_REPAIR_MANAGE")
+                .requestMatchers("/requests/module-2/spare-part/create", "/requests/module-2/spare-part/edit/**", "/requests/module-2/spare-part/delete/**").hasAuthority("REQUEST_SPARE_PART_MANAGE")
+                .requestMatchers("/requests/module-2/repair/**").hasAnyAuthority("REQUEST_REPAIR", "REQUEST_REPAIR_MANAGE")
+                .requestMatchers("/requests/module-2/spare-part/**").hasAnyAuthority("REQUEST_SPARE_PART", "REQUEST_SPARE_PART_MANAGE")
+                .requestMatchers("/requests/module-2/*/expected-date").hasAuthority("REQUEST_EXPECTED_DATE")
+                .requestMatchers("/requests/module-2/settings/**").hasAuthority("REQUEST_SETTINGS")
+                .requestMatchers("/me", "/me/**", "/admin/users/profile", "/admin/users/profile/**").authenticated()
+                .requestMatchers("/admin/users", "/admin/users/**").hasAuthority("USERS_MANAGE")
+                .requestMatchers("/fats-oils-settings", "/fats-oils-settings/**").hasAuthority("SETTINGS_MANAGE")
+
                 // Web endpoints
                 .requestMatchers("/**")
                 .hasAnyRole(
+                    RoleType.USER.toString(),
                     RoleType.ADMIN.toString(),
                     RoleType.MANAGER.toString(),
                     RoleType.SUPERVISOR.toString(),
@@ -78,9 +119,18 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/auth/login")
                 .loginProcessingUrl("/auth/login")
-                .defaultSuccessUrl("/admin/dashboard", true)
+                .successHandler((request, response, authentication) ->
+                        response.sendRedirect(permissionRedirectService.resolveRedirectPath(authentication)))
                 .failureUrl("/auth/login?error=true")
                 .permitAll()
+            )
+            .exceptionHandling(exception -> exception
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    var authentication = org.springframework.security.core.context.SecurityContextHolder
+                            .getContext()
+                            .getAuthentication();
+                    response.sendRedirect(permissionRedirectService.resolveRedirectPath(authentication));
+                })
             )
             
             // Logout configuration
@@ -92,12 +142,18 @@ public class SecurityConfig {
                 .permitAll()
             )
             
-            // Session management
-            // .sessionManagement(session -> session
-            //     .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) // For Thymeleaf
-            //     .maximumSessions(1)
-            //     .maxSessionsPreventsLogin(false)
-            // )
+            // Keep all web sessions in the registry so authorized administrators can
+            // inspect and terminate an individual session or every session for a user.
+            .sessionManagement(session -> session
+                .maximumSessions(-1)
+                .sessionRegistry(sessionRegistry())
+                .expiredSessionStrategy(event -> {
+                    CookieUtils.deleteCookie(event.getResponse(), "JSESSIONID");
+                    CookieUtils.deleteCookie(event.getResponse(), "remember-me");
+                    event.getResponse().sendRedirect(
+                            event.getRequest().getContextPath() + "/auth/login?expired=true");
+                })
+            )
 
             .rememberMe(rememberMe -> rememberMe
                 .key("uniqueAndSecretKey")   // use a strong secret key
@@ -134,5 +190,15 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public static HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 }

@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -31,6 +32,7 @@ import timdev.timdev.enums.RoleType;
 import timdev.timdev.repository.SettingRepository;
 import timdev.timdev.service.ApprovalService;
 import timdev.timdev.service.FatsOilsSettingService;
+import timdev.timdev.service.PermissionRedirectService;
 import timdev.timdev.service.RequestService;
 import timdev.timdev.service.TruckFatsReportService;
 import timdev.timdev.service.TruckOilsReportService;
@@ -62,9 +64,12 @@ public class AdminController {
     @Autowired
     private TruckOilsReportService oilsReportService;
 
+    @Autowired
+    private PermissionRedirectService permissionRedirectService;
+
     @GetMapping("/dashboard")
-    public String dashboard(Model model) {
-        return "redirect:/dashboard/maintenance";
+    public String dashboard(Authentication authentication) {
+        return "redirect:" + permissionRedirectService.resolveRedirectPath(authentication);
     }
 
     @GetMapping("/admin/dashboard")

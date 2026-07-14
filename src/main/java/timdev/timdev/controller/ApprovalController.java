@@ -110,9 +110,9 @@ public class ApprovalController {
 
         // 1. Fetch all requests (admin or user)
 
-        ApprovalLevel level = userDetails.getUser().getApprovalLevel();
-        
-        List<Request> requests = requestService.findByStatusInAndCurrentLevel(List.of(ApprovalStatus.PENDING, ApprovalStatus.INREVIEW), level); 
+        List<Request> requests = requestService.findAllRequests().stream()
+                .filter(request -> List.of(ApprovalStatus.PENDING, ApprovalStatus.INREVIEW).contains(request.getStatus()))
+                .toList();
         // List<Request> requests = requestService.findAllPendingRequests(); 
 
         if (urgency != null && !urgency.isEmpty()) {

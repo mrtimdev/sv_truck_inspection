@@ -148,6 +148,12 @@
                     <span>You have been logged out successfully.</span>
                 </div>
             </div>
+            <div th:if="${param.expired}" class="bg-amber-50 border-l-4 border-amber-500 text-amber-800 p-4 mb-4 rounded">
+                <div class="flex items-center">
+                    <i class="fas fa-triangle-exclamation mr-2"></i>
+                    <span>Your session was terminated. Please sign in again.</span>
+                </div>
+            </div>
 
             <!-- Login Form -->
             <form th:action="@{/auth/login}" method="post" class="space-y-5">

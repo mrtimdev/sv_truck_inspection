@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No Module Permission</title>
+    <link rel="stylesheet" th:href="@{/css/output.css}">
+</head>
+<body class="min-h-screen bg-gray-100 text-gray-800">
+    <main class="flex min-h-screen items-center justify-center px-4">
+        <section class="w-full max-w-md rounded-lg bg-white p-8 text-center shadow">
+            <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">No module permission</h1>
+            <p class="mt-3 text-sm leading-6 text-gray-600">
+                This account is active, but no module permission is assigned yet. Please ask an admin to update permissions.
+            </p>
+            <form th:action="@{/auth/logout}" method="post" class="mt-6">
+                <button type="submit" class="inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    Back to login
+                </button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

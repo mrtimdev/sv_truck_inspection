@@ -1,19 +1,26 @@
 package timdev.timdev.entity;
 
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import org.hibernate.envers.Audited;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import timdev.timdev.enums.ApprovalLevel;
+import timdev.timdev.enums.PermissionType;
 import timdev.timdev.enums.RoleType;
-import timdev.timdev.enums.UserType;
 
 
 @Entity
@@ -31,36 +38,29 @@ public class User {
     private String username;
     private String password;
     @Enumerated(EnumType.STRING)
+    @Column(length = 50)
     private RoleType role;
 
+    @ElementCollection(targetClass = PermissionType.class, fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_permissions", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
-    private UserType userType;
-
-    @Enumerated(EnumType.STRING)
-    private ApprovalLevel approvalLevel;
+    @Column(name = "permission", nullable = false, length = 100)
+    private Set<PermissionType> permissions = EnumSet.noneOf(PermissionType.class);
 
     private String firstName;
     private String lastName;
     private String phoneNumber;
+    private String avatarPath;
     private boolean active = true;
 
     // Constructors
     public User() {}
 
-    public User(String username, String email, String password, UserType userType, RoleType role) {
+    public User(String username, String email, String password, RoleType role) {
         this.username = username;
         this.email = email;
         this.password = password;
-        this.userType = userType;
         this.role = role;
-    }
-
-    public ApprovalLevel getApprovalLevel() { 
-        return approvalLevel;
-    }
-    
-    public void setApprovalLevel(ApprovalLevel approvalLevel) {
-        this.approvalLevel = approvalLevel;
     }
 
     public Long getId() {
@@ -103,12 +103,19 @@ public class User {
         this.role = role;
     }
 
-    public UserType getUserType() {
-        return userType;
+    public Set<PermissionType> getPermissions() {
+        return permissions;
     }
 
-    public void setUserType(UserType userType) {
-        this.userType = userType;
+    public void setPermissions(Set<PermissionType> permissions) {
+        this.permissions = permissions;
+    }
+
+    public Set<PermissionType> getEffectivePermissions() {
+        if (permissions == null || permissions.isEmpty()) {
+            return PermissionType.defaultsForRole(role);
+        }
+        return permissions;
     }
 
     public String getFirstName() {
@@ -137,6 +144,14 @@ public class User {
 
     public void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
+    }
+
+    public String getAvatarPath() {
+        return avatarPath;
+    }
+
+    public void setAvatarPath(String avatarPath) {
+        this.avatarPath = avatarPath;
     }
 
     public boolean isActive() {

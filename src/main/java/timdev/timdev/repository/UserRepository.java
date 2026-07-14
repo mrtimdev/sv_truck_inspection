@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import timdev.timdev.entity.User;
 import timdev.timdev.enums.RoleType;
-import timdev.timdev.enums.UserType;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
@@ -20,7 +19,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsernameOrEmail(String username, String email);
 
     List<User> findByRole(RoleType role);
-    List<User> findByUserType(UserType userType);
 
     List<User> findByRoleNotIn(List<RoleType> roles);
 

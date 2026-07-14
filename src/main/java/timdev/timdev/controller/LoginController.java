@@ -15,29 +15,39 @@ import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import timdev.timdev.service.PermissionRedirectService;
 
 @Controller
 public class LoginController {
     
     private final AuthenticationManager authenticationManager;
-    public LoginController(AuthenticationManager authenticationManager) {
+    private final PermissionRedirectService permissionRedirectService;
+
+    public LoginController(AuthenticationManager authenticationManager,
+                           PermissionRedirectService permissionRedirectService) {
         this.authenticationManager = authenticationManager;
+        this.permissionRedirectService = permissionRedirectService;
     }
     @GetMapping("/auth/login")
     public String showLoginForm(
         Authentication authentication,
         @RequestParam(required = false) String error,
         @RequestParam(required = false) String logout,
+        @RequestParam(required = false) String expired,
         Model model) {
         if (authentication != null && authentication.isAuthenticated()) {
-            return "redirect:/admin/dashboard";
+            return "redirect:" + permissionRedirectService.resolveRedirectPath(authentication);
         }
         
-        if (error != null) {
+        if ("permission".equals(error)) {
+            model.addAttribute("error", "No module permission is assigned to this account.");
+        } else if (error != null) {
             model.addAttribute("error", "Invalid username or password");
         }
         if (logout != null) {
             model.addAttribute("message", "You have been logged out successfully");
+        } else if (expired != null) {
+            model.addAttribute("message", "Your session was terminated. Please sign in again.");
         }
         return "auth/login";
     }
@@ -55,21 +65,13 @@ public class LoginController {
             
             SecurityContextHolder.getContext().setAuthentication(authentication);
             
-            // Redirect to a secure page after login
-            return "redirect:/dashboard";
+            return "redirect:" + permissionRedirectService.resolveRedirectPath(authentication);
         } catch (AuthenticationException e) {
             // Add error message and return to login page
             request.getSession().setAttribute("error", "Invalid username or password");
-            return "redirect:/login";
+            return "redirect:/auth/login?error=true";
         }
     }
-
-    @GetMapping("/me")
-    public String currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return "Currently logged in: " + authentication.getName();
-    }
-
 
     // @PostMapping("/auth/logout")
     // public String logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {

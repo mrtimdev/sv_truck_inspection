@@ -59,7 +59,7 @@
                             <label for="password" class="text-gray-700 dark:text-gray-100">
                                 Password <span th:if="${user.id != null}" class="text-gray-500 text-sm">(Leave blank to keep current password)</span>
                             </label>
-                            <input type="password" id="password" th:field="*{password}" class="bg-gray-50 dark:bg-gray-700 border-0 text-gray-700 dark:text-gray-200 py-2 px-3 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none w-full" placeholder="Enter password">
+                            <input type="password" id="password" th:field="*{password}" autocomplete="new-password" class="bg-gray-50 dark:bg-gray-700 border-0 text-gray-700 dark:text-gray-200 py-2 px-3 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none w-full" placeholder="Enter password">
                             <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="text-red-600"></p>
                         </div>
                         
@@ -91,6 +91,26 @@
                             <input type="checkbox" id="active" th:field="*{active}" class="form-checkbox mr-2">
                             <label for="active" class="text-gray-700 dark:text-gray-100 mb-0">Active User</label>
                         </div>
+                    </div>
+
+                    <div>
+                        <label class="text-gray-700 dark:text-gray-100">User Permissions</label>
+                        <div class="mt-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <label th:each="permission : ${permissionTypes}"
+                                   class="flex items-start gap-2 rounded-md bg-gray-50 dark:bg-gray-700 px-3 py-2 text-sm text-gray-700 dark:text-gray-100">
+                                <input type="checkbox"
+                                       th:field="*{permissions}"
+                                       th:value="${permission}"
+                                       class="form-checkbox mt-1">
+                                <span>
+                                    <span class="block font-medium" th:text="${permission.label}">Permission</span>
+                                    <span class="block text-xs text-gray-500 dark:text-gray-300" th:text="${permission.group}">Group</span>
+                                </span>
+                            </label>
+                        </div>
+                        <p class="mt-2 text-xs text-gray-500 dark:text-gray-300">
+                            If no permission is selected, the user's role default permissions will be used.
+                        </p>
                     </div>
                     
                     <div class="flex justify-end space-x-4 pt-4">

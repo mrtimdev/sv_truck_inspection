@@ -56,10 +56,9 @@ public class AuditListener {
                 oldValues,
                 newValues,
                 username,
-                null,       // ipAddress
-                null,       // userAgent
-                "Auto log of " + action
-        );
+                null, // ipAddress
+                null, // userAgent
+                "Auto log of " + action);
     }
 
     private String getCurrentUsername() {
@@ -79,13 +78,14 @@ public class AuditListener {
         }
     }
 
-
     private Long getEntityId(Object entity) {
         try {
             var method = entity.getClass().getMethod("getId");
             Object id = method.invoke(entity);
-            if (id instanceof Long) return (Long) id;
-        } catch (Exception ignored) { }
+            if (id instanceof Long)
+                return (Long) id;
+        } catch (Exception ignored) {
+        }
         return null;
     }
 }

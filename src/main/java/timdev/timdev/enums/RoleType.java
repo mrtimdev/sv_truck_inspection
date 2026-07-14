@@ -1,6 +1,7 @@
 package timdev.timdev.enums;
 
 public enum RoleType {
+    USER("User"),
     REPAIRMAN("Repairman"),
     SUPERVISOR("Supervisor"),
     MANAGER("Manager"),

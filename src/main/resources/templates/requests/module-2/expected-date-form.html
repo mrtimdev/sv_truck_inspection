@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Update Expected Date')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto max-w-3xl">
+            <div class="mb-6">
+                <p class="text-sm font-semibold uppercase tracking-wide text-red-600">One-time update</p>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Update ថ្ងៃរំពឹងទុក</h1>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-300">After saving, the request status will become completed and this field will be locked.</p>
+            </div>
+
+            <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="mb-6 grid grid-cols-1 gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900 sm:grid-cols-2">
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">លេខរថយន្ត</div>
+                        <div class="mt-1 text-lg font-bold text-gray-900 dark:text-white" th:text="${rqRequest.truckNumber}">4106</div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Type</div>
+                        <div class="mt-1 text-lg font-bold text-gray-900 dark:text-white" th:text="${rqRequest.requestType.label}">Request Repair</div>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Request</div>
+                        <div class="mt-1 text-sm text-gray-700 dark:text-gray-200" th:text="${rqRequest.requestTitle}">Request title</div>
+                    </div>
+                </div>
+
+                <form th:action="@{/requests/module-2/{id}/expected-date(id=${rqRequest.id})}" method="post" class="space-y-6">
+                    <div>
+                        <label for="expectedDate" class="mb-2 block text-sm font-semibold text-gray-700 dark:text-gray-200">ថ្ងៃរំពឹងទុក</label>
+                        <input id="expectedDateDisplay" type="text" required
+                               class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                        <input id="expectedDate" name="expectedDate" type="hidden">
+                    </div>
+
+                    <div class="rounded-md border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        This can be saved only one time. The request status will change from Pending to Completed.
+                    </div>
+
+                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-5 dark:border-gray-700">
+                        <a th:href="${rqRequest.requestType.name() == 'SPARE_PART'} ? @{/requests/module-2/spare-part/list} : @{/requests/module-2/repair/list}" class="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Cancel</a>
+                        <button type="submit" class="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Save and Complete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+</html>
+<script>
+    $(function() {
+        const expectedDatePicker = $("#expectedDateDisplay").flatpickr({
+            dateFormat: "M d, Y",
+            allowInput: true,
+            onChange: function(selectedDates) {
+                if (selectedDates.length > 0) {
+                    $("#expectedDate").val(flatpickr.formatDate(selectedDates[0], "Y-m-d"));
+                }
+            }
+        });
+
+        $("form").on("submit", function() {
+            const selectedDates = expectedDatePicker.selectedDates;
+            if (selectedDates.length > 0) {
+                $("#expectedDate").val(flatpickr.formatDate(selectedDates[0], "Y-m-d"));
+            }
+        });
+    });
+</script>

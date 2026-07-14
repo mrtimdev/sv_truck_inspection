@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, ${pageTitle})}">
+    <th:block th:fragment="content">
+        <div class="mx-auto sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="${pageTitle}">Request Repair List</h1>
+                <div th:if="${!reportMode}" class="flex flex-wrap gap-2">
+                    <a th:if="${requestType != null && requestType.name() == 'REPAIR'}" sec:authorize="hasAuthority('REQUEST_REPAIR_MANAGE')" th:href="@{/requests/module-2/repair/create}" class="inline-flex items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700">
+                        <i class="fas fa-screwdriver-wrench"></i>
+                        Request Repair
+                    </a>
+                    <a th:if="${requestType != null && requestType.name() == 'SPARE_PART'}" sec:authorize="hasAuthority('REQUEST_SPARE_PART_MANAGE')" th:href="@{/requests/module-2/spare-part/create}" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                        <i class="fas fa-gears"></i>
+                        Request Spare Part
+                    </a>
+                </div>
+                <a th:if="${reportMode}"
+                   th:href="@{/requests/module-2/reports/export(requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
+                   class="inline-flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-700">
+                    <i class="fas fa-file-excel"></i>
+                    Export Excel
+                </a>
+            </div>
+
+            <div th:if="${success}" class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700" th:text="${success}"></div>
+            <div th:if="${error}" class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" th:text="${error}"></div>
+            <div th:if="${param.success != null}" class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">Request created successfully.</div>
+
+            <form th:action="${listPath}" method="get" class="mb-5 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <button type="button" id="filterToggle" class="flex w-full items-center justify-between text-left text-sm font-bold text-gray-700 dark:text-gray-100">
+                    <span class="inline-flex items-center gap-2">
+                        <i class="fas fa-filter text-blue-600"></i>
+                        Advance Filters
+                    </span>
+                    <i id="filterToggleIcon" class="fas fa-chevron-down transition-transform" th:classappend="${filterOpen} ? ' rotate-180' : ''"></i>
+                </button>
+                <div id="filterContent" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" th:classappend="${filterOpen} ? '' : ' hidden'">
+                    <div th:if="${reportMode}">
+                        <label for="requestType" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Type</label>
+                        <select id="requestType" name="requestType" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="">All</option>
+                            <option th:each="type : ${requestTypes}" th:value="${type}" th:text="${type.label}" th:selected="${filter.requestType == type}">Request Repair</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rqTruckId" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">លេខរថយន្ត</label>
+                        <select id="rqTruckId" name="rqTruckId" class="select2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="">All</option>
+                            <option th:each="truck : ${rqTrucks}" th:value="${truck.id}" th:text="${truck.truckNumber}" th:selected="${filter.rqTruckId == truck.id}">4106</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Status</label>
+                        <select id="status" name="status" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="">All</option>
+                            <option th:each="status : ${statuses}" th:value="${status}" th:text="${status.label}" th:selected="${filter.status == status}">Pending</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="priority" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Priority</label>
+                        <select id="priority" name="priority" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="">All</option>
+                            <option th:each="priority : ${priorities}" th:value="${priority}" th:text="${priority}" th:selected="${filter.priority == priority}">NORMAL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="requestDateFrom" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Request Date From</label>
+                        <input id="requestDateFrom" name="requestDateFrom" th:value="${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : ''}" type="text" class="flatpickr-input w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" placeholder="dd-MM-yyyy">
+                    </div>
+                    <div>
+                        <label for="requestDateTo" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Request Date To</label>
+                        <input id="requestDateTo" name="requestDateTo" th:value="${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : ''}" type="text" class="flatpickr-input w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" placeholder="dd-MM-yyyy">
+                    </div>
+                    <div>
+                        <label for="expectedDateFrom" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">ថ្ងៃរំពឹងទុក From</label>
+                        <input id="expectedDateFrom" name="expectedDateFrom" th:value="${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : ''}" type="text" class="flatpickr-input w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" placeholder="dd-MM-yyyy">
+                    </div>
+                    <div>
+                        <label for="expectedDateTo" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">ថ្ងៃរំពឹងទុក To</label>
+                        <input id="expectedDateTo" name="expectedDateTo" th:value="${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : ''}" type="text" class="flatpickr-input w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" placeholder="dd-MM-yyyy">
+                    </div>
+                    <div class="md:col-span-2 xl:col-span-4">
+                        <label for="keyword" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Search</label>
+                        <input id="keyword" name="keyword" th:value="${filter.keyword}" type="text" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" placeholder="Search truck, request, description">
+                    </div>
+                </div>
+                <div id="filterActions" class="mt-4 flex flex-wrap justify-end gap-2" th:classappend="${filterOpen} ? '' : ' hidden'">
+                    <div th:if="${reportMode}" class="mr-auto flex items-center gap-2">
+                        <label for="pageSize" class="text-sm font-semibold text-gray-700 dark:text-gray-100">Page size</label>
+                        <select id="pageSize" name="pageSize" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option th:each="size : ${pageSizes}" th:value="${size}" th:text="${size}" th:selected="${pageSize == size}">10</option>
+                        </select>
+                    </div>
+                    <a th:href="${listPath}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600">Reset</a>
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        <i class="fas fa-filter"></i>
+                        Filter
+                    </button>
+                </div>
+            </form>
+
+            <div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto border border-gray-300 dark:border-gray-600">
+                        <thead>
+                            <tr class="bg-gray-100 dark:bg-gray-700">
+                                <th class="w-[70px] px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">No.</th>
+                                <th th:if="${reportMode}" class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Type</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">លេខរថយន្ត</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Request</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">លេខសំណើរ</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Priority</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Status</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Request Date</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">ថ្ងៃរំពឹងទុក</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">ចំនួនថ្ងៃ</th>
+                                <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Created</th>
+                                <th th:if="${reportMode}" class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Created By</th>
+                                <th th:if="${!reportMode}" class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-600">
+                            <tr th:each="request, stat : ${requests}" class="border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800">
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center" th:text="${(reportMode ? pageStartIndex : 0) + stat.count}">1</td>
+                                <td th:if="${reportMode}" class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span class="rounded-md px-2 py-1 text-xs font-semibold"
+                                          th:classappend="${request.requestType.name() == 'REPAIR'} ? ' bg-red-50 text-red-700' : ' bg-blue-50 text-blue-700'"
+                                          th:text="${request.requestType.label}">Request Repair</span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center font-bold" th:text="${request.truckNumber}">4106</td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
+                                    <div class="break-words text-sm font-semibold leading-5" th:text="${request.requestTitle}">Request title</div>
+                                    <div class="mt-1 break-words text-xs leading-5 text-gray-500 dark:text-gray-300" th:text="${request.description}">Description</div>
+                                </td>
+                                <td class="px-4 py-2 text-center font-semibold text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600" th:text="${request.requestNumber}">00000</td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span class="rounded-full px-3 py-1 text-xs font-bold ring-1"
+                                          th:classappend="${request.priority == 'URGENT' || request.priority == 'CRITICAL'} ? ' bg-red-50 text-red-700 ring-red-100' : (${request.priority == 'HIGH'} ? ' bg-orange-50 text-orange-700 ring-orange-100' : (${request.priority == 'LOW'} ? ' bg-green-50 text-green-700 ring-green-100' : ' bg-blue-50 text-blue-700 ring-blue-100'))"
+                                          th:text="${request.priority}">NORMAL</span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span class="rounded-full px-3 py-1 text-xs font-bold"
+                                          th:classappend="${request.status.name() == 'PENDING'} ? ' bg-red-50 text-red-700 ring-1 ring-red-100' : ' bg-blue-50 text-blue-700 ring-1 ring-blue-100'"
+                                          th:text="${request.status.label}">Pending</span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span th:if="${request.requestDate != null}" th:text="${#temporals.format(request.requestDate, 'dd-MM-yyyy')}">16-03-2026</span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span th:if="${request.expectedDate != null}" class="font-semibold text-gray-900 dark:text-white" th:text="${#temporals.format(request.expectedDate, 'dd-MM-yyyy')}">16-03-2026</span>
+                                    <span th:unless="${request.expectedDate != null}"></span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <span th:if="${request.totalDays != null}" th:text="${request.totalDays}">1</span>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center" th:text="${#temporals.format(request.createdAt, 'dd-MM-yyyy HH:mm')}">16-03-2026</td>
+                                <td th:if="${reportMode}" class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center" th:text="${request.createdBy?.fullName()}"></td>
+                                <td th:if="${!reportMode}" class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
+                                    <div th:if="${modifiableRequestIds != null && modifiableRequestIds.contains(request.id)}" class="flex flex-wrap justify-center gap-2">
+                                        <a th:if="${requestType != null && requestType.name() == 'REPAIR'}" sec:authorize="hasAuthority('REQUEST_REPAIR_MANAGE')" th:href="@{/requests/module-2/repair/edit/{id}(id=${request.id})}" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm inline-flex items-center gap-2">
+                                            <i class="fas fa-edit"></i>
+                                            Edit
+                                        </a>
+                                        <a th:if="${requestType != null && requestType.name() == 'SPARE_PART'}" sec:authorize="hasAuthority('REQUEST_SPARE_PART_MANAGE')" th:href="@{/requests/module-2/spare-part/edit/{id}(id=${request.id})}" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm inline-flex items-center gap-2">
+                                            <i class="fas fa-edit"></i>
+                                            Edit
+                                        </a>
+                                        <form th:if="${requestType != null && requestType.name() == 'REPAIR'}" sec:authorize="hasAuthority('REQUEST_REPAIR_MANAGE')" th:action="@{/requests/module-2/repair/delete/{id}(id=${request.id})}" method="post" onsubmit="return confirm('Delete this request?')">
+                                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md text-sm">Delete</button>
+                                        </form>
+                                        <form th:if="${requestType != null && requestType.name() == 'SPARE_PART'}" sec:authorize="hasAuthority('REQUEST_SPARE_PART_MANAGE')" th:action="@{/requests/module-2/spare-part/delete/{id}(id=${request.id})}" method="post" onsubmit="return confirm('Delete this request?')">
+                                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md text-sm">Delete</button>
+                                        </form>
+                                    </div>
+                                    <a th:if="${request.canUpdateExpectedDate() && (request.createdBy == null || currentUser == null || request.createdBy.id != currentUser.user.id)}" sec:authorize="hasAuthority('REQUEST_EXPECTED_DATE')" th:href="@{/requests/module-2/{id}/expected-date(id=${request.id})}" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                                        <i class="fas fa-calendar-check"></i>
+                                        Set Date
+                                    </a>
+                                    <span th:if="${(modifiableRequestIds == null || !modifiableRequestIds.contains(request.id)) && !request.canUpdateExpectedDate()}" class="text-xs font-semibold text-gray-400">Locked</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${requests.empty}">
+                                <td th:attr="colspan=${reportMode ? 12 : 11}" class="px-4 py-10 text-center text-sm text-gray-500 border border-gray-300 dark:border-gray-600">
+                                    <div class="mx-auto flex max-w-sm flex-col items-center">
+                                        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                                            <i class="fas fa-clipboard-list"></i>
+                                        </div>
+                                        <div class="text-sm font-semibold text-gray-700 dark:text-gray-200">No truck requests found</div>
+                                        <div class="mt-1 text-xs text-gray-500">Create the first request from the button above.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${reportMode}" class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
+                    <span th:text="${totalItems == 0 ? 'Showing 0 results' : 'Showing ' + (pageStartIndex + 1) + '-' + (pageStartIndex + requests.size()) + ' of ' + totalItems}">Showing results</span>
+                    <nav th:if="${totalPages > 1}" class="flex flex-wrap items-center gap-1">
+                        <a th:if="${currentPage > 0}" th:href="@{/requests/module-2/reports(page=${currentPage - 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}" class="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 dark:border-gray-600">Previous</a>
+                        <span class="rounded bg-blue-600 px-3 py-2 font-semibold text-white" th:text="${(currentPage + 1) + ' / ' + totalPages}">1 / 1</span>
+                        <a th:if="${currentPage + 1 < totalPages}" th:href="@{/requests/module-2/reports(page=${currentPage + 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}" class="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 dark:border-gray-600">Next</a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (window.jQuery && jQuery.fn.select2) {
+                    jQuery('#rqTruckId').select2({ width: '100%' });
+                }
+                if (window.flatpickr) {
+                    flatpickr('.flatpickr-input', { dateFormat: 'd-m-Y', allowInput: true });
+                }
+                const toggle = document.getElementById('filterToggle');
+                const content = document.getElementById('filterContent');
+                const actions = document.getElementById('filterActions');
+                const icon = document.getElementById('filterToggleIcon');
+                if (toggle && content && actions) {
+                    toggle.addEventListener('click', function () {
+                        content.classList.toggle('hidden');
+                        actions.classList.toggle('hidden');
+                        if (icon) {
+                            icon.classList.toggle('rotate-180');
+                        }
+                    });
+                }
+            });
+        </script>
+    </th:block>
+</th:block>
+</html>
