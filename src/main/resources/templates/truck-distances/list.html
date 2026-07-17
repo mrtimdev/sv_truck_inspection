@@ -47,11 +47,11 @@
                     <a th:href="@{/truck-distances(
                         page=${currentPage},
                         size=${pageSize},
-                        all=${showAll},
-                        licensePlate=${licensePlate != null ? licensePlate : ''},
-                        truck_id=${selectedTruckId}, 
-                        fromDate=${fromDate}, 
-                        toDate=${toDate},
+                        truck_id=${selectedTruckId},
+                        fromDate=${fromDateParam},
+                        toDate=${toDateParam},
+                        sortBy=${sortBy},
+                        order=${order},
                         export='excel'
                     )}" 
                     class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
@@ -68,7 +68,9 @@
                     <h2 class="text-1xl font-bold text-gray-800 dark:text-white">FATS Reports Filter</h2>
                 </div>
                 
-                <form id="filterForm" method="get" action="/truck-distances" class="space-y-6">
+                <form id="filterForm" method="get" th:action="@{/truck-distances}" class="space-y-6">
+                    <input type="hidden" name="page" value="0">
+                    <input type="hidden" name="size" th:value="${pageSize}">
                     <div class="grid grid-rows-2 gap-5">
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-5 items-center">
                             <div>
@@ -135,7 +137,6 @@
 
                         <div class="flex items-end justify-end">
                             <div class="flex items-center justify-center gap-3">
-                                <input type="hidden" name="all" value="false" />
                                 <button type="submit" class="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors duration-200 shadow-md flex items-center justify-center gap-2">
                                     <i class="fas fa-filter"></i> Apply Filters
                                 </button>
@@ -151,7 +152,13 @@
             <div class="bg-white shadow rounded-lg overflow-hidden dark:bg-gray-800">
                 
                 <div class="px-4 py-5 sm:p-6">
-                    <form method="get" class="mb-4 flex items-center gap-4 text-gray-800 dark:text-gray-200">
+                    <form method="get" th:action="@{/truck-distances}" class="mb-4 flex items-center gap-4 text-gray-800 dark:text-gray-200">
+                        <input type="hidden" name="page" value="0">
+                        <input th:if="${selectedTruckId != null}" type="hidden" name="truck_id" th:value="${selectedTruckId}">
+                        <input th:if="${fromDateParam != null}" type="hidden" name="fromDate" th:value="${fromDateParam}">
+                        <input th:if="${toDateParam != null}" type="hidden" name="toDate" th:value="${toDateParam}">
+                        <input type="hidden" name="sortBy" th:value="${sortBy}">
+                        <input type="hidden" name="order" th:value="${order}">
                         <!-- Page size selector -->
                         <div class="flex items-center">
                             <label for="size">Size:</label>
@@ -231,32 +238,39 @@
 
             </div>
 
-            <nav class="flex items-center justify-center mt-4 text-gray-800 dark:text-gray-200">
+            <nav th:if="${!showAll and totalPages > 1}" class="flex items-center justify-center mt-4 text-gray-800 dark:text-gray-200" aria-label="Truck distance pagination">
                     <ul class="inline-flex -space-x-px">
                         <!-- Previous button -->
                         <li th:classappend="${currentPage == 0} ? 'opacity-50 pointer-events-none'">
                             <a th:href="@{/truck-distances(
                                             page=${currentPage - 1}, 
                                             size=${pageSize}, 
-                                            truck_id=${selectedTruckId}, 
-                                            fromDate=${fromDate}, 
-                                            toDate=${toDate})}"
+                                            truck_id=${selectedTruckId},
+                                            fromDate=${fromDateParam},
+                                            toDate=${toDateParam},
+                                            sortBy=${sortBy},
+                                            order=${order})}"
                             class="px-3 py-1 border rounded-l-md ">
                                 Previous
                             </a>
                         </li>
 
                         <!-- Page numbers -->
-                        <li th:if="${totalPages > 1}" th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
-                            <a th:href="@{/truck-distances(
-                                            page=${i}, 
-                                            size=${pageSize}, 
-                                            truck_id=${selectedTruckId}, 
-                                            fromDate=${fromDate}, 
-                                            toDate=${toDate})}"
-                            th:text="${i + 1}"
-                            class="px-3 py-1 border "
-                            th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
+                        <li th:each="paginationItem : ${paginationItems}">
+                            <span th:if="${paginationItem.ellipsis}" class="px-3 py-1 border bg-gray-50 dark:bg-gray-800" aria-hidden="true">...</span>
+                            <a th:unless="${paginationItem.ellipsis}"
+                               th:href="@{/truck-distances(
+                                            page=${paginationItem.page},
+                                            size=${pageSize},
+                                            truck_id=${selectedTruckId},
+                                            fromDate=${fromDateParam},
+                                            toDate=${toDateParam},
+                                            sortBy=${sortBy},
+                                            order=${order})}"
+                               th:text="${paginationItem.page + 1}"
+                               th:attr="aria-current=${paginationItem.page == currentPage ? 'page' : null}"
+                               class="px-3 py-1 border"
+                               th:classappend="${paginationItem.page == currentPage} ? ' bg-blue-500 text-white'">
                             </a>
                         </li>
 
@@ -265,9 +279,11 @@
                             <a th:href="@{/truck-distances(
                                             page=${currentPage + 1}, 
                                             size=${pageSize}, 
-                                            truck_id=${selectedTruckId}, 
-                                            fromDate=${fromDate}, 
-                                            toDate=${toDate})}"
+                                            truck_id=${selectedTruckId},
+                                            fromDate=${fromDateParam},
+                                            toDate=${toDateParam},
+                                            sortBy=${sortBy},
+                                            order=${order})}"
                             class="px-3 py-1 border rounded-r-md ">
                                 Next
                             </a>

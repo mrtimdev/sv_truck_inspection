@@ -6,7 +6,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -43,6 +46,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import timdev.timdev.dto.TruckDistanceDto;
 import timdev.timdev.dto.TruckDistanceForm;
+import timdev.timdev.dto.PaginationItem;
 import timdev.timdev.entity.Truck;
 import timdev.timdev.entity.TruckDistance;
 import timdev.timdev.entity.User;
@@ -81,8 +85,10 @@ public class TruckDistanceWebController {
     {
         List<Truck> trucks = truckService.getAll();
         List<TruckDistance> distancesPage;
-        int totalPages = 1;
-        int size = "all".equalsIgnoreCase(sizeParam) ? Integer.MAX_VALUE : Integer.parseInt(sizeParam);
+        int totalPages = 0;
+        int currentPage = Math.max(page, 0);
+        boolean showAllResults = showAll || "all".equalsIgnoreCase(sizeParam);
+        int size = parsePageSize(sizeParam);
 
         // build Sort dynamically
         Sort.Direction direction = "asc".equalsIgnoreCase(order) ? Sort.Direction.ASC : Sort.Direction.DESC;
@@ -107,12 +113,19 @@ public class TruckDistanceWebController {
 
         Sort sort = Sort.by(direction, sortField);
         
-        if (showAll) {
+        if (showAllResults) {
             // fetch all reports with filter
             distancesPage = truckDistanceService.getAllFiltered(truckId, fromDate, toDate, sort);
+            currentPage = 0;
+            totalPages = distancesPage.isEmpty() ? 0 : 1;
         } else {
-            Pageable pageable = PageRequest.of(page, size, sort);
+            Pageable pageable = PageRequest.of(currentPage, size, sort);
             Page<TruckDistance> truckPage = truckDistanceService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+            if (truckPage.getTotalPages() > 0 && currentPage >= truckPage.getTotalPages()) {
+                currentPage = truckPage.getTotalPages() - 1;
+                pageable = PageRequest.of(currentPage, size, sort);
+                truckPage = truckDistanceService.getAllWithPageable(pageable, truckId, fromDate, toDate);
+            }
             distancesPage = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
@@ -134,21 +147,86 @@ public class TruckDistanceWebController {
         // put everything into model
         model.addAttribute("distances", distancesPage);
         model.addAttribute("totalDistance", totalDistanceFormatted);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", currentPage);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageSize", sizeParam);
-        model.addAttribute("showAll", showAll);
+        model.addAttribute("pageSize", showAllResults ? "all" : String.valueOf(size));
+        model.addAttribute("showAll", showAllResults);
+        model.addAttribute("paginationItems", buildPagination(currentPage, totalPages));
 
         // preserve filters in the view
         model.addAttribute("selectedTruckId", truckId != null ? truckId : null);
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
+        model.addAttribute("fromDateParam", formatDateParameter(fromDate));
+        model.addAttribute("toDateParam", formatDateParameter(toDate));
         model.addAttribute("trucks", trucks);
 
         model.addAttribute("sortBy", sortBy);
         model.addAttribute("order", order);
 
         return "truck-distances/list";
+    }
+
+    private int parsePageSize(String sizeParam) {
+        if ("all".equalsIgnoreCase(sizeParam)) {
+            return 200;
+        }
+        try {
+            int requestedSize = Integer.parseInt(sizeParam);
+            return requestedSize > 0 && requestedSize <= 1000 ? requestedSize : 200;
+        } catch (NumberFormatException exception) {
+            return 200;
+        }
+    }
+
+    private String formatDateParameter(LocalDate date) {
+        return date == null ? null : date.format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
+    }
+
+    static List<PaginationItem> buildPagination(int currentPage, int totalPages) {
+        if (totalPages <= 0) {
+            return List.of();
+        }
+        if (totalPages <= 7) {
+            List<PaginationItem> items = new ArrayList<>();
+            for (int page = 0; page < totalPages; page++) {
+                items.add(PaginationItem.page(page));
+            }
+            return items;
+        }
+
+        int lastPage = totalPages - 1;
+        int safeCurrentPage = Math.max(0, Math.min(currentPage, lastPage));
+        SortedSet<Integer> pages = new TreeSet<>();
+        pages.add(0);
+        pages.add(lastPage);
+
+        if (safeCurrentPage <= 3) {
+            for (int page = 1; page <= 4; page++) {
+                pages.add(page);
+            }
+        } else if (safeCurrentPage >= lastPage - 3) {
+            for (int page = lastPage - 4; page < lastPage; page++) {
+                pages.add(page);
+            }
+        } else {
+            pages.add(safeCurrentPage - 1);
+            pages.add(safeCurrentPage);
+            pages.add(safeCurrentPage + 1);
+        }
+
+        List<PaginationItem> items = new ArrayList<>();
+        Integer previous = null;
+        for (Integer page : pages) {
+            if (previous != null && page - previous == 2) {
+                items.add(PaginationItem.page(previous + 1));
+            } else if (previous != null && page - previous > 2) {
+                items.add(PaginationItem.ellipsisItem());
+            }
+            items.add(PaginationItem.page(page));
+            previous = page;
+        }
+        return items;
     }
 
 
