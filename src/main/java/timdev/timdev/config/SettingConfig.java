@@ -113,6 +113,13 @@ public class SettingConfig {
                                                    </span>
                                                """;
                 }
+                case SCHEDULED -> {
+                    return """
+                                                   <span class="px-2 py-1 text-xs font-medium text-white bg-orange-500 rounded-md">
+                                                       Scheduled
+                                                   </span>
+                                               """;
+                }
                 case OVERDUE -> {
                     return """
                                                    <span class="px-2 py-1 text-xs font-medium text-white bg-red-500 rounded-md">

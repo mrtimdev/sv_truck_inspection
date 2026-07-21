@@ -380,30 +380,35 @@ public class Truck {
 
     public Double getKmFatsBalance()
     {
-        Double balance = 0.00;
-        if(this.lastFatsReport != null) {
-            balance = this.lastFatsReport.getNextRange() - currentKm;
-        } else {
-            balance = this.kmForFatsShoot - currentKm;
-        }
-        BigDecimal bd = BigDecimal.valueOf(balance);
-        bd = bd.setScale(2, RoundingMode.HALF_UP);
+        Double nextRange = this.lastFatsReport == null ? null : this.lastFatsReport.getNextRange();
+        return getKmFatsBalance(currentKm, nextRange);
+    }
 
-        return bd.doubleValue();
+    public Double getKmFatsBalance(Double currentKmAtDate, Double nextRangeAtDate)
+    {
+        Double targetKm = nextRangeAtDate != null ? nextRangeAtDate : this.kmForFatsShoot;
+        return calculateKmBalance(targetKm, currentKmAtDate);
     }
 
     public Double getKmOilsBalance()
     {
-        Double balance = 0.00;
-        if(this.lastOilsReport != null) {
-            balance = this.lastOilsReport.getNextRange() - currentKm;
-        } else {
-            balance = this.kmForOilsChange - currentKm;
-        }
-        BigDecimal bd = BigDecimal.valueOf(balance);
-        bd = bd.setScale(2, RoundingMode.HALF_UP);
+        Double nextRange = this.lastOilsReport == null ? null : this.lastOilsReport.getNextRange();
+        return getKmOilsBalance(currentKm, nextRange);
+    }
 
-        return bd.doubleValue();
+    public Double getKmOilsBalance(Double currentKmAtDate, Double nextRangeAtDate)
+    {
+        Double targetKm = nextRangeAtDate != null ? nextRangeAtDate : this.kmForOilsChange;
+        return calculateKmBalance(targetKm, currentKmAtDate);
+    }
+
+    private Double calculateKmBalance(Double targetKm, Double currentKmValue)
+    {
+        double target = targetKm == null ? 0.0 : targetKm;
+        double current = currentKmValue == null ? 0.0 : currentKmValue;
+        return BigDecimal.valueOf(target - current)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
     public Double getKmFatsBetween() {

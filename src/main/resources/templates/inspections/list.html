@@ -57,6 +57,11 @@
                     </h1>
 
                     <div class="flex gap-2 items-center mb-6">
+                        <a th:href="@{/inspections/dashboard}"
+                            class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-white transition duration-200 hover:bg-indigo-700">
+                            <i class="fas fa-chart-line mr-2"></i>
+                            Dashboard
+                        </a>
                         <a target="_blank" th:href="@{/inspections/create}"
                             class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200">
 
@@ -74,6 +79,7 @@
                         size=${pageSize},
                         all=${showAll},
                         licensePlate=${licensePlate != null ? licensePlate : ''},
+                        expiryAlert=${expiryAlert},
                         export='excel'
                     )}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
                             <i class="fas fa-file-excel"></i>
@@ -83,12 +89,32 @@
 
                 </div>
 
+                <div class="mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <span class="font-semibold text-gray-700 dark:text-gray-200">សម្គាល់ពណ៌៖</span>
+                    <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                        <span class="h-4 w-4 rounded bg-red-600"></span>
+                        ពណ៌ក្រហម៖ ផុតកំណត់ រួមទាំងថ្ងៃផុតកំណត់ថ្ងៃនេះ
+                    </span>
+                    <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                        <span class="h-4 w-4 rounded bg-orange-500"></span>
+                        ពណ៌ទឹកក្រូច៖ នៅសល់ពី ១ ដល់ ១០ ថ្ងៃ
+                    </span>
+                    <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                        <span class="h-4 w-4 rounded bg-yellow-300"></span>
+                        ពណ៌លឿង៖ នៅសល់លើស ១០ ថ្ងៃ រហូតដល់មួយខែ
+                    </span>
+                    <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                        <span class="h-4 w-4 rounded border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700"></span>
+                        លើសពីមួយខែ៖ ពណ៌ធម្មតា
+                    </span>
+                </div>
+
                 <div class="">
-                    <div class="flex justify-between items-center">
-                        <form method="get" class="mb-4 flex items-center gap-4 text-gray-800 dark:text-gray-200">
-                            <!-- Page size selector -->
-                            <div class="flex items-center">
-                                <label for="size">Size:</label>
+                    <form th:action="@{/inspections}" method="get"
+                        class="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:grid-cols-2 xl:grid-cols-[auto_260px_1fr_auto_auto] xl:items-end">
+                            <input type="hidden" name="page" value="0">
+                            <div>
+                                <label for="size" class="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">ចំនួនក្នុងមួយទំព័រ</label>
                                 <select id="size" name="size" onchange="this.form.submit()"
                                     class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 text-gray-700 dark:text-gray-100">
                                     <option th:value="5" th:selected="${pageSize == '5'}">5</option>
@@ -99,14 +125,30 @@
                                     <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All</option>
                                 </select>
                             </div>
-                        </form>
-                        <form th:action="@{/inspections}" method="get" class="mb-4 flex space-x-2">
+                            <div>
+                                <label for="expiryAlert" class="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">ស្ថានភាពផុតកំណត់</label>
+                                <select id="expiryAlert" name="expiryAlert"
+                                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                                    <option value="" th:selected="${#strings.isEmpty(expiryAlert)}">ទាំងអស់</option>
+                                    <option value="EXPIRED" th:selected="${expiryAlert == 'EXPIRED'}">🔴 ផុតកំណត់ + ថ្ងៃនេះ</option>
+                                    <option value="DUE_WITHIN_10_DAYS" th:selected="${expiryAlert == 'DUE_WITHIN_10_DAYS'}">🟠 នៅសល់ ១–១០ ថ្ងៃ</option>
+                                    <option value="DUE_WITHIN_ONE_MONTH" th:selected="${expiryAlert == 'DUE_WITHIN_ONE_MONTH'}">🟡 លើស ១០ ថ្ងៃ–១ ខែ</option>
+                                    <option value="NORMAL" th:selected="${expiryAlert == 'NORMAL'}">ធម្មតា — លើស ១ ខែ</option>
+                                    <option value="NO_EXPIRY_DATE" th:selected="${expiryAlert == 'NO_EXPIRY_DATE'}">មិនមានថ្ងៃផុតកំណត់</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="licensePlate" class="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">លេខឡាន</label>
                             <input type="text" name="licensePlate" th:value="${licensePlate}"
                                 placeholder="Search License Plate"
                                 class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
-                            <button type="submit" class="bg-blue-500 text-white px-4 py-1 rounded">Search</button>
-                        </form>
-                    </div>
+                            </div>
+                            <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">
+                                <i class="fas fa-filter mr-2"></i>ច្រោះទិន្នន័យ
+                            </button>
+                            <a th:href="@{/inspections(size=${pageSize})}"
+                                class="rounded-md border border-gray-300 px-4 py-2 text-center font-semibold text-gray-600 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">សម្អាត</a>
+                    </form>
 
                     <table class="min-w-full table-auto border border-gray-300 dark:border-gray-600">
                         <thead>
@@ -146,7 +188,7 @@
 
 
                                 <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center"
-                                    th:text="${row.index + 1}"></td>
+                                    th:text="${rowOffset + row.index + 1}"></td>
                                 <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center"
                                     th:text="${truckInspection.licensePlate}"></td>
                                 <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center"
@@ -221,7 +263,7 @@
 
                     <ul class="inline-flex -space-x-px mr-4" th:if="${totalPages > 1}">
                         <li th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                            <a th:href="@{/inspections(page=${i}, size=${pageSize})}" th:text="${i + 1}"
+                            <a th:href="@{/inspections(page=${i},size=${pageSize},licensePlate=${licensePlate},expiryAlert=${expiryAlert})}" th:text="${i + 1}"
                                 class="px-3 py-1 border rounded-md mr-1 hover:bg-blue-100 dark:hover:bg-gray-700"
                                 th:classappend="${i == currentPage} ? ' bg-blue-500 text-white' : 'text-blue-500'">
                             </a>
@@ -229,9 +271,13 @@
                     </ul>
 
                     <!-- Show All button -->
-                    <a th:href="@{/inspections(size=all)}"
+                    <a th:if="${!showAll}" th:href="@{/inspections(size='all',licensePlate=${licensePlate},expiryAlert=${expiryAlert})}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Show All
+                    </a>
+                    <a th:if="${showAll}" th:href="@{/inspections(size=50,licensePlate=${licensePlate},expiryAlert=${expiryAlert})}"
+                        class="px-3 py-1 border rounded-md bg-blue-600 text-white hover:bg-blue-700">
+                        Use Pagination
                     </a>
                 </div>
 

@@ -16,6 +16,8 @@ public class TruckOilsReportDTO {
     private Double nextRange;
     private Double kmForOilsChange;
     private OilStatus status;
+    private OilStatus entryStatus;
+    private Double entryKmBalance;
     private String note;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -52,6 +54,12 @@ public class TruckOilsReportDTO {
 
     public OilStatus getStatus() { return status; }
     public void setStatus(OilStatus status) { this.status = status; }
+
+    public OilStatus getEntryStatus() { return entryStatus; }
+    public void setEntryStatus(OilStatus entryStatus) { this.entryStatus = entryStatus; }
+
+    public Double getEntryKmBalance() { return entryKmBalance; }
+    public void setEntryKmBalance(Double entryKmBalance) { this.entryKmBalance = entryKmBalance; }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }

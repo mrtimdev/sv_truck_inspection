@@ -26,5 +26,18 @@ public class ModelService {
     public Optional<Model> findById(Long id) {
         return modelRepo.findById(id);
     }
+
+    public boolean existsByCode(String code) {
+        return modelRepo.existsByCodeIgnoreCase(code);
+    }
+
+    public Model save(Model model) {
+        return modelRepo.save(model);
+    }
+
+    public void deleteById(Long id) {
+        modelRepo.deleteById(id);
+        modelRepo.flush();
+    }
     
 }

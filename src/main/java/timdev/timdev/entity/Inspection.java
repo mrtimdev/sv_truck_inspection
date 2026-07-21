@@ -25,6 +25,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import timdev.timdev.enums.InspectionStatus;
+import timdev.timdev.enums.InspectionExpiryAlert;
 import timdev.timdev.listener.AuditListener;
 
 @Entity
@@ -175,7 +176,7 @@ public class Inspection {
     public long expiredDurationDays() {
         if (expiredDate == null)
             return 0;
-        return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate) + 1;
+        return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate);
     }
 
     public String expiredDurationText() {
@@ -206,27 +207,17 @@ public class Inspection {
         }
     }
 
-    public String expiredColor_() {
-        long days = expiredDurationDays();
-        if (days <= 31)
-            return "bg-red-500 dark:bg-red-700 text-white need-to-inspection"; // less than or equal 31 days
-        else if (days <= 90)
-            return "bg-yellow-500 dark:bg-yellow-600 text-white need-to-inspection"; // 32-90 days
-        return "insufficient"; // more than 90 days → normal
+    public String expiredColor() {
+        return switch (getExpiryAlert()) {
+            case EXPIRED -> "bg-red-600 dark:bg-red-700 text-white need-to-inspection";
+            case DUE_WITHIN_10_DAYS -> "bg-orange-500 dark:bg-orange-600 text-white need-to-inspection";
+            case DUE_WITHIN_ONE_MONTH -> "bg-yellow-300 dark:bg-yellow-500 text-gray-900 need-to-inspection";
+            case NORMAL, NO_EXPIRY_DATE -> "insufficient";
+        };
     }
 
-    public String expiredColor() {
-        long days = expiredDurationDays() - 30; // expiredDate - today
-
-        if (days > 0 && days <= 30) {
-            // Will expire within the next 30 days
-            return "bg-yellow-500 dark:bg-yellow-600 text-white need-to-inspection";
-        } else if (days < 0) {
-            // Already expired → red
-            return "bg-red-500 dark:bg-red-700 text-white need-to-inspection";
-        }
-        // More than 30 days left → normal
-        return "insufficient";
+    public InspectionExpiryAlert getExpiryAlert() {
+        return InspectionExpiryAlert.from(expiredDate, LocalDate.now());
     }
 
     public Long getId() {

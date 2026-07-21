@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fat and Oil Status Report')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto space-y-5 px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.22em] text-blue-600">Maintenance analytics</p>
+                    <h1 class="mt-1 text-2xl font-black text-gray-900 dark:text-white">របាយការណ៍តាមឡាន — បាញ់ខ្លាញ់ និងប្ដូរប្រេង</h1>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">ឡាននីមួយៗមាន FATS និង OILS rows ជាមួយចំនួន reports តាម entry status។</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="/admin/trucks" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50">Truck information</a>
+                    <a href="/admin/trucks/fats/reports" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600">Fats</a>
+                    <a href="/admin/trucks/oils/reports" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">Oils</a>
+                </div>
+            </div>
+
+            <section class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <button type="button" id="reportFilterToggle" th:attr="aria-expanded=${filterOpen}" aria-controls="reportFilterContent"
+                    class="flex w-full items-center justify-between gap-3 p-5 text-left">
+                    <span><span class="block font-black text-gray-900 dark:text-white"><i class="fas fa-filter mr-2 text-blue-600"></i>Report filters</span><span class="mt-1 block text-xs text-gray-500">Date filters apply to every status count and report modal.</span></span>
+                    <i id="reportFilterIcon" class="fas fa-chevron-down text-gray-500 transition-transform" th:classappend="${filterOpen} ? ' rotate-180' : ''"></i>
+                </button>
+                <form id="reportFilterContent" method="get" action="/admin/trucks/fat-oil/status-report" class="grid grid-cols-1 gap-4 border-t border-gray-200 p-5 md:grid-cols-2 xl:grid-cols-4 dark:border-gray-700" th:classappend="${filterOpen} ? '' : ' hidden'">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500">Search license plate</label>
+                        <input type="text" name="licensePlate" th:value="${licensePlate}" placeholder="Example: 3A-1234"
+                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500">Type</label>
+                        <select name="reportType" class="select2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="ALL" th:selected="${selectedReportType == 'ALL'}">Fats + Oils</option>
+                            <option value="FATS" th:selected="${selectedReportType == 'FATS'}">Fats only</option>
+                            <option value="OILS" th:selected="${selectedReportType == 'OILS'}">Oils only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500">Has entry status</label>
+                        <select name="entryStatus" class="select2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="ALL" th:selected="${selectedEntryStatus == 'ALL'}">All statuses</option>
+                            <option value="OVERDUE" th:selected="${selectedEntryStatus == 'OVERDUE'}">ចូលធ្វើយឺត</option>
+                            <option value="PENDING" th:selected="${selectedEntryStatus == 'PENDING'}">ចូលធ្វើទាន់ពេលកំណត់</option>
+                            <option value="NOT_CHANGED" th:selected="${selectedEntryStatus == 'NOT_CHANGED'}">ចូលធ្វើមុនពេលកំណត់</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="mb-1 block text-xs font-bold uppercase text-gray-500">Report from</label><input type="text" name="fromDate" th:value="${fromDate}" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date"></div>
+                        <div><label class="mb-1 block text-xs font-bold uppercase text-gray-500">Report to</label><input type="text" name="toDate" th:value="${toDate}" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="mb-1 block text-xs font-bold uppercase text-gray-500">Created from</label><input type="text" name="createdAtStartDate" th:value="${createdAtStartDate}" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date"></div>
+                        <div><label class="mb-1 block text-xs font-bold uppercase text-gray-500">Created to</label><input type="text" name="createdAtEndDate" th:value="${createdAtEndDate}" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date"></div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500">Truck page size</label>
+                        <select name="size" class="select2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="5" th:selected="${pageSize == '5'}">5 trucks</option><option value="10" th:selected="${pageSize == '10'}">10 trucks</option><option value="20" th:selected="${pageSize == '20'}">20 trucks</option><option value="50" th:selected="${pageSize == '50'}">50 trucks</option><option value="100" th:selected="${pageSize == '100'}">100 trucks</option><option value="all" th:selected="${pageSize == 'all'}">Show all</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-2"><a href="/admin/trucks/fat-oil/status-report" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200">Reset</a><button type="submit" class="flex-1 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-black text-white shadow hover:bg-blue-700"><i class="fas fa-filter mr-2"></i>Apply filters</button></div>
+                </form>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                    <div><h2 class="font-black text-gray-900 dark:text-white">Truck status counts</h2><p class="text-xs text-gray-500">Click Total or any status count to open the matching report details.</p></div>
+                    <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-black text-blue-700"><span th:text="${truckGroups.totalElements}">0</span> trucks</span>
+                </div>
+                <div class="max-h-[70vh] overflow-auto">
+                    <table class="min-w-full text-sm text-gray-700 dark:text-gray-200">
+                        <thead class="sticky top-0 z-20 bg-gray-100 text-xs uppercase text-gray-500 shadow-sm dark:bg-gray-700 dark:text-gray-300">
+                            <tr><th class="px-4 py-3 text-left">Type</th><th class="px-4 py-3 text-center">Total</th><th class="px-4 py-3 text-center text-red-600">ចូលធ្វើយឺត</th><th class="px-4 py-3 text-center text-amber-600">ចូលធ្វើទាន់ពេលកំណត់</th><th class="px-4 py-3 text-center text-emerald-600">ចូលធ្វើមុនពេលកំណត់</th></tr>
+                        </thead>
+                        <th:block th:each="group : ${truckGroups}">
+                            <tbody class="border-t-4 border-gray-200 dark:border-gray-600">
+                                <tr class="bg-slate-50 dark:bg-gray-800">
+                                    <td colspan="5" class="px-4 py-4">
+                                        <div class="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">License plate</span><span class="text-base font-black text-blue-700" th:text="${group.licensePlate}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Model</span><span class="font-bold" th:text="${group.modelName ?: '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Group</span><span th:text="${group.groupName ?: '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Year</span><span th:text="${group.yearOfManufacture ?: '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Size</span><span th:text="${group.size ?: '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Current KM</span><span class="font-mono font-bold" th:text="${group.currentKm != null ? #numbers.formatDecimal(group.currentKm, 1, 2) + ' km' : '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Fats setting</span><span class="font-mono" th:text="${group.fatsServiceKm != null ? #numbers.formatDecimal(group.fatsServiceKm, 1, 0) + ' km' : '—'}"></span></div>
+                                            <div><span class="block text-[10px] font-bold uppercase text-gray-400">Oils setting</span><span class="font-mono" th:text="${group.oilsServiceKm != null ? #numbers.formatDecimal(group.oilsServiceKm, 1, 0) + ' km' : '—'}"></span></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${selectedReportType == 'ALL' or selectedReportType == 'FATS'}" class="hover:bg-amber-50/60 dark:hover:bg-gray-700/50">
+                                    <td class="px-4 py-3"><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">FATS</span></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100" th:attr="onclick=|openReportModal(${group.truckId}, 'FATS', 'ALL', 0)|" th:text="${group.fats.total}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" th:attr="onclick=|openReportModal(${group.truckId}, 'FATS', 'OVERDUE', 0)|" th:text="${group.fats.overdue}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" th:attr="onclick=|openReportModal(${group.truckId}, 'FATS', 'PENDING', 0)|" th:text="${group.fats.pending}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" th:attr="onclick=|openReportModal(${group.truckId}, 'FATS', 'NOT_CHANGED', 0)|" th:text="${group.fats.notChanged}">0</button></td>
+                                </tr>
+                                <tr th:if="${selectedReportType == 'ALL' or selectedReportType == 'OILS'}" class="hover:bg-blue-50/60 dark:hover:bg-gray-700/50">
+                                    <td class="px-4 py-3"><span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-black text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">OILS</span></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100" th:attr="onclick=|openReportModal(${group.truckId}, 'OILS', 'ALL', 0)|" th:text="${group.oils.total}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" th:attr="onclick=|openReportModal(${group.truckId}, 'OILS', 'OVERDUE', 0)|" th:text="${group.oils.overdue}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" th:attr="onclick=|openReportModal(${group.truckId}, 'OILS', 'PENDING', 0)|" th:text="${group.oils.pending}">0</button></td>
+                                    <td class="px-4 py-3 text-center"><button type="button" class="count-button bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" th:attr="onclick=|openReportModal(${group.truckId}, 'OILS', 'NOT_CHANGED', 0)|" th:text="${group.oils.notChanged}">0</button></td>
+                                </tr>
+                            </tbody>
+                        </th:block>
+                        <tbody th:if="${truckGroups.empty}"><tr><td colspan="5" class="px-4 py-12 text-center text-gray-500">No trucks match the selected filters.</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <nav th:if="${totalPages > 1}" class="flex flex-wrap items-center justify-center gap-1" aria-label="Truck report pagination">
+                <a th:if="${currentPage > 0}" th:href="@{/admin/trucks/fat-oil/status-report(page=${currentPage - 1},size=${pageSize},licensePlate=${licensePlate},reportType=${selectedReportType},entryStatus=${selectedEntryStatus},fromDate=${fromDate},toDate=${toDate},createdAtStartDate=${createdAtStartDate},createdAtEndDate=${createdAtEndDate})}" class="page-link">Previous</a>
+                <a th:if="${currentPage > 2}" th:href="@{/admin/trucks/fat-oil/status-report(page=0,size=${pageSize},licensePlate=${licensePlate},reportType=${selectedReportType},entryStatus=${selectedEntryStatus},fromDate=${fromDate},toDate=${toDate},createdAtStartDate=${createdAtStartDate},createdAtEndDate=${createdAtEndDate})}" class="page-link">1</a>
+                <span th:if="${currentPage > 3}" class="px-2 text-gray-400">…</span>
+                <a th:each="pageNumber : ${pageNumbers}" th:href="@{/admin/trucks/fat-oil/status-report(page=${pageNumber},size=${pageSize},licensePlate=${licensePlate},reportType=${selectedReportType},entryStatus=${selectedEntryStatus},fromDate=${fromDate},toDate=${toDate},createdAtStartDate=${createdAtStartDate},createdAtEndDate=${createdAtEndDate})}" th:text="${pageNumber + 1}" class="page-link" th:classappend="${pageNumber == currentPage} ? ' !bg-blue-600 !text-white' : ''"></a>
+                <span th:if="${currentPage < totalPages - 4}" class="px-2 text-gray-400">…</span>
+                <a th:if="${currentPage < totalPages - 3}" th:href="@{/admin/trucks/fat-oil/status-report(page=${totalPages - 1},size=${pageSize},licensePlate=${licensePlate},reportType=${selectedReportType},entryStatus=${selectedEntryStatus},fromDate=${fromDate},toDate=${toDate},createdAtStartDate=${createdAtStartDate},createdAtEndDate=${createdAtEndDate})}" th:text="${totalPages}" class="page-link"></a>
+                <a th:if="${currentPage + 1 < totalPages}" th:href="@{/admin/trucks/fat-oil/status-report(page=${currentPage + 1},size=${pageSize},licensePlate=${licensePlate},reportType=${selectedReportType},entryStatus=${selectedEntryStatus},fromDate=${fromDate},toDate=${toDate},createdAtStartDate=${createdAtStartDate},createdAtEndDate=${createdAtEndDate})}" class="page-link">Next</a>
+            </nav>
+        </div>
+
+        <div id="reportFilterConfig" class="hidden" th:attr="data-from-date=${fromDate},data-to-date=${toDate},data-created-from=${createdAtStartDate},data-created-to=${createdAtEndDate}"></div>
+        <div id="reportModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 p-3 backdrop-blur-sm" onclick="if (event.target === this) closeReportModal()">
+            <div class="flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
+                <div class="flex flex-col justify-between gap-3 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center dark:border-gray-700">
+                    <div><h3 id="modalLicensePlate" class="text-2xl font-black text-gray-900 dark:text-white">Truck</h3><p class="text-sm text-gray-500"><span id="modalType"></span> · <span id="modalStatus"></span> · <span id="modalTotal">0</span> reports</p></div>
+                    <div class="flex items-center gap-3"><label class="text-xs font-bold uppercase text-gray-500">Page size</label><select id="modalPageSize" onchange="reloadModalFromFirstPage()" class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select><button type="button" onclick="closeReportModal()" class="rounded-full bg-gray-100 px-3 py-2 text-gray-600 hover:bg-red-100 hover:text-red-600 dark:bg-gray-700"><i class="fas fa-times"></i></button></div>
+                </div>
+                <div id="modalLoading" class="hidden p-12 text-center text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Loading reports...</div>
+                <div id="modalError" class="hidden m-5 rounded-lg bg-red-100 p-4 text-red-700"></div>
+                <div id="modalTableWrap" class="overflow-auto">
+                    <table class="min-w-full text-sm"><thead class="sticky top-0 bg-gray-100 text-xs uppercase text-gray-500 dark:bg-gray-700 dark:text-gray-300"><tr><th class="px-4 py-3 text-left">លេខរៀង / កាលបរិច្ឆេទ</th><th class="px-4 py-3 text-right">គីឡូពេលចូលធ្វើ</th><th class="px-4 py-3 text-right">គីឡូនៅសល់ពេលចូល</th><th class="px-4 py-3 text-center">ស្ថានភាព</th><th class="px-4 py-3 text-left">ទីតាំងធ្វើ</th><th class="px-4 py-3 text-left">បង្កើតដោយ</th><th class="px-4 py-3 text-left">កាលបរិច្ឆេទបង្កើត</th></tr></thead><tbody id="modalReportRows" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody></table>
+                </div>
+                <div class="border-t border-gray-200 px-5 py-4 dark:border-gray-700"><div id="modalPagination" class="flex flex-wrap items-center justify-center gap-1"></div></div>
+            </div>
+        </div>
+
+        <style>
+            .count-button { min-width: 2.5rem; border-radius: .5rem; padding: .4rem .7rem; font-weight: 900; transition: .15s; }
+            .count-button:hover { transform: translateY(-1px); filter: brightness(.96); }
+            .page-link { border: 1px solid #d1d5db; border-radius: .5rem; background: #fff; padding: .45rem .75rem; font-size: .8rem; font-weight: 700; color: #374151; }
+            .page-link:hover { background: #eff6ff; color: #1d4ed8; }
+            .dark .page-link { border-color: #4b5563; background: #374151; color: #e5e7eb; }
+            .dark .page-link:hover { background: #1f2937; color: #93c5fd; }
+            .modal-page { border: 1px solid #d1d5db; border-radius: .4rem; padding: .35rem .6rem; font-size: .75rem; font-weight: 700; }
+            .dark .modal-page { border-color: #4b5563; background: #374151; color: #e5e7eb; }
+            .modal-page.active, .dark .modal-page.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+            #reportFilterContent .select2-container .select2-selection--single { height: 42px; border: 1px solid #d1d5db; border-radius: .5rem; background: #fff; }
+            #reportFilterContent .select2-container .select2-selection--single .select2-selection__rendered { line-height: 40px; color: #374151; padding-left: .75rem; }
+            #reportFilterContent .select2-container .select2-selection--single .select2-selection__arrow { height: 40px; }
+            .dark #reportFilterContent .select2-container .select2-selection--single { border-color: #4b5563; background: #374151; }
+            .dark #reportFilterContent .select2-container .select2-selection--single .select2-selection__rendered { color: #f3f4f6; }
+            .dark .select2-dropdown { border-color: #4b5563; background: #1f2937; color: #f3f4f6; }
+            .dark .select2-search__field { border-color: #4b5563 !important; background: #374151; color: #f3f4f6; }
+            .dark .select2-container--default .select2-results__option[aria-selected=true] { background: #374151; }
+            .dark .select2-container--default .select2-results__option--highlighted[aria-selected] { background: #2563eb; color: #fff; }
+
+            #reportFilterContent .flatpickr-input { border-color: #d1d5db; background: #fff; color: #374151; }
+            .dark #reportFilterContent .flatpickr-input { border-color: #4b5563; background: #374151; color: #f3f4f6; }
+            .dark .flatpickr-calendar, .dark .flatpickr-months .flatpickr-month, .dark .flatpickr-weekdays, .dark span.flatpickr-weekday { background: #1f2937; color: #f3f4f6; }
+            .dark .flatpickr-current-month .flatpickr-monthDropdown-months, .dark .flatpickr-current-month input.cur-year { background: #1f2937; color: #f3f4f6; }
+            .dark .flatpickr-day { color: #e5e7eb; }
+            .dark .flatpickr-day:hover { border-color: #4b5563; background: #374151; }
+            .dark .flatpickr-day.prevMonthDay, .dark .flatpickr-day.nextMonthDay { color: #6b7280; }
+        </style>
+        <script>
+            const modalState = { truckId: null, reportType: null, entryStatus: null, page: 0 };
+            const statusLabels = { ALL: 'All statuses', OVERDUE: 'ចូលធ្វើយឺត', PENDING: 'ចូលធ្វើទាន់ពេលកំណត់', NOT_CHANGED: 'ចូលធ្វើមុនពេលកំណត់' };
+            function escapeHtml(value) { const div = document.createElement('div'); div.textContent = value == null ? '' : String(value); return div.innerHTML; }
+            function numberText(value, signed) { if (value == null) return '—'; const number = Number(value); return (signed && number > 0 ? '+' : '') + number.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' km'; }
+            function openReportModal(truckId, reportType, entryStatus, page) {
+                modalState.truckId = truckId; modalState.reportType = reportType; modalState.entryStatus = entryStatus; modalState.page = page || 0;
+                const modal = document.getElementById('reportModal'); modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; loadModalReports();
+            }
+            function closeReportModal() { const modal = document.getElementById('reportModal'); modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.style.overflow = ''; }
+            function reloadModalFromFirstPage() { modalState.page = 0; loadModalReports(); }
+            function goModalPage(page) { modalState.page = page; loadModalReports(); }
+            async function loadModalReports() {
+                const config = document.getElementById('reportFilterConfig').dataset;
+                const params = new URLSearchParams({ truckId: modalState.truckId, reportType: modalState.reportType, entryStatus: modalState.entryStatus, page: modalState.page, size: document.getElementById('modalPageSize').value });
+                if (config.fromDate) params.set('fromDate', config.fromDate); if (config.toDate) params.set('toDate', config.toDate); if (config.createdFrom) params.set('createdAtStartDate', config.createdFrom); if (config.createdTo) params.set('createdAtEndDate', config.createdTo);
+                document.getElementById('modalLoading').classList.remove('hidden'); document.getElementById('modalError').classList.add('hidden'); document.getElementById('modalTableWrap').classList.add('hidden');
+                try {
+                    const response = await fetch('/admin/trucks/fat-oil/status-report/details?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+                    if (!response.ok) throw new Error('Unable to load reports (' + response.status + ')');
+                    const data = await response.json(); modalState.page = data.page;
+                    document.getElementById('modalLicensePlate').textContent = data.licensePlate || 'Truck'; document.getElementById('modalType').textContent = data.reportType; document.getElementById('modalStatus').textContent = statusLabels[data.entryStatus] || data.entryStatus; document.getElementById('modalTotal').textContent = data.totalElements;
+                    renderModalRows(data.reports || []); renderModalPagination(data.page, data.totalPages); document.getElementById('modalTableWrap').classList.remove('hidden');
+                } catch (error) { const errorBox = document.getElementById('modalError'); errorBox.textContent = error.message; errorBox.classList.remove('hidden'); }
+                finally { document.getElementById('modalLoading').classList.add('hidden'); }
+            }
+            function renderModalRows(rows) {
+                const body = document.getElementById('modalReportRows');
+                if (!rows.length) { body.innerHTML = '<tr><td colspan="7" class="px-4 py-12 text-center text-gray-500">No matching reports.</td></tr>'; return; }
+                body.innerHTML = rows.map(row => { const balanceClass = row.entryKmBalance != null && Number(row.entryKmBalance) < 0 ? 'text-red-600' : 'text-emerald-600'; return `<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40"><td class="px-4 py-3"><b>#${escapeHtml(row.reportId)}</b><span class="block text-xs text-gray-500">${escapeHtml(row.reportDate)}</span></td><td class="px-4 py-3 text-right font-mono">${numberText(row.currentKmForNextChange, false)}</td><td class="px-4 py-3 text-right font-mono font-black ${balanceClass}">${numberText(row.entryKmBalance, true)}</td><td class="px-4 py-3 text-center font-black">${escapeHtml(row.statusKey).replace('_', ' ')}</td><td class="px-4 py-3">${escapeHtml(row.locationChanged) || '—'}</td><td class="px-4 py-3">${escapeHtml(row.createdBy) || '—'}</td><td class="px-4 py-3 text-xs">${escapeHtml(row.createdAt) || '—'}</td></tr>`; }).join('');
+            }
+            function renderModalPagination(current, total) {
+                const container = document.getElementById('modalPagination'); if (total <= 1) { container.innerHTML = ''; return; }
+                const items = []; const button = (page, label, active = false) => `<button type="button" class="modal-page ${active ? 'active' : ''}" onclick="goModalPage(${page})">${label}</button>`;
+                if (current > 0) items.push(button(current - 1, 'Previous')); const pages = new Set([0, total - 1]); for (let page = Math.max(0, current - 2); page <= Math.min(total - 1, current + 2); page++) pages.add(page); let previous = -1;
+                [...pages].sort((a,b) => a-b).forEach(page => { if (previous >= 0 && page - previous > 1) items.push('<span class="px-2 text-gray-400">…</span>'); items.push(button(page, page + 1, page === current)); previous = page; }); if (current + 1 < total) items.push(button(current + 1, 'Next')); container.innerHTML = items.join('');
+            }
+            document.addEventListener('DOMContentLoaded', () => {
+                const toggle = document.getElementById('reportFilterToggle');
+                const content = document.getElementById('reportFilterContent');
+                const icon = document.getElementById('reportFilterIcon');
+                toggle?.addEventListener('click', () => {
+                    const opening = content.classList.contains('hidden');
+                    content.classList.toggle('hidden');
+                    icon?.classList.toggle('rotate-180', opening);
+                    toggle.setAttribute('aria-expanded', String(opening));
+                });
+            });
+            document.addEventListener('keydown', event => { if (event.key === 'Escape') closeReportModal(); });
+        </script>
+    </th:block>
+</th:block>
+</html>

@@ -54,4 +54,16 @@ public interface TruckDistanceRepository extends JpaRepository<TruckDistance, Lo
     @Query("SELECT COALESCE(SUM(td.distance), 0) FROM TruckDistance td WHERE td.truck.id = :truckId AND td.date <= :selectedDate")
     Double getTotalDistanceFromDate(@Param("truckId") Long truckId, @Param("selectedDate") LocalDate selectedDate);
 
+    @Query("""
+        SELECT td.truck.id, COALESCE(SUM(td.distance), 0)
+        FROM TruckDistance td
+        WHERE td.date <= :selectedDate
+          AND (:truckId IS NULL OR td.truck.id = :truckId)
+        GROUP BY td.truck.id
+        """)
+    List<Object[]> sumDistanceByTruckAsOf(
+        @Param("truckId") Long truckId,
+        @Param("selectedDate") LocalDate selectedDate
+    );
+
 }

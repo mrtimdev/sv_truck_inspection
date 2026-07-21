@@ -31,6 +31,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckType;
+import timdev.timdev.enums.InspectionExpiryAlert;
 import timdev.timdev.listener.AuditListener;
 
 @Entity
@@ -167,7 +168,7 @@ public class TruckInspection {
 
     public long expiredDurationDays() {
         if (expiredDate == null) return 0;
-        return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate) + 1;
+        return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate);
     }
 
     public String expiredDurationText() {
@@ -191,23 +192,17 @@ public class TruckInspection {
     }
 
 
-    // public String expiredColor() {
-    //     long days = expiredDurationDays();
-    //     if (days <= 31) return "bg-red-500 dark:bg-red-700 text-white"; // less than or equal 31 days
-    //     else if (days <= 90) return "bg-yellow-500 dark:bg-yellow-600 text-white"; // 32-90 days
-    //     return ""; // more than 90 days → normal
-    // }
-
     public String expiredColor() {
-        long days = expiredDurationDays();
-        if (days <= 0) {
-            return "bg-gray-500 dark:bg-gray-700 text-white"; // expired
-        } else if (days <= 30) {
-            return "bg-red-500 dark:bg-red-700 text-white"; // expires within 30 days
-        } else if (days <= 90) {
-            return "bg-yellow-500 dark:bg-yellow-600 text-white"; // expires within 90 days
-        }
-        return ""; // normal
+        return switch (getExpiryAlert()) {
+            case EXPIRED -> "bg-red-600 dark:bg-red-700 text-white";
+            case DUE_WITHIN_10_DAYS -> "bg-orange-500 dark:bg-orange-600 text-white";
+            case DUE_WITHIN_ONE_MONTH -> "bg-yellow-300 dark:bg-yellow-500 text-gray-900";
+            case NORMAL, NO_EXPIRY_DATE -> "";
+        };
+    }
+
+    public InspectionExpiryAlert getExpiryAlert() {
+        return InspectionExpiryAlert.from(expiredDate, LocalDate.now());
     }
 
     public LocalDate getExpiredDate() {

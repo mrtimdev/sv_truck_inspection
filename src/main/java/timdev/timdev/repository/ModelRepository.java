@@ -11,4 +11,5 @@ import timdev.timdev.entity.Model;
 public interface ModelRepository extends JpaRepository<Model, Long> {
     
     boolean existsByCode(String code);
+    boolean existsByCodeIgnoreCase(String code);
 }

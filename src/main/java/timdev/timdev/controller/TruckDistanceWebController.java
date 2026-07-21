@@ -6,10 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.Locale;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -74,15 +76,18 @@ public class TruckDistanceWebController {
         @RequestParam(value = "page", defaultValue = "0") int page,
         @RequestParam(value = "size", defaultValue = "200") String sizeParam,
         @RequestParam(value = "all", defaultValue = "false") boolean showAll, 
-        @RequestParam(value = "truck_id", required = false) Long truckId,
-        @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
-        @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
+        @RequestParam(value = "truck_id", required = false) String truckIdParam,
+        @RequestParam(value = "fromDate", required = false) String fromDateParam,
+        @RequestParam(value = "toDate", required = false) String toDateParam,
         @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
         @RequestParam(value = "order", defaultValue = "desc") String order,
         @RequestParam(value = "export", required = false) String export,
         HttpServletResponse response,
         Model model) throws IOException 
     {
+        Long truckId = parseTruckId(truckIdParam);
+        LocalDate fromDate = parseFilterDate(fromDateParam);
+        LocalDate toDate = parseFilterDate(toDateParam);
         List<Truck> trucks = truckService.getAll();
         List<TruckDistance> distancesPage;
         int totalPages = 0;
@@ -163,6 +168,11 @@ public class TruckDistanceWebController {
 
         model.addAttribute("sortBy", sortBy);
         model.addAttribute("order", order);
+        model.addAttribute("filterOpen", truckIdParam != null && !truckIdParam.isBlank()
+                || fromDateParam != null && !fromDateParam.isBlank()
+                || toDateParam != null && !toDateParam.isBlank()
+                || !"distanceDate".equals(sortBy)
+                || !"desc".equalsIgnoreCase(order));
 
         return "truck-distances/list";
     }
@@ -180,7 +190,31 @@ public class TruckDistanceWebController {
     }
 
     private String formatDateParameter(LocalDate date) {
-        return date == null ? null : date.format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
+        return date == null ? null : date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    static Long parseTruckId(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    static LocalDate parseFilterDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        String normalized = value.trim();
+        try {
+            return LocalDate.parse(normalized, DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (DateTimeParseException ignored) {
+            try {
+                return LocalDate.parse(normalized,
+                        DateTimeFormatter.ofPattern("MMM dd, uuuu", Locale.ENGLISH));
+            } catch (DateTimeParseException invalidDate) {
+                return null;
+            }
+        }
     }
 
     static List<PaginationItem> buildPagination(int currentPage, int totalPages) {

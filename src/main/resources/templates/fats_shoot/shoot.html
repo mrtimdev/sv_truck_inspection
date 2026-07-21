@@ -90,6 +90,26 @@
                         </div>
                     </div>
                 </div>
+                <div class="mt-5 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                    th:classappend="${entryStatus?.name() == 'OVERDUE'} ? ' border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20' :
+                        (${entryStatus?.name() == 'PENDING'} ? ' border-yellow-300 bg-yellow-50 dark:border-yellow-700 dark:bg-yellow-900/20' :
+                        (${entryStatus?.name() == 'SCHEDULED'} ? ' border-orange-300 bg-orange-50 dark:border-orange-700 dark:bg-orange-900/20' :
+                        ' border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-900/20'))">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">ស្ថានភាពពេលចូលបាញ់ខ្លាញ់</p>
+                        <div class="mt-1 text-lg font-black text-gray-900 dark:text-white" th:switch="${entryStatus?.name()}">
+                            <span th:case="'OVERDUE'">OVERDUE — លើសគីឡូកំណត់</span>
+                            <span th:case="'PENDING'">PENDING — ជិតដល់គីឡូកំណត់</span>
+                            <span th:case="'SCHEDULED'" th:text="${'SCHEDULED — នៅសល់ ' + #numbers.formatInteger(scheduledThreshold, 0) + ' km'}"></span>
+                            <span th:case="*">NOT CHANGED — មិនទាន់ដល់គីឡូកំណត់</span>
+                        </div>
+                    </div>
+                    <div class="rounded-lg bg-white/70 px-4 py-2 text-right dark:bg-gray-800/70">
+                        <p class="text-xs text-gray-500 dark:text-gray-400">គីឡូនៅសល់ពេលចូល</p>
+                        <p class="font-mono text-xl font-bold text-gray-900 dark:text-white"
+                            th:text="${#numbers.formatDecimal(entryKmBalance, 1, 2)} + ' km'">0.00 km</p>
+                    </div>
+                </div>
             </div>
 
             <!-- Form Card -->

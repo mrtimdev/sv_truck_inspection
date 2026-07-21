@@ -60,6 +60,7 @@
                         toDate=${toDate}, 
                         createdAtStartDate=${createdAtStartDate}, 
                         createdAtEndDate=${createdAtEndDate},
+                        entryStatus=${selectedEntryStatus},
                         page=${currentPage},
                         size=${pageSize},
                         all=${showAll})}" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded">
@@ -73,6 +74,7 @@
                         toDate=${toDate}, 
                         createdAtStartDate=${createdAtStartDate}, 
                         createdAtEndDate=${createdAtEndDate},
+                        entryStatus=${selectedEntryStatus},
                         page=${currentPage},
                         size=${pageSize},
                         all=${showAll})}" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded">
@@ -83,8 +85,20 @@
 
                 </div>
 
-
-
+                <div class="mb-5 grid grid-cols-3 gap-3 sm:grid-cols-3 xl:grid-cols-3">
+                    <div th:each="status : ${trackedEntryStatuses}"
+                        class="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+                        th:classappend="${status.name() == 'OVERDUE'} ? ' border-l-4 !border-l-red-500' :
+                            (${status.name() == 'PENDING'} ? ' border-l-4 !border-l-yellow-500' :
+                            (${status.name() == 'SCHEDULED'} ? ' border-l-4 !border-l-orange-500' : ' border-l-4 !border-l-green-500'))">
+                        <p class="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400" th:text="${status.name() == 'OVERDUE'} ? 'ចូលធ្វើយឺត' :
+                                (${status.name() == 'PENDING'} ? 'ធ្វើទាន់កំណត់/មុនកំណត់' : 'ធ្វើមុនកាលកំណត់')"></p>
+                        <p class="mt-2 text-3xl font-black text-gray-900 dark:text-white"
+                            th:text="${entryStatusCounts != null and entryStatusCounts.get(status) != null ? entryStatusCounts.get(status) : 0}">
+                            0</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">ដងបានចូលបាញ់ខ្លាញ់</p>
+                    </div>
+                </div>
 
                 <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 transition-colors duration-200 mb-5">
                     <div class="flex items-center justify-between mb-6">
@@ -92,7 +106,7 @@
                     </div>
 
                     <form id="filterForm" method="get" action="/admin/trucks/fats/reports" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-end">
                             <!-- Truck Select -->
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
@@ -108,6 +122,19 @@
                                         </option>
                                     </select>
                                 </div>
+                            </div>
+
+                            <div>
+                                <label for="entryStatus"
+                                    class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"><i
+                                        class="fas fa-traffic-light mr-2"></i>ស្ថានភាពពេលចូលបាញ់</label>
+                                <select id="entryStatus" name="entryStatus"
+                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                    <option value="">All statuses</option>
+                                    <option th:each="status : ${trackedEntryStatuses}" th:value="${status}"
+                                        th:text="${status.name().replace('_', ' ')}"
+                                        th:selected="${selectedEntryStatus == status}"></option>
+                                </select>
                             </div>
 
                             <!-- Date Inputs -->
@@ -186,6 +213,8 @@
                             th:value="${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : ''}" />
                         <input type="hidden" name="createdAtEndDate"
                             th:value="${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : ''}" />
+                        <input type="hidden" name="truck_id" th:value="${selectedTruckId}" />
+                        <input type="hidden" name="entryStatus" th:value="${selectedEntryStatus}" />
 
                         <!-- reset page -->
                         <input type="hidden" name="page" value="0" />
@@ -211,7 +240,11 @@
                                 <th class="py-3 px-6 text-left">ប្រភេទ/ម៉ាក</th>
                                 <th class="py-3 px-6 text-left">ផ្នែកការរ៉ាស់</th>
                                 <th class="py-3 px-6 text-left">ឆ្នាំផលិត</th>
-                                <th class="py-3 px-6 text-center">គីឡូបច្ចុប្បន្ន</th>
+                                <th class="py-3 px-6 text-center">គីឡូបច្ចុប្បន្នពេលចូលធ្វើ
+                                </th>
+                                <th class="py-3 px-6 text-center">គីឡូនៅសល់ពេលចូលធ្វើ
+                                </th>
+                                <th class="py-3 px-6 text-center">ស្ថានភាពពេលចូល</th>
                                 <th class="py-3 px-6 text-center">ថ្ងៃបានបាញ់</th>
                                 <th class="py-3 px-6 text-center">គីឡូដែលបានបាញ់</th>
                                 <th class="py-3 px-6 text-center">គីឡូត្រូវបាញ់បន្ទាប់</th>
@@ -234,7 +267,31 @@
                                 <td class="py-3 px-6" th:text="${report.truck.modelName}"></td>
                                 <td class="py-3 px-6" th:text="${report.truck.groupName}"></td>
                                 <td class="py-3 px-6" th:text="${report.truck.yearOfManufacture}"></td>
-                                <td class="py-3 px-6 text-center" th:text="${report.truck.getCurrentKmFormat()}"></td>
+                                <td class="py-3 px-6 text-center font-mono font-semibold"
+                                    th:text="${report.currentKmForNextChange != null ? #numbers.formatDecimal(report.currentKmForNextChange, 1, 2) + ' km' : '—'}">
+                                </td>
+                                <td class="py-3 px-6 text-center font-mono font-bold"
+                                    th:classappend="${report.entryKmBalance != null and report.entryKmBalance < 0} ? ' text-red-600' : ' text-emerald-600'">
+                                    <span th:if="${report.entryKmBalance == null}">—</span>
+                                    <span
+                                        th:if="${report.entryKmBalance != null and report.entryKmBalance > 0}">+</span><span
+                                        th:if="${report.entryKmBalance != null}"
+                                        th:text="${#numbers.formatDecimal(report.entryKmBalance, 1, 2) + ' km'}"></span>
+                                </td>
+                                <td class="py-3 px-6 text-center">
+                                    <small
+                                        th:if="${report.entryStatus != null and report.entryStatus.name() == 'OVERDUE'}"
+                                        class="mt-1 block text-[10px] text-red-600">ចូលធ្វើយឺត</small>
+                                    <small
+                                        th:if="${report.entryStatus != null and report.entryStatus.name() == 'PENDING'}"
+                                        class="mt-1 block text-[10px] text-amber-600">ចូលធ្វើទាន់ពេល ឬមុនកំណត់</small>
+                                    <small
+                                        th:if="${report.entryStatus != null and report.entryStatus.name() == 'SCHEDULED'}"
+                                        class="mt-1 block text-[10px] text-orange-600">ចូលតាមកាលកំណត់</small>
+                                    <small
+                                        th:if="${report.entryStatus != null and report.entryStatus.name() == 'NOT_CHANGED'}"
+                                        class="mt-1 block text-[10px] text-emerald-600">ចូលមុនកាលកំណត់</small>
+                                </td>
                                 <td class="py-3 px-6 text-center"
                                     th:text="${#temporals.format(report.date, 'MMM dd, yyyy')}"></td>
                                 <td class="py-3 px-6 text-center"
@@ -307,7 +364,8 @@
                                 fromDate=${fromDate}, 
                                 toDate=${toDate}, 
                                 createdAtStartDate=${createdAtStartDate}, 
-                                createdAtEndDate=${createdAtEndDate})}"
+                                createdAtEndDate=${createdAtEndDate},
+                                entryStatus=${selectedEntryStatus})}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Prev
                     </a>
@@ -322,7 +380,8 @@
                             fromDate=${fromDate}, 
                             toDate=${toDate}, 
                             createdAtStartDate=${createdAtStartDate}, 
-                            createdAtEndDate=${createdAtEndDate})}" th:text="${i + 1}" class="px-3 py-1 border rounded-md mr-1 
+                            createdAtEndDate=${createdAtEndDate},
+                            entryStatus=${selectedEntryStatus})}" th:text="${i + 1}" class="px-3 py-1 border rounded-md mr-1
                                     text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
                                 th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
                             </a>
@@ -337,7 +396,8 @@
                     fromDate=${fromDate}, 
                     toDate=${toDate}, 
                     createdAtStartDate=${createdAtStartDate}, 
-                    createdAtEndDate=${createdAtEndDate})}"
+                    createdAtEndDate=${createdAtEndDate},
+                    entryStatus=${selectedEntryStatus})}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Next
                     </a>
@@ -350,6 +410,7 @@
                     toDate=${toDate}, 
                     createdAtStartDate=${createdAtStartDate}, 
                     createdAtEndDate=${createdAtEndDate},
+                    entryStatus=${selectedEntryStatus},
                     size=all)}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Show All

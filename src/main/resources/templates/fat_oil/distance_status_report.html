@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Distance Fat & Oil Status Report')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto space-y-5 px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+                <div>
+                    <p class="text-xs font-black uppercase tracking-[.2em] text-indigo-600 dark:text-indigo-400">Historical KM snapshot</p>
+                    <h1 class="mt-1 text-2xl font-black text-gray-900 dark:text-white">របាយការណ៍គីឡូបាញ់ខ្លាញ់ និងប្ដូរប្រេង</h1>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">គីឡូនៅសល់ = គីឡូត្រូវធ្វើបន្ទាប់ − ចម្ងាយសរុបត្រឹមថ្ងៃដែលបានជ្រើស</p>
+                </div>
+                <a href="/admin/trucks/fat-oil/status-report" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">Entry status report</a>
+            </div>
+
+            <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div th:if="${selectedReportType != 'OILS'}" class="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/40">
+                    <p class="text-xs font-black uppercase text-red-600 dark:text-red-300">FATS — ដល់គីឡូ</p>
+                    <p class="mt-2 text-3xl font-black text-red-700 dark:text-red-200" th:text="${summary.fatsDue}">0</p>
+                </div>
+                <div th:if="${selectedReportType != 'OILS'}" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                    <p class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-300">FATS — បានធ្វើក្នុងកំឡុងថ្ងៃ</p>
+                    <p class="mt-2 text-3xl font-black text-emerald-700 dark:text-emerald-200" th:text="${summary.fatsCompleted}">0</p>
+                </div>
+                <div th:if="${selectedReportType != 'FATS'}" class="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/40">
+                    <p class="text-xs font-black uppercase text-red-600 dark:text-red-300">OILS — ដល់គីឡូ</p>
+                    <p class="mt-2 text-3xl font-black text-red-700 dark:text-red-200" th:text="${summary.oilsDue}">0</p>
+                </div>
+                <div th:if="${selectedReportType != 'FATS'}" class="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/40">
+                    <p class="text-xs font-black uppercase text-blue-600 dark:text-blue-300">OILS — បានធ្វើក្នុងកំឡុងថ្ងៃ</p>
+                    <p class="mt-2 text-3xl font-black text-blue-700 dark:text-blue-200" th:text="${summary.oilsCompleted}">0</p>
+                </div>
+            </section>
+
+            <form method="get" action="/admin/trucks/fat-oil/distance-status-report" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="mb-4 flex items-center justify-between">
+                    <div><h2 class="font-black text-gray-900 dark:text-white"><i class="fas fa-filter mr-2 text-indigo-600"></i>Report filters</h2><p class="text-xs text-gray-500 dark:text-gray-400">To date គឺជាថ្ងៃគណនា KM។ From–To ប្រើសម្រាប់រាប់ឡានដែលបានធ្វើរួច។</p></div>
+                    <a href="/admin/trucks/fat-oil/distance-status-report" class="text-sm font-bold text-red-600 hover:underline dark:text-red-400">Reset</a>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Truck</label>
+                        <select name="truck_id" class="select2 report-select w-full" data-placeholder="All trucks">
+                            <option value="">All trucks</option>
+                            <option th:each="truck : ${truckOptions}" th:value="${truck.id}" th:text="${truck.licensePlate}"
+                                th:selected="${selectedTruckId != null and selectedTruckId.equals(truck.id)}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Type</label>
+                        <select name="reportType" class="select2 report-select w-full">
+                            <option value="ALL" th:selected="${selectedReportType == 'ALL'}">Fats + Oils</option>
+                            <option value="FATS" th:selected="${selectedReportType == 'FATS'}">Fats only</option>
+                            <option value="OILS" th:selected="${selectedReportType == 'OILS'}">Oils only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">KM status</label>
+                        <select name="distanceStatus" class="select2 report-select w-full">
+                            <option value="ALL" th:selected="${selectedDistanceStatus == 'ALL'}">All statuses</option>
+                            <option th:each="status : ${distanceStatuses}" th:value="${status.name()}" th:text="${status.label}"
+                                th:selected="${selectedDistanceStatus == status.name()}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Page size</label>
+                        <select name="size" class="select2 report-select w-full">
+                            <option value="10" th:selected="${pageSize == '10'}">10</option>
+                            <option value="20" th:selected="${pageSize == '20'}">20</option>
+                            <option value="50" th:selected="${pageSize == '50'}">50</option>
+                            <option value="100" th:selected="${pageSize == '100'}">100</option>
+                            <option value="all" th:selected="${pageSize == 'all'}">Show all</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">From date</label>
+                        <input type="text" name="fromDate" th:value="${fromDate}" class="datepicker-iso report-input w-full" placeholder="Select date">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold uppercase text-gray-500 dark:text-gray-400">To date / KM snapshot</label>
+                        <input type="text" name="toDate" th:value="${toDate}" class="datepicker-iso report-input w-full" placeholder="Select date">
+                    </div>
+                    <div class="flex items-end md:col-span-2">
+                        <button type="submit" class="w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-black text-white shadow hover:bg-indigo-700"><i class="fas fa-calculator mr-2"></i>Calculate report</button>
+                    </div>
+                </div>
+            </form>
+
+            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                    <div><h2 class="font-black text-gray-900 dark:text-white">Truck KM status at <span class="text-indigo-600 dark:text-indigo-400" th:text="${#temporals.format(toDate, 'dd-MMM-yyyy')}"></span></h2><p class="text-xs text-gray-500 dark:text-gray-400"><span th:text="${reportRows.totalElements}">0</span> matching trucks</p></div>
+                    <div class="text-xs font-bold text-gray-500 dark:text-gray-400"><span class="text-red-600">− លើស</span> / <span class="text-emerald-600 dark:text-emerald-400">+ នៅសល់</span></div>
+                </div>
+                <div class="max-h-[72vh] overflow-auto">
+                    <table class="min-w-full text-sm text-gray-700 dark:text-gray-200">
+                        <thead class="sticky top-0 z-20 bg-gray-100 text-xs uppercase text-gray-500 shadow-sm dark:bg-gray-700 dark:text-gray-300">
+                            <tr>
+                                <th class="px-4 py-3 text-left">No.</th>
+                                <th class="px-4 py-3 text-left">Truck</th>
+                                <th class="px-4 py-3 text-right">Distance by date</th>
+                                <th th:if="${selectedReportType != 'OILS'}" class="min-w-[310px] px-4 py-3 text-left text-amber-600 dark:text-amber-300">FATS snapshot</th>
+                                <th th:if="${selectedReportType != 'FATS'}" class="min-w-[310px] px-4 py-3 text-left text-blue-600 dark:text-blue-300">OILS snapshot</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            <tr th:each="row, stat : ${reportRows}" class="align-top hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                                <td class="px-4 py-4 font-mono text-xs" th:text="${pageStart + stat.count}">1</td>
+                                <td class="px-4 py-4"><a th:href="@{/admin/trucks/edit/{id}(id=${row.truckId})}" class="font-black text-indigo-700 hover:underline dark:text-indigo-300" th:text="${row.licensePlate}"></a><span class="mt-1 block text-xs text-gray-500 dark:text-gray-400" th:text="${(row.modelName ?: '—') + ' · ' + (row.groupName ?: '—')}"></span></td>
+                                <td class="px-4 py-4 text-right font-mono font-black" th:text="${#numbers.formatDecimal(row.distanceAsOfDate, 1, 2) + ' km'}"></td>
+                                <td th:if="${selectedReportType != 'OILS'}" class="px-4 py-4">
+                                    <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                                        <span class="text-gray-500 dark:text-gray-400">គីឡូត្រូវធ្វើបន្ទាប់</span><b class="text-right font-mono" th:text="${row.fats.targetKm != null ? #numbers.formatDecimal(row.fats.targetKm, 1, 2) + ' km' : '—'}"></b>
+                                        <span class="text-gray-500 dark:text-gray-400">គីឡូនៅសល់</span><b class="text-right font-mono" th:classappend="${row.fats.balanceKm != null and row.fats.balanceKm <= 0} ? ' text-red-600 dark:text-red-400' : ' text-emerald-600 dark:text-emerald-400'" th:text="${row.fats.balanceKm != null ? (row.fats.balanceKm > 0 ? '+' : '') + #numbers.formatDecimal(row.fats.balanceKm, 1, 2) + ' km' : '—'}"></b>
+                                        <span class="text-gray-500 dark:text-gray-400">Status</span><span class="status-badge justify-self-end" th:classappend="${' status-' + row.fats.status.name().toLowerCase()}" th:text="${row.fats.status.label}"></span>
+                                        <span class="text-gray-500 dark:text-gray-400">ធ្វើរួចចុងក្រោយ</span><span class="text-right" th:text="${row.fats.lastCompletedDate != null ? #temporals.format(row.fats.lastCompletedDate, 'dd-MMM-yyyy') : '—'}"></span>
+                                    </div>
+                                    <span th:if="${row.fats.completedInPeriod}" class="mt-3 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✓ បានបាញ់ក្នុងកំឡុងថ្ងៃ</span>
+                                </td>
+                                <td th:if="${selectedReportType != 'FATS'}" class="px-4 py-4">
+                                    <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                                        <span class="text-gray-500 dark:text-gray-400">គីឡូត្រូវធ្វើបន្ទាប់</span><b class="text-right font-mono" th:text="${row.oils.targetKm != null ? #numbers.formatDecimal(row.oils.targetKm, 1, 2) + ' km' : '—'}"></b>
+                                        <span class="text-gray-500 dark:text-gray-400">គីឡូនៅសល់</span><b class="text-right font-mono" th:classappend="${row.oils.balanceKm != null and row.oils.balanceKm <= 0} ? ' text-red-600 dark:text-red-400' : ' text-emerald-600 dark:text-emerald-400'" th:text="${row.oils.balanceKm != null ? (row.oils.balanceKm > 0 ? '+' : '') + #numbers.formatDecimal(row.oils.balanceKm, 1, 2) + ' km' : '—'}"></b>
+                                        <span class="text-gray-500 dark:text-gray-400">Status</span><span class="status-badge justify-self-end" th:classappend="${' status-' + row.oils.status.name().toLowerCase()}" th:text="${row.oils.status.label}"></span>
+                                        <span class="text-gray-500 dark:text-gray-400">ធ្វើរួចចុងក្រោយ</span><span class="text-right" th:text="${row.oils.lastCompletedDate != null ? #temporals.format(row.oils.lastCompletedDate, 'dd-MMM-yyyy') : '—'}"></span>
+                                    </div>
+                                    <span th:if="${row.oils.completedInPeriod}" class="mt-3 inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-black text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">✓ បានប្ដូរក្នុងកំឡុងថ្ងៃ</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${reportRows.empty}"><td th:colspan="${3 + (selectedReportType == 'ALL' ? 2 : 1)}" class="px-4 py-14 text-center text-gray-500 dark:text-gray-400">No trucks match the selected filters.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <nav th:if="${totalPages > 1}" class="flex flex-wrap items-center justify-center gap-1">
+                <a th:if="${currentPage > 0}" th:href="@{/admin/trucks/fat-oil/distance-status-report(page=${currentPage - 1},size=${pageSize},truck_id=${selectedTruckId},fromDate=${fromDate},toDate=${toDate},reportType=${selectedReportType},distanceStatus=${selectedDistanceStatus})}" class="page-link">Previous</a>
+                <a th:if="${currentPage > 2}" th:href="@{/admin/trucks/fat-oil/distance-status-report(page=0,size=${pageSize},truck_id=${selectedTruckId},fromDate=${fromDate},toDate=${toDate},reportType=${selectedReportType},distanceStatus=${selectedDistanceStatus})}" class="page-link">1</a>
+                <span th:if="${currentPage > 3}" class="px-2 text-gray-400">…</span>
+                <a th:each="pageNumber : ${pageNumbers}" th:href="@{/admin/trucks/fat-oil/distance-status-report(page=${pageNumber},size=${pageSize},truck_id=${selectedTruckId},fromDate=${fromDate},toDate=${toDate},reportType=${selectedReportType},distanceStatus=${selectedDistanceStatus})}" th:text="${pageNumber + 1}" class="page-link" th:classappend="${pageNumber == currentPage} ? ' active' : ''"></a>
+                <span th:if="${currentPage < totalPages - 4}" class="px-2 text-gray-400">…</span>
+                <a th:if="${currentPage < totalPages - 3}" th:href="@{/admin/trucks/fat-oil/distance-status-report(page=${totalPages - 1},size=${pageSize},truck_id=${selectedTruckId},fromDate=${fromDate},toDate=${toDate},reportType=${selectedReportType},distanceStatus=${selectedDistanceStatus})}" th:text="${totalPages}" class="page-link"></a>
+                <a th:if="${currentPage + 1 < totalPages}" th:href="@{/admin/trucks/fat-oil/distance-status-report(page=${currentPage + 1},size=${pageSize},truck_id=${selectedTruckId},fromDate=${fromDate},toDate=${toDate},reportType=${selectedReportType},distanceStatus=${selectedDistanceStatus})}" class="page-link">Next</a>
+            </nav>
+        </div>
+
+        <style>
+            .report-input { border: 1px solid #d1d5db; border-radius: .5rem; background: #fff; padding: .65rem .75rem; color: #374151; }
+            .dark .report-input { border-color: #4b5563; background: #374151; color: #f3f4f6; }
+            form[action='/admin/trucks/fat-oil/distance-status-report'] .flatpickr-input { border-color: #d1d5db; border-radius: .5rem; background: #fff; color: #374151; }
+            .dark form[action='/admin/trucks/fat-oil/distance-status-report'] .flatpickr-input { border-color: #4b5563; background: #374151; color: #f3f4f6; }
+            .report-select + .select2-container .select2-selection--single { height: 42px; border: 1px solid #d1d5db; border-radius: .5rem; background: #fff; }
+            .report-select + .select2-container .select2-selection__rendered { line-height: 40px; color: #374151; }
+            .report-select + .select2-container .select2-selection__arrow { height: 40px; }
+            .dark .report-select + .select2-container .select2-selection--single { border-color: #4b5563; background: #374151; }
+            .dark .report-select + .select2-container .select2-selection__rendered { color: #f3f4f6; }
+            .status-badge { border-radius: 9999px; padding: .2rem .55rem; font-size: 10px; font-weight: 900; }
+            .status-due { background: #fee2e2; color: #b91c1c; }
+            .status-near_due { background: #fef3c7; color: #b45309; }
+            .status-remaining { background: #d1fae5; color: #047857; }
+            .status-no_target { background: #e5e7eb; color: #4b5563; }
+            .dark .status-due { background: rgb(127 29 29 / .45); color: #fca5a5; }
+            .dark .status-near_due { background: rgb(120 53 15 / .45); color: #fcd34d; }
+            .dark .status-remaining { background: rgb(6 78 59 / .45); color: #6ee7b7; }
+            .dark .status-no_target { background: #374151; color: #d1d5db; }
+            .page-link { border: 1px solid #d1d5db; border-radius: .5rem; background: #fff; padding: .45rem .75rem; font-size: .8rem; font-weight: 700; color: #374151; }
+            .page-link.active { border-color: #4f46e5; background: #4f46e5; color: #fff; }
+            .dark .page-link { border-color: #4b5563; background: #374151; color: #e5e7eb; }
+            .dark .page-link.active { border-color: #6366f1; background: #4f46e5; color: #fff; }
+        </style>
+    </th:block>
+</th:block>
+</html>

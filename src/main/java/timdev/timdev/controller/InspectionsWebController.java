@@ -63,6 +63,7 @@ import timdev.timdev.dto.InspectionRequestDTO;
 import timdev.timdev.entity.Inspection;
 import timdev.timdev.entity.TruckInspection;
 import timdev.timdev.entity.User;
+import timdev.timdev.enums.InspectionExpiryAlert;
 import timdev.timdev.enums.InspectionStatus;
 import timdev.timdev.service.InspectionService;
 import timdev.timdev.service.TruckInspectionService;
@@ -85,16 +86,24 @@ public class InspectionsWebController {
             @RequestParam(value = "size", defaultValue = "50") String sizeParam,
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
             @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(value = "expiryAlert", required = false) String expiryAlert,
             @RequestParam(value = "expiredFromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredFromDate,
             @RequestParam(value = "expiredToDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate expiredToDate,
             @RequestParam(value = "export", required = false) String export,
             HttpServletResponse response) throws IOException {
 
+        String normalizedLicensePlate = licensePlate == null ? null : licensePlate.trim();
+        InspectionExpiryAlert selectedExpiryAlert = parseExpiryAlert(expiryAlert);
+
         List<TruckInspection> allTrucks;
-        if (licensePlate != null && !licensePlate.isEmpty()) {
-            allTrucks = truckService.findByLicensePlateContaining(licensePlate);
+        if (normalizedLicensePlate != null && !normalizedLicensePlate.isEmpty()) {
+            allTrucks = truckService.findByLicensePlateContaining(normalizedLicensePlate);
         } else {
             allTrucks = truckService.getAll();
+        }
+        allTrucks = new ArrayList<>(allTrucks);
+        if (selectedExpiryAlert != null) {
+            allTrucks.removeIf(truck -> getExpiryAlert(truck) != selectedExpiryAlert);
         }
 
         // allTrucks.sort(Comparator.comparingInt(this::getColorPriority));
@@ -126,26 +135,27 @@ public class InspectionsWebController {
         // });
 
         List<TruckInspection> trucks;
+        int currentPage = Math.max(page, 0);
+        int size = parsePageSize(sizeParam);
+        boolean showAllResults = showAll || "all".equalsIgnoreCase(sizeParam);
         int totalPages;
-        int size;
 
-        if ("all".equalsIgnoreCase(sizeParam)) {
-            size = Integer.MAX_VALUE;
-        } else {
-            size = Integer.parseInt(sizeParam);
-        }
-        if (showAll) {
+        if (showAllResults) {
             trucks = allTrucks;
-            totalPages = 1;
+            currentPage = 0;
+            totalPages = allTrucks.isEmpty() ? 0 : 1;
         } else {
-            int fromIndex = page * size;
+            totalPages = (int) Math.ceil(allTrucks.size() / (double) size);
+            if (totalPages > 0 && currentPage >= totalPages) {
+                currentPage = totalPages - 1;
+            }
+            int fromIndex = currentPage * size;
             int toIndex = Math.min(fromIndex + size, allTrucks.size());
             if (fromIndex >= allTrucks.size()) {
                 trucks = Collections.emptyList();
             } else {
                 trucks = allTrucks.subList(fromIndex, toIndex);
             }
-            totalPages = (int) Math.ceil(allTrucks.size() / (double) size);
         }
 
         if ("excel".equalsIgnoreCase(export)) {
@@ -154,16 +164,48 @@ public class InspectionsWebController {
         }
 
         model.addAttribute("trucks", trucks);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", currentPage);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageSize", sizeParam);
-        model.addAttribute("showAll", showAll);
-        model.addAttribute("licensePlate", licensePlate);
+        model.addAttribute("pageSize", showAllResults ? "all" : String.valueOf(size));
+        model.addAttribute("showAll", showAllResults);
+        model.addAttribute("rowOffset", showAllResults ? 0 : currentPage * size);
+        model.addAttribute("licensePlate", normalizedLicensePlate);
+        model.addAttribute("expiryAlert", selectedExpiryAlert == null ? "" : selectedExpiryAlert.name());
 
         model.addAttribute("expiredFromDate", expiredFromDate);
         model.addAttribute("expiredToDate", expiredToDate);
 
         return "inspections/list";
+    }
+
+    static InspectionExpiryAlert parseExpiryAlert(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return InspectionExpiryAlert.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    static int parsePageSize(String value) {
+        if (value == null || "all".equalsIgnoreCase(value)) {
+            return 50;
+        }
+        try {
+            int requested = Integer.parseInt(value);
+            return requested > 0 && requested <= 1000 ? requested : 50;
+        } catch (NumberFormatException exception) {
+            return 50;
+        }
+    }
+
+    private InspectionExpiryAlert getExpiryAlert(TruckInspection truck) {
+        Inspection lastInspection = truck.getLastInspection();
+        return lastInspection == null
+                ? InspectionExpiryAlert.NO_EXPIRY_DATE
+                : lastInspection.getExpiryAlert();
     }
 
     private void exportInspectionsToExcel(List<TruckInspection> trucks, HttpServletResponse response)
@@ -356,8 +398,8 @@ public class InspectionsWebController {
             }
 
             case 1 -> {
-                // 🔴 Danger (red)
-                style.setFillForegroundColor(IndexedColors.RED.getIndex());
+                // 🟠 Due within 10 days (orange)
+                style.setFillForegroundColor(IndexedColors.ORANGE.getIndex());
                 style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
                 font.setColor(IndexedColors.WHITE.getIndex());
             }
@@ -424,19 +466,7 @@ public class InspectionsWebController {
     // }
 
     private int getColorPriority(TruckInspection truck) {
-        if (truck.getLastInspection() == null)
-            return 4;
-
-        long days = truck.expiredDurationDays();
-
-        if (days <= 30) {
-            if (truck.getLastInspection().isExpired())
-                return 0;
-            return 1; // 🔴 red — expired or will expire soon
-        } else if (days <= 90) {
-            return 2; // 🟡 yellow — mid-term expiring
-        }
-        return 3; // ⚪ normal
+        return getExpiryAlert(truck).getPriority();
     }
 
     @GetMapping("/reports")

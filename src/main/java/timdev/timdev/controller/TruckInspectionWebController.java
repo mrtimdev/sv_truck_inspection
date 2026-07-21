@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -44,41 +45,60 @@ public class TruckInspectionWebController {
     ) {
 
         List<TruckInspection> trucks;
-        int totalPages = 1;
-        int size;
-        
-        if ("all".equalsIgnoreCase(sizeParam)) {
-            size = Integer.MAX_VALUE;
-        } else {
-            size = Integer.parseInt(sizeParam); 
-        }
+        int totalPages = 0;
+        int currentPage = Math.max(page, 0);
+        boolean showAllResults = showAll || "all".equalsIgnoreCase(sizeParam);
+        int size = parsePageSize(sizeParam);
 
 
-        if (showAll) {
+        if (showAllResults) {
             if (licensePlate != null && !licensePlate.isEmpty()) {
                 trucks = truckService.findByLicensePlateContaining(licensePlate);
             } else {
                 trucks = truckService.getAll();
             }
+            trucks.sort((left, right) -> left.getLicensePlate().compareToIgnoreCase(right.getLicensePlate()));
+            currentPage = 0;
+            totalPages = trucks.isEmpty() ? 0 : 1;
         } else {
-            Pageable pageable = PageRequest.of(page, size);
+            Pageable pageable = PageRequest.of(currentPage, size, Sort.by("licensePlate").ascending());
             Page<TruckInspection> truckPage;
             if (licensePlate != null && !licensePlate.isEmpty()) {
                 truckPage = truckService.findByLicensePlateContainingWithPageable(licensePlate, pageable);
             } else {
                 truckPage = truckService.getAllWithPageable(pageable);
             }
+            if (truckPage.getTotalPages() > 0 && currentPage >= truckPage.getTotalPages()) {
+                currentPage = truckPage.getTotalPages() - 1;
+                pageable = PageRequest.of(currentPage, size, Sort.by("licensePlate").ascending());
+                truckPage = licensePlate != null && !licensePlate.isEmpty()
+                        ? truckService.findByLicensePlateContainingWithPageable(licensePlate, pageable)
+                        : truckService.getAllWithPageable(pageable);
+            }
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
 
         model.addAttribute("trucks", trucks);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", currentPage);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageSize", sizeParam);
-        model.addAttribute("showAll", showAll);
-        model.addAttribute("licensePlate", licensePlate);  
+        model.addAttribute("pageSize", showAllResults ? "all" : String.valueOf(size));
+        model.addAttribute("showAll", showAllResults);
+        model.addAttribute("rowOffset", showAllResults ? 0 : currentPage * size);
+        model.addAttribute("licensePlate", licensePlate);
         return "trucks-inspection/list";
+    }
+
+    static int parsePageSize(String sizeParam) {
+        if ("all".equalsIgnoreCase(sizeParam)) {
+            return 50;
+        }
+        try {
+            int requested = Integer.parseInt(sizeParam);
+            return requested > 0 && requested <= 1000 ? requested : 50;
+        } catch (NumberFormatException exception) {
+            return 50;
+        }
     }
 
 
@@ -107,7 +127,7 @@ public class TruckInspectionWebController {
         TruckInspectionRequestDTO dto = new TruckInspectionRequestDTO();
         dto.setId(t.getId());
         dto.setLicensePlate(t.getLicensePlate());
-        dto.setModelId(t.getModel().getId());
+        dto.setModelId(t.getModel() == null ? null : t.getModel().getId());
         dto.setYear(t.getYear());
         dto.setSize(t.getSize());
         dto.setType(t.getType());
@@ -120,7 +140,7 @@ public class TruckInspectionWebController {
     }
 
     @PostMapping({"/", "/update/{id}"})
-    public String createOrUpdateTruck(@PathVariable(required = false) Long id,
+    public String createOrUpdateTruck(@PathVariable(value = "id", required = false) Long id,
                                     @Valid @ModelAttribute("truck") TruckInspectionRequestDTO truckDTO,
                                     BindingResult result,
                                     Model model, RedirectAttributes redirectAttributes) {

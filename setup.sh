@@ -93,3 +93,6 @@ scp -P 22236 ./sv_repairman.sql deverloper@192.168.1.249:~/sv_repairman/
 
 #import
 mysql -u root -p sv_repairman < ~/sv_repairman/sv_repairman.sql
+
+
+mysqldump -u root -p svhrmdb > ~/backup/svhrmdb_backup_Nov_02_12.sql;

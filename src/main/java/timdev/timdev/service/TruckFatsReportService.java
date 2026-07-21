@@ -2,6 +2,8 @@ package timdev.timdev.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import timdev.timdev.entity.Truck;
 import timdev.timdev.entity.TruckFatsReport;
+import timdev.timdev.dto.FatsTruckStatusSummary;
 import timdev.timdev.enums.OilStatus;
 import timdev.timdev.repository.TruckFatsReportRepository;
 
@@ -51,7 +54,32 @@ public class TruckFatsReportService {
             LocalDate createdAtStartDate, LocalDate createdAtEndDate
 
     ) {
-        return reportRepo.findAllWithFilters(truckId, from, to, createdAtStartDate, createdAtEndDate, pageable);
+        return getAllWithFilteredPageable(pageable, truckId, from, to, createdAtStartDate, createdAtEndDate, null);
+    }
+
+    public Page<TruckFatsReport> getAllWithFilteredPageable(Pageable pageable, Long truckId,
+            LocalDate from, LocalDate to, LocalDate createdAtStartDate, LocalDate createdAtEndDate,
+            OilStatus entryStatus) {
+        return reportRepo.findAllWithFilters(truckId, from, to, createdAtStartDate, createdAtEndDate, entryStatus,
+                pageable);
+    }
+
+    public List<Object[]> countByEntryStatus(Long truckId, LocalDate from, LocalDate to,
+            LocalDate createdAtStartDate, LocalDate createdAtEndDate) {
+        return reportRepo.countByEntryStatusWithFilters(truckId, from, to, createdAtStartDate, createdAtEndDate);
+    }
+
+    public List<FatsTruckStatusSummary> summarizeByTruckAndEntryStatus(Long truckId, LocalDate from,
+            LocalDate to, LocalDate createdAtStartDate, LocalDate createdAtEndDate) {
+        Map<Long, FatsTruckStatusSummary> summaries = new LinkedHashMap<>();
+        for (Object[] row : reportRepo.countByTruckAndEntryStatusWithFilters(
+                truckId, from, to, createdAtStartDate, createdAtEndDate)) {
+            Long rowTruckId = ((Number) row[0]).longValue();
+            FatsTruckStatusSummary summary = summaries.computeIfAbsent(rowTruckId,
+                    ignored -> new FatsTruckStatusSummary(rowTruckId, (String) row[1]));
+            summary.add((OilStatus) row[2], ((Number) row[3]).longValue());
+        }
+        return List.copyOf(summaries.values());
     }
 
     public List<TruckFatsReport> getAllFiltered(Long truckId, LocalDate from, LocalDate to) {

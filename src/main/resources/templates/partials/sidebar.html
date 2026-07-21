@@ -1,8 +1,7 @@
-
-
 <th:block th:fragment="sidebar">
     <!-- Sidebar -->
-    <aside style="height: 100vh;" class="w-64 bg-gray-600 text-white min-h-screen p-4 flex flex-col dark:bg-gray-800 dark:text-gray-200 transition-all duration-300 overflow-y-auto scrollbar-hide">
+    <aside style="height: 100vh;"
+        class="w-64 bg-gray-600 text-white min-h-screen p-4 flex flex-col dark:bg-gray-800 dark:text-gray-200 transition-all duration-300 overflow-y-auto scrollbar-hide">
         <!-- Menu Header -->
         <div class="mb-6 pt-[72px]" id="custom-padding-top_">
             <h2 class="text-sm uppercase tracking-wide text-gray-200 dark:text-gray-400">
@@ -27,7 +26,8 @@
             </div>
 
             <!-- Group: Trucks Management -->
-            <div class="mb-4" sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','TRUCK_DISTANCES','TRUCKS_MANAGE')">
+            <div class="mb-4"
+                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','TRUCK_DISTANCES','TRUCKS_MANAGE')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('TRUCK_FATS_SHOOT')">
@@ -70,6 +70,14 @@
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Inspections</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('INSPECTIONS_MANAGE')">
+                        <a href="/inspections/dashboard"
+                            th:classappend="${requestURI == '/inspections/dashboard'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-line"></i>
+                            <span>Inspection Dashboard</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('INSPECTIONS_MANAGE')">
                         <a href="/inspections"
                             th:classappend="${requestURI == '/inspections' || requestURI == '/inspections/create' || requestURI == '/inspections/import'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
@@ -79,10 +87,18 @@
                     </li>
                     <li sec:authorize="hasAuthority('TRUCKS_FOR_INSPECTIONS')">
                         <a href="/admin/trucks-inspection"
-                            th:classappend="${requestURI == '/admin/trucks-inspection' || requestURI == '/admin/trucks-inspection/form'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI != null && requestURI.startsWith('/admin/trucks-inspection')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-truck"></i>
                             <span>Trucks For Inspections</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('TRUCKS_FOR_INSPECTIONS')">
+                        <a href="/inspection/models"
+                            th:classappend="${requestURI != null && requestURI.startsWith('/inspection/models')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-car-side"></i>
+                            <span>Inspection Models</span>
                         </a>
                     </li>
                 </ul>
@@ -92,6 +108,22 @@
             <div class="mb-4" sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS','INSPECTIONS_REPORTS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
                 <ul>
+                    <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
+                        <a href="/admin/trucks/fat-oil/status-report"
+                            th:classappend="${requestURI == '/admin/trucks/fat-oil/status-report'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-pie"></i>
+                            <span>Fats &amp; Oils Status</span>
+                        </a>
+                    </li>
+                    <!-- <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
+                        <a href="/admin/trucks/fat-oil/distance-status-report"
+                            th:classappend="${requestURI == '/admin/trucks/fat-oil/distance-status-report'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-gauge-high"></i>
+                            <span>Fat/Oil KM Status</span>
+                        </a>
+                    </li> -->
                     <li sec:authorize="hasAuthority('FATS_REPORTS')">
                         <a href="/admin/trucks/fats/reports"
                             th:classappend="${requestURI == '/admin/trucks/fats/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -120,7 +152,8 @@
             </div>
 
             <!-- Group: PM -->
-            <div class="mb-4" sec:authorize="hasAnyAuthority('PM_PLANNING','PM_REPORT','PM_BULK_CREATE','PM_IMPORT','PM_TEMPLATE')">
+            <div class="mb-4"
+                sec:authorize="hasAnyAuthority('PM_PLANNING','PM_REPORT','PM_BULK_CREATE','PM_IMPORT','PM_TEMPLATE')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{pm.group.title}">PM</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('PM_PLANNING')">
@@ -166,10 +199,12 @@
             </div>
 
             <!-- Group: Requests -->
-            <div class="mb-4" sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE','REQUEST_REPORTS','REQUEST_SETTINGS')">
+            <div class="mb-4"
+                sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE','REQUEST_REPORTS','REQUEST_SETTINGS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Requests</h3>
                 <ul>
-                    <li sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_EXPECTED_DATE')">
+                    <li
+                        sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/repair/list"
                             th:classappend="${requestURI.startsWith('/requests/module-2/repair')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
@@ -177,7 +212,8 @@
                             <span>Request Repair List</span>
                         </a>
                     </li>
-                    <li sec:authorize="hasAnyAuthority('REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE')">
+                    <li
+                        sec:authorize="hasAnyAuthority('REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/spare-part/list"
                             th:classappend="${requestURI.startsWith('/requests/module-2/spare-part')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
@@ -251,10 +287,12 @@
                         <a href="/fats-oils-settings"
                             th:classappend="${requestURI.startsWith('/fats-oils-settings')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="menu-icon h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                      d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="menu-icon h-5 w-5" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                             <span>Settings</span>
                         </a>
@@ -265,12 +303,15 @@
 
         <!-- Theme Toggle -->
         <div class="mt-auto pt-4 border-t border-gray-500 dark:border-gray-700 shadow-[0_-2px_4px_rgba(0,0,0,0.1)]">
-            <button id="theme-toggle" class="flex items-center space-x-2 w-full p-2 rounded-lg text-gray-300 hover:bg-gray-700 transition-colors">
+            <button id="theme-toggle"
+                class="flex items-center space-x-2 w-full p-2 rounded-lg text-gray-300 hover:bg-gray-700 transition-colors">
                 <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
                 </svg>
                 <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+                    <path fill-rule="evenodd" clip-rule="evenodd"
+                        d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z">
+                    </path>
                 </svg>
                 <span id="theme-toggle-text" class="text-sm">Toggle theme</span>
             </button>
@@ -280,7 +321,7 @@
 
 
 <script>
-    $(function() {
+    $(function () {
         $('[is-show="true"]').removeAtt('style');
     })
 

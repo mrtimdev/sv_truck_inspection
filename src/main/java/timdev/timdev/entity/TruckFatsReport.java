@@ -31,7 +31,7 @@ import timdev.timdev.listener.AuditListener;
 
 @Entity
 @Table(name = "truck_fats_reports")
-@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 @Audited
 @EntityListeners(AuditListener.class)
 public class TruckFatsReport {
@@ -61,14 +61,24 @@ public class TruckFatsReport {
 
     @Column(name = "next_range", nullable = false)
     private Double nextRange;
-    
+
+    // គីឡូត្រូវប្ដូរបន្ទាប់ = គីឡូត្រូវប្ដូរបន្ទាប់ - គីឡូបច្ចុប្បន្ន
+    @Column(name = "current_km_for_next_change", nullable = false, columnDefinition = "double default 0.0")
+    private Double currentKmForNextChange;
+
     @Column(name = "km_for_fats_shoot", nullable = false)
     private Double kmForFatsShoot = 0.0;
 
-    
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private OilStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entry_status")
+    private OilStatus entryStatus;
+
+    @Column(name = "entry_km_balance")
+    private Double entryKmBalance;
 
     @Column(name = "note")
     private String note;
@@ -82,9 +92,7 @@ public class TruckFatsReport {
     @Column(name = "file_path")
     private String filePath;
 
-
-
-     // --- Audit fields ---
+    // --- Audit fields ---
     @Column(name = "created_at", updatable = false, nullable = false)
     @CreatedDate
     private LocalDateTime createdAt;
@@ -139,6 +147,22 @@ public class TruckFatsReport {
 
     public void setStatus(OilStatus status) {
         this.status = status;
+    }
+
+    public OilStatus getEntryStatus() {
+        return entryStatus;
+    }
+
+    public void setEntryStatus(OilStatus entryStatus) {
+        this.entryStatus = entryStatus;
+    }
+
+    public Double getEntryKmBalance() {
+        return entryKmBalance;
+    }
+
+    public void setEntryKmBalance(Double entryKmBalance) {
+        this.entryKmBalance = entryKmBalance;
     }
 
     public String getNote() {
@@ -197,9 +221,9 @@ public class TruckFatsReport {
         this.kmForFatsShoot = kmForFatsShoot;
     }
 
-
     public String getCreatedAgo() {
-        if (createdAt == null) return "Unknown";
+        if (createdAt == null)
+            return "Unknown";
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -260,20 +284,19 @@ public class TruckFatsReport {
         this.distanceKm = distanceKm;
     }
 
-
     @Transient
     public String getCurrentKmFormat() {
-        return String.format("%,.2f km", currentKm); 
+        return String.format("%,.2f km", currentKm);
     }
 
     @Transient
     public String getDistanceFormat() {
-        return String.format("%,.2f km", distanceKm); 
+        return String.format("%,.2f km", distanceKm);
     }
 
     @Transient
     public String getNextRangeFormat() {
-        return String.format("%,.2f km", nextRange); 
+        return String.format("%,.2f km", nextRange);
     }
 
     public String getLocationChanged() {
@@ -299,6 +322,13 @@ public class TruckFatsReport {
     public void setFilePath(String filePath) {
         this.filePath = filePath;
     }
-    
+
+    public Double getCurrentKmForNextChange() {
+        return currentKmForNextChange;
+    }
+
+    public void setCurrentKmForNextChange(Double currentKmForNextChange) {
+        this.currentKmForNextChange = currentKmForNextChange;
+    }
 
 }

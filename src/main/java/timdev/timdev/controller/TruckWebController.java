@@ -14,7 +14,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.apache.poi.ss.usermodel.BorderStyle;
@@ -376,6 +378,19 @@ public class TruckWebController {
         return 4; // default
     }
 
+    private double getFatsScheduledThreshold(Truck truck) {
+        Double serviceKm = truck.getKmForFatsShoot();
+        if (serviceKm != null && (Double.compare(serviceKm, 3500.0) == 0
+                || Double.compare(serviceKm, 2500.0) == 0)) {
+            return 200.0;
+        }
+        return 500.0;
+    }
+
+    private OilStatus getFatsEntryStatus(Truck truck) {
+        return OilStatus.entryStatusForBalance(truck.getKmFatsBalance(), getFatsScheduledThreshold(truck));
+    }
+
     private int getOilsPriority(Truck truck) {
         Double balance = truck.getKmOilsBalance();
 
@@ -713,9 +728,14 @@ public class TruckWebController {
         report.setTruck(truck);
         report.setStatus(OilStatus.COMPLETED);
         report.setCurrentKm(truck.getCurrentKm());
+        report.setEntryKmBalance(truck.getKmFatsBalance());
+        report.setEntryStatus(getFatsEntryStatus(truck));
 
         model.addAttribute("truck", truck);
         model.addAttribute("truckFatsReport", report);
+        model.addAttribute("entryStatus", report.getEntryStatus());
+        model.addAttribute("entryKmBalance", report.getEntryKmBalance());
+        model.addAttribute("scheduledThreshold", getFatsScheduledThreshold(truck));
         model.addAttribute("statuses", OilStatus.values());
         model.addAttribute("currentDate", LocalDate.now());
         return "fats_shoot/shoot";
@@ -725,8 +745,8 @@ public class TruckWebController {
     public String saveFatsShoot(
             @PathVariable("id") Long truckId,
             @Valid @ModelAttribute("truckFatsReport") TruckFatsReport report,
-            @RequestParam("file") MultipartFile file,
             BindingResult result,
+            @RequestParam("file") MultipartFile file,
             Model model,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -737,6 +757,9 @@ public class TruckWebController {
             model.addAttribute("truck", truck);
             model.addAttribute("statuses", OilStatus.values());
             model.addAttribute("currentDate", LocalDate.now());
+            model.addAttribute("entryStatus", getFatsEntryStatus(truck));
+            model.addAttribute("entryKmBalance", truck.getKmFatsBalance());
+            model.addAttribute("scheduledThreshold", getFatsScheduledThreshold(truck));
             return "fats_shoot/shoot";
         }
 
@@ -775,6 +798,8 @@ public class TruckWebController {
         report.setId(null);
         report.setTruck(truck);
         report.setStatus(report.getStatus());
+        report.setEntryKmBalance(truck.getKmFatsBalance());
+        report.setEntryStatus(getFatsEntryStatus(truck));
         report.setNextRange(nextKmForFatShot);
         report.setStatus(OilStatus.COMPLETED);
         report.setKmForFatsShoot(truck.getKmForFatsShoot());
@@ -786,6 +811,9 @@ public class TruckWebController {
         report.setDistanceKm(report.getDistanceKm());
         report.setCreatedBy(user);
         report.setUpdatedBy(user);
+
+        report.setCurrentKm(truck.getCurrentKm());
+        report.setCurrentKmForNextChange(truck.getCurrentKm());
         fatsReportService.save(report);
 
         truck.setNextFatsRange(nextKmForFatShot);
@@ -820,8 +848,8 @@ public class TruckWebController {
     public String updateFatsShoot(
             @PathVariable("reportId") Long reportId,
             @Valid @ModelAttribute("truckFatsReport") TruckFatsReport formReport,
-            @RequestParam("file") MultipartFile file,
             BindingResult result,
+            @RequestParam("file") MultipartFile file,
             Model model,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -923,7 +951,8 @@ public class TruckWebController {
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
             @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
-            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate) {
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
+            @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus) {
         List<Truck> trucks = truckService.getAll();
 
         int size;
@@ -936,7 +965,23 @@ public class TruckWebController {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
         Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
-                toDate, createdAtStartDate, createdAtEndDate);
+                toDate, createdAtStartDate, createdAtEndDate, entryStatus);
+
+        List<OilStatus> trackedEntryStatuses = List.of(
+                OilStatus.OVERDUE, OilStatus.PENDING, OilStatus.NOT_CHANGED);
+        Map<OilStatus, Long> entryStatusCounts = new EnumMap<>(OilStatus.class);
+        trackedEntryStatuses.forEach(status -> entryStatusCounts.put(status, 0L));
+        long unknownEntryStatusCount = 0L;
+        for (Object[] countRow : fatsReportService.countByEntryStatus(truckId, fromDate, toDate,
+                createdAtStartDate, createdAtEndDate)) {
+            OilStatus countedStatus = (OilStatus) countRow[0];
+            long count = ((Number) countRow[1]).longValue();
+            if (countedStatus == null) {
+                unknownEntryStatusCount = count;
+            } else {
+                entryStatusCounts.put(countedStatus, count);
+            }
+        }
 
         // put everything into model
         model.addAttribute("reports", truckPage);
@@ -951,6 +996,10 @@ public class TruckWebController {
         model.addAttribute("toDate", toDate);
         model.addAttribute("createdAtStartDate", createdAtStartDate);
         model.addAttribute("createdAtEndDate", createdAtEndDate);
+        model.addAttribute("selectedEntryStatus", entryStatus);
+        model.addAttribute("trackedEntryStatuses", trackedEntryStatuses);
+        model.addAttribute("entryStatusCounts", entryStatusCounts);
+        model.addAttribute("unknownEntryStatusCount", unknownEntryStatusCount);
         model.addAttribute("trucks", trucks);
 
         return "fats_shoot/reports";
@@ -1022,9 +1071,13 @@ public class TruckWebController {
         report.setTruck(truck);
         report.setStatus(OilStatus.COMPLETED);
         report.setCurrentKm(truck.getCurrentKm());
+        report.setEntryKmBalance(truck.getKmOilsBalance());
+        report.setEntryStatus(OilStatus.entryStatusForBalance(report.getEntryKmBalance()));
 
         model.addAttribute("truck", truck);
         model.addAttribute("truckOilsReport", report);
+        model.addAttribute("entryStatus", report.getEntryStatus());
+        model.addAttribute("entryKmBalance", report.getEntryKmBalance());
         model.addAttribute("statuses", OilStatus.values());
         model.addAttribute("currentDate", LocalDate.now());
         return "oils_change/change";
@@ -1046,8 +1099,8 @@ public class TruckWebController {
     public String saveChangeOil(
             @PathVariable("id") Long truckId,
             @Valid @ModelAttribute("truckOilsReport") TruckOilsReport report,
-            @RequestParam("file") MultipartFile file,
             BindingResult result,
+            @RequestParam("file") MultipartFile file,
             Model model,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -1055,9 +1108,12 @@ public class TruckWebController {
                 .orElseThrow(() -> new RuntimeException("Truck not found"));
 
         if (result.hasErrors()) {
+            Double entryKmBalance = truck.getKmOilsBalance();
             model.addAttribute("truck", truck);
             model.addAttribute("statuses", OilStatus.values());
             model.addAttribute("currentDate", LocalDate.now());
+            model.addAttribute("entryStatus", OilStatus.entryStatusForBalance(entryKmBalance));
+            model.addAttribute("entryKmBalance", entryKmBalance);
             return "oils_change/change";
         }
 
@@ -1097,6 +1153,8 @@ public class TruckWebController {
         report.setId(null);
         report.setTruck(truck);
         report.setStatus(report.getStatus());
+        report.setEntryKmBalance(truck.getKmOilsBalance());
+        report.setEntryStatus(OilStatus.entryStatusForBalance(report.getEntryKmBalance()));
         report.setNextRange(nextKmForOilsChange);
         report.setStatus(OilStatus.COMPLETED);
         report.setKmForOilsChange(truck.getKmForOilsChange());
@@ -1108,6 +1166,10 @@ public class TruckWebController {
         report.setDistanceKm(report.getDistanceKm());
         report.setCreatedBy(user);
         report.setUpdatedBy(user);
+
+        report.setCurrentKm(truck.getCurrentKm());
+        report.setCurrentKmForNextChange(truck.getCurrentKm());
+
         oilsReportService.save(report);
 
         truck.setNextOilsRange(nextKmForOilsChange);
@@ -1142,8 +1204,8 @@ public class TruckWebController {
     public String updateChangeOil(
             @PathVariable("reportId") Long reportId,
             @Valid @ModelAttribute("truckOilsReport") TruckOilsReport formReport,
-            @RequestParam("file") MultipartFile file,
             BindingResult result,
+            @RequestParam("file") MultipartFile file,
             Model model,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -1325,7 +1387,8 @@ public class TruckWebController {
             @RequestParam(value = "fromDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate fromDate,
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
             @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
-            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate) {
+            @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
+            @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus) {
         List<Truck> trucks = truckService.getAll();
 
         int size;
@@ -1338,7 +1401,25 @@ public class TruckWebController {
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
         Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
                 toDate,
-                createdAtStartDate, createdAtEndDate);
+                createdAtStartDate, createdAtEndDate, entryStatus);
+
+        List<OilStatus> trackedEntryStatuses = List.of(
+                OilStatus.OVERDUE,
+                OilStatus.PENDING,
+                OilStatus.NOT_CHANGED);
+        Map<OilStatus, Long> entryStatusCounts = new EnumMap<>(OilStatus.class);
+        trackedEntryStatuses.forEach(status -> entryStatusCounts.put(status, 0L));
+        long unknownEntryStatusCount = 0L;
+        for (Object[] countRow : oilsReportService.countByEntryStatus(truckId, fromDate, toDate,
+                createdAtStartDate, createdAtEndDate)) {
+            OilStatus countedStatus = (OilStatus) countRow[0];
+            long count = ((Number) countRow[1]).longValue();
+            if (countedStatus == null) {
+                unknownEntryStatusCount = count;
+            } else {
+                entryStatusCounts.put(countedStatus, count);
+            }
+        }
 
         // put everything into model
         model.addAttribute("reports", truckPage);
@@ -1353,6 +1434,10 @@ public class TruckWebController {
         model.addAttribute("toDate", toDate);
         model.addAttribute("createdAtStartDate", createdAtStartDate);
         model.addAttribute("createdAtEndDate", createdAtEndDate);
+        model.addAttribute("selectedEntryStatus", entryStatus);
+        model.addAttribute("trackedEntryStatuses", trackedEntryStatuses);
+        model.addAttribute("entryStatusCounts", entryStatusCounts);
+        model.addAttribute("unknownEntryStatusCount", unknownEntryStatusCount);
         model.addAttribute("trucks", trucks);
 
         return "oils_change/reports";
@@ -1366,6 +1451,7 @@ public class TruckWebController {
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
             @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
             @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
+            @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus,
             @RequestParam(value = "excel", required = false, defaultValue = "false") boolean excel,
             @RequestParam(value = "pdf", required = false, defaultValue = "false") boolean pdf,
 
@@ -1384,7 +1470,7 @@ public class TruckWebController {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
         Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
-                toDate, createdAtStartDate, createdAtEndDate);
+                toDate, createdAtStartDate, createdAtEndDate, entryStatus);
         List<TruckFatsReport> reports = truckPage.getContent();
 
         if (excel) {
@@ -1397,7 +1483,7 @@ public class TruckWebController {
 
                 // Enable auto-sizing for columns
                 sheet.autoSizeColumn(0);
-                for (int i = 0; i < 17; i++) {
+                for (int i = 0; i < 19; i++) {
                     sheet.setColumnWidth(i, 5000); // Set default width
                 }
 
@@ -1427,8 +1513,10 @@ public class TruckWebController {
                 int rowIdx = 0;
                 // Header row
                 Row headerRow = sheet.createRow(rowIdx++);
-                String[] headers = { "#", "លេខឡាន", "ប្រភេទ/ម៉ាក", "ផ្នែកការរ៉ាស់", "ឆ្នាំផលិត", "Current Km", "Date",
-                        "Shot Km", "Next Range", "Liter Quantity", "Location Changed", "លេខរឺម៉ក", "File Attached", "Note",
+                String[] headers = { "#", "លេខឡាន", "ប្រភេទ/ម៉ាក", "ផ្នែកការរ៉ាស់", "ឆ្នាំផលិត", "Current KM at Entry",
+                        "Entry Status", "Entry KM Balance (- late / + on time)", "Date", "Shot Km", "Next Range",
+                        "Liter Quantity",
+                        "Location Changed", "លេខរឺម៉ក", "File Attached", "Note",
                         "Created At", "Created By", "Latest Update" };
 
                 for (int i = 0; i < headers.length; i++) {
@@ -1469,18 +1557,22 @@ public class TruckWebController {
                                     ? report.getTruck().getYearOfManufacture()
                                     : "");
 
-                    row.getCell(5).setCellValue(report.getTruck() != null ? report.getTruck().getCurrentKm() : 0);
-                    row.getCell(6).setCellValue(report.getDate() != null ? report.getDate().toString() : "");
-                    row.getCell(7).setCellValue(report.getCurrentKm());
-                    row.getCell(8).setCellValue(report.getNextRange());
-                    row.getCell(9).setCellValue(report.getLiterQuantityOfFats());
-                    row.getCell(10).setCellValue(report.getLocationChanged());
+                    row.getCell(5).setCellValue(
+                            report.getCurrentKmForNextChange() != null ? report.getCurrentKmForNextChange() : 0);
+                    row.getCell(6)
+                            .setCellValue(report.getEntryStatus() != null ? report.getEntryStatus().name() : "UNKNOWN");
+                    row.getCell(7).setCellValue(report.getEntryKmBalance() != null ? report.getEntryKmBalance() : 0);
+                    row.getCell(8).setCellValue(report.getDate() != null ? report.getDate().toString() : "");
+                    row.getCell(9).setCellValue(report.getCurrentKm());
+                    row.getCell(10).setCellValue(report.getNextRange());
+                    row.getCell(11).setCellValue(report.getLiterQuantityOfFats());
+                    row.getCell(12).setCellValue(report.getLocationChanged());
 
-                    row.getCell(11).setCellValue(report.getTrailerNumber() != null ? report.getTrailerNumber() : "");
+                    row.getCell(13).setCellValue(report.getTrailerNumber() != null ? report.getTrailerNumber() : "");
 
-                    Cell fileCell = row.getCell(12);
+                    Cell fileCell = row.getCell(14);
                     if (fileCell == null)
-                        fileCell = row.createCell(12);
+                        fileCell = row.createCell(14);
 
                     if (report.getFilePath() != null && !report.getFilePath().isEmpty()) {
                         fileCell.setCellValue("Yes");
@@ -1488,14 +1580,14 @@ public class TruckWebController {
                         fileCell.setCellValue("No");
                     }
 
-                    row.getCell(13)
+                    row.getCell(15)
                             .setCellValue(report.getNote() != null ? report.getNote().replaceAll("\\<.*?\\>", "") : "");
-                    row.getCell(14)
+                    row.getCell(16)
                             .setCellValue(report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                                     : "");
-                    row.getCell(15).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
-                    row.getCell(16).setCellValue(report.getUpdatedAt() != null
+                    row.getCell(17).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
+                    row.getCell(18).setCellValue(report.getUpdatedAt() != null
                             ? report.getUpdatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                             : (report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
@@ -1545,10 +1637,10 @@ public class TruckWebController {
                     document.add(subtitle);
                 }
 
-                PdfPTable table = new PdfPTable(14);
+                PdfPTable table = new PdfPTable(16);
                 table.setWidthPercentage(100);
                 table.setSpacingBefore(10f);
-                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 });
+                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 });
 
                 // Create blue header style
                 com.itextpdf.text.Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10,
@@ -1556,8 +1648,9 @@ public class TruckWebController {
                 BaseColor headerColor = new BaseColor(41, 128, 185); // Nice blue color
 
                 // headers
-                String[] pdfHeaders = { "#", "License Plate", "Current Km", "Date", "Shot Km", "Next Range",
-                        "Liter Qty", "Location Changed", "Trailer Number", "File", "Note", "Created At", "Created By", "Latest Update" };
+                String[] pdfHeaders = { "#", "License Plate", "Current KM at Entry", "Entry Status", "Entry KM Balance",
+                        "Date", "Shot Km", "Next Range", "Liter Qty", "Location Changed", "Trailer Number", "File",
+                        "Note", "Created At", "Created By", "Latest Update" };
 
                 for (String headerTitle : pdfHeaders) {
                     PdfPCell headerCell = new PdfPCell(new Phrase(headerTitle, headerFont));
@@ -1581,9 +1674,19 @@ public class TruckWebController {
                     addTableCell(table, report.getTruck() != null ? report.getTruck().getLicensePlate() : "", cellFont,
                             Element.ALIGN_LEFT);
 
-                    // Current Km
+                    // Current KM snapshot when the truck entered for service
                     addTableCell(table,
-                            report.getTruck() != null ? String.valueOf(report.getTruck().getCurrentKm()) : "0",
+                            report.getCurrentKmForNextChange() != null
+                                    ? String.valueOf(report.getCurrentKmForNextChange())
+                                    : "",
+                            cellFont, Element.ALIGN_RIGHT);
+
+                    addTableCell(table,
+                            report.getEntryStatus() != null ? report.getEntryStatus().name() : "UNKNOWN",
+                            cellFont, Element.ALIGN_CENTER);
+
+                    addTableCell(table,
+                            report.getEntryKmBalance() != null ? String.valueOf(report.getEntryKmBalance()) : "",
                             cellFont, Element.ALIGN_RIGHT);
 
                     // Date
@@ -1681,6 +1784,7 @@ public class TruckWebController {
             @RequestParam(value = "toDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate toDate,
             @RequestParam(value = "createdAtStartDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtStartDate,
             @RequestParam(value = "createdAtEndDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate createdAtEndDate,
+            @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus,
 
             @RequestParam(value = "excel", required = false, defaultValue = "false") boolean excel,
             @RequestParam(value = "pdf", required = false, defaultValue = "false") boolean pdf,
@@ -1700,7 +1804,7 @@ public class TruckWebController {
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
         Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
                 toDate,
-                createdAtStartDate, createdAtEndDate);
+                createdAtStartDate, createdAtEndDate, entryStatus);
         List<TruckOilsReport> reports = truckPage.getContent();
 
         if (excel) {
@@ -1712,7 +1816,7 @@ public class TruckWebController {
                 Sheet sheet = workbook.createSheet("Oil Reports");
 
                 // Set default column widths
-                for (int i = 0; i < 13; i++) {
+                for (int i = 0; i < 18; i++) {
                     sheet.setColumnWidth(i, 5000);
                 }
 
@@ -1744,10 +1848,10 @@ public class TruckWebController {
                 // Header row
                 Row headerRow = sheet.createRow(rowIdx++);
                 headerRow.setHeight((short) 500); // Set header row height
-                String[] headers = { "#", "លេខឡាន", "ប្រភេទ/ម៉ាក", "ផ្នែកការរ៉ាស់", "ឆ្នាំផលិត", "Current Km", "Date",
-                        "Shot Km", "Next Range",
-                        "Liter Quantity", "Location Changed", "File Attached", "Note",
-                        "Created At", "Created By", "Latest Update" };
+                String[] headers = { "#", "លេខឡាន", "ប្រភេទ/ម៉ាក", "ផ្នែកការរ៉ាស់", "ឆ្នាំផលិត", "Current KM at Entry",
+                        "Entry Status", "Entry KM Balance (- late / + on time)", "Date", "Shot Km", "Next Range",
+                        "Liter Quantity",
+                        "Location Changed", "File Attached", "Note", "Created At", "Created By", "Latest Update" };
 
                 for (int i = 0; i < headers.length; i++) {
                     Cell cell = headerRow.createCell(i);
@@ -1785,16 +1889,20 @@ public class TruckWebController {
                             .setCellValue(report.getTruck().getYearOfManufacture() != null
                                     ? report.getTruck().getYearOfManufacture()
                                     : "");
-                    row.getCell(5).setCellValue(report.getTruck() != null ? report.getTruck().getCurrentKm() : 0);
-                    row.getCell(6).setCellValue(report.getDate() != null ? report.getDate().toString() : "");
-                    row.getCell(7).setCellValue(report.getCurrentKm());
-                    row.getCell(8).setCellValue(report.getNextRange());
-                    row.getCell(9).setCellValue(report.getLiterQuantityOfOils());
-                    row.getCell(10).setCellValue(report.getLocationChanged());
+                    row.getCell(5).setCellValue(
+                            report.getCurrentKmForNextChange() != null ? report.getCurrentKmForNextChange() : 0);
+                    row.getCell(6)
+                            .setCellValue(report.getEntryStatus() != null ? report.getEntryStatus().name() : "UNKNOWN");
+                    row.getCell(7).setCellValue(report.getEntryKmBalance() != null ? report.getEntryKmBalance() : 0);
+                    row.getCell(8).setCellValue(report.getDate() != null ? report.getDate().toString() : "");
+                    row.getCell(9).setCellValue(report.getCurrentKm());
+                    row.getCell(10).setCellValue(report.getNextRange());
+                    row.getCell(11).setCellValue(report.getLiterQuantityOfOils());
+                    row.getCell(12).setCellValue(report.getLocationChanged());
 
-                    Cell fileCell = row.getCell(11);
+                    Cell fileCell = row.getCell(13);
                     if (fileCell == null)
-                        fileCell = row.createCell(11);
+                        fileCell = row.createCell(13);
 
                     if (report.getFilePath() != null && !report.getFilePath().isEmpty()) {
                         fileCell.setCellValue("Yes");
@@ -1802,14 +1910,14 @@ public class TruckWebController {
                         fileCell.setCellValue("No");
                     }
 
-                    row.getCell(12)
+                    row.getCell(14)
                             .setCellValue(report.getNote() != null ? report.getNote().replaceAll("\\<.*?\\>", "") : "");
-                    row.getCell(13)
+                    row.getCell(15)
                             .setCellValue(report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                                     : "");
-                    row.getCell(14).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
-                    row.getCell(15).setCellValue(report.getUpdatedAt() != null
+                    row.getCell(16).setCellValue(report.getCreatedBy() != null ? report.getCreatedBy().fullName() : "");
+                    row.getCell(17).setCellValue(report.getUpdatedAt() != null
                             ? report.getUpdatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
                             : (report.getCreatedAt() != null
                                     ? report.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"))
@@ -1865,10 +1973,10 @@ public class TruckWebController {
                     document.add(subtitle);
                 }
 
-                com.itextpdf.text.pdf.PdfPTable table = new com.itextpdf.text.pdf.PdfPTable(13); // 13 columns
+                com.itextpdf.text.pdf.PdfPTable table = new com.itextpdf.text.pdf.PdfPTable(15);
                 table.setWidthPercentage(100);
                 table.setSpacingBefore(10f);
-                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 }); // Column widths
+                table.setWidths(new float[] { 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 2, 3 });
 
                 // Create blue header style
                 com.itextpdf.text.Font headerFont = new com.itextpdf.text.Font(
@@ -1878,9 +1986,8 @@ public class TruckWebController {
                         com.itextpdf.text.BaseColor.WHITE);
                 com.itextpdf.text.BaseColor headerColor = new com.itextpdf.text.BaseColor(41, 128, 185); // Nice blue
 
-                // headers - all 13 columns
-                String[] pdfHeaders = { "#", "License Plate", "Current Km", "Date", "Shot Km", "Next Range",
-                        "Liter Quantity", "Location Changed", "File Attached", "Note",
+                String[] pdfHeaders = { "#", "License Plate", "Current KM at Entry", "Entry Status", "Entry KM Balance",
+                        "Date", "Shot Km", "Next Range", "Liter Quantity", "Location Changed", "File Attached", "Note",
                         "Created At", "Created By", "Latest Update" };
 
                 for (String headerTitle : pdfHeaders) {
@@ -1912,9 +2019,21 @@ public class TruckWebController {
                             cellFont,
                             com.itextpdf.text.Element.ALIGN_LEFT);
 
-                    // Current Km
+                    // Current KM snapshot when the truck entered for service
                     addTableCell(table,
-                            report.getTruck() != null ? String.valueOf(report.getTruck().getCurrentKm()) : "0",
+                            report.getCurrentKmForNextChange() != null
+                                    ? String.valueOf(report.getCurrentKmForNextChange())
+                                    : "",
+                            cellFont,
+                            com.itextpdf.text.Element.ALIGN_RIGHT);
+
+                    addTableCell(table,
+                            report.getEntryStatus() != null ? report.getEntryStatus().name() : "UNKNOWN",
+                            cellFont,
+                            com.itextpdf.text.Element.ALIGN_CENTER);
+
+                    addTableCell(table,
+                            report.getEntryKmBalance() != null ? String.valueOf(report.getEntryKmBalance()) : "",
                             cellFont,
                             com.itextpdf.text.Element.ALIGN_RIGHT);
 
