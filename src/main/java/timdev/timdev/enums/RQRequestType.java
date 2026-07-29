@@ -1,8 +1,8 @@
 package timdev.timdev.enums;
 
 public enum RQRequestType {
-    REPAIR("Request Repair"),
-    SPARE_PART("Request Spare Part");
+    REPAIR("Repair"),
+    SPARE_PART("Spare Part");
 
     private final String label;
 

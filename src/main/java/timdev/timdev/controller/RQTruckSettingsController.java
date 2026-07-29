@@ -69,9 +69,9 @@ public class RQTruckSettingsController {
 
     @PostMapping("/edit/{id}")
     public String update(@PathVariable Long id,
-                         @ModelAttribute("truck") RQTruck truck,
-                         Model model,
-                         RedirectAttributes redirectAttributes) {
+            @ModelAttribute("truck") RQTruck truck,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         try {
             rqTruckService.updateTruck(id, truck);
             redirectAttributes.addFlashAttribute("success", "Truck updated successfully.");
@@ -85,7 +85,7 @@ public class RQTruckSettingsController {
 
     @PostMapping("/import")
     public String importExcel(@RequestParam("file") MultipartFile file,
-                              RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes) {
         if (file.isEmpty() || !isExcelFile(file.getOriginalFilename())) {
             redirectAttributes.addFlashAttribute("error", "Please select a valid Excel (.xlsx or .xls) file.");
             return "redirect:/requests/module-2/settings/trucks";
@@ -108,7 +108,8 @@ public class RQTruckSettingsController {
                 }
 
                 RQTruck truck = new RQTruck(truckNumber);
-                truck.setHasDriver(parseBooleanValue(formatter.formatCellValue(row.getCell(1)), true));
+                // truck.setHasDriver(parseBooleanValue(formatter.formatCellValue(row.getCell(1)),
+                // true));
                 truck.setActive(parseBooleanValue(formatter.formatCellValue(row.getCell(2)), true));
 
                 try {
@@ -136,7 +137,7 @@ public class RQTruckSettingsController {
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Trucks");
             Row header = sheet.createRow(0);
-            String[] headers = {"លេខរថយន្ត", "មានតៃកុង/មិនមាន", "Active"};
+            String[] headers = { "លេខរថយន្ត", "Active" };
 
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
@@ -178,7 +179,8 @@ public class RQTruckSettingsController {
             rqTruckService.deleteTruck(id);
             redirectAttributes.addFlashAttribute("success", "Truck deleted successfully.");
         } catch (Exception ex) {
-            redirectAttributes.addFlashAttribute("error", "This truck is already used by requests. Deactivate it instead.");
+            redirectAttributes.addFlashAttribute("error",
+                    "This truck is already used by requests. Deactivate it instead.");
         }
         return "redirect:/requests/module-2/settings/trucks";
     }

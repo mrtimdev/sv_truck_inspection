@@ -44,9 +44,6 @@ public class RQTruck {
 
     private boolean active = true;
 
-    @Column(name = "has_driver", nullable = false)
-    private boolean hasDriver = true;
-
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -115,14 +112,6 @@ public class RQTruck {
 
     public void setActive(boolean active) {
         this.active = active;
-    }
-
-    public boolean isHasDriver() {
-        return hasDriver;
-    }
-
-    public void setHasDriver(boolean hasDriver) {
-        this.hasDriver = hasDriver;
     }
 
     public LocalDateTime getCreatedAt() {

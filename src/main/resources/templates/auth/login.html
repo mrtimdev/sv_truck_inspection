@@ -1,228 +1,865 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Resolve the deferred CSRF token before the large inline UI can commit the response. -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>SV Vehicles Controller | Login</title>
-    <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-        
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            color-scheme: dark;
+            --sv-blue: #26358c;
+            --sv-blue-bright: #3154b8;
+            --sv-red: #ef1c2b;
+            --card-beam-angle: 0deg;
+        }
+
+        @property --card-beam-angle {
+            syntax: "<angle>";
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
             font-family: 'Poppins', sans-serif;
-            background: linear-gradient(-45deg, #f8fafc, #f1f5f9, #e0f2fe, #dbeafe);
-            background-size: 400% 400%;
-            animation: gradient 15s ease infinite;
-            height: 100vh;
+            background:
+                radial-gradient(circle at 12% 18%, rgba(49, 84, 184, .3), transparent 30%),
+                radial-gradient(circle at 86% 82%, rgba(239, 28, 43, .17), transparent 28%),
+                linear-gradient(145deg, #060817 0%, #111a4a 48%, #080d2a 100%);
         }
-        
-        @keyframes gradient {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
+
+        .road-grid {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: .24;
+            perspective: 700px;
         }
-        
-        .maintenance-icon {
-            transition: all 0.3s ease;
+
+        .road-grid::before {
+            content: "";
+            position: absolute;
+            width: 140%;
+            height: 100%;
+            left: -20%;
+            bottom: -52%;
+            background-image:
+                linear-gradient(rgba(96, 115, 215, .2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(96, 115, 215, .2) 1px, transparent 1px);
+            background-size: 58px 58px;
+            transform: rotateX(64deg);
+            animation: road-drive 10s linear infinite;
+            mask-image: linear-gradient(to top, #000 15%, transparent 78%);
         }
-        
-        .maintenance-icon:hover {
-            transform: translateY(-5px);
+
+        .route {
+            position: fixed;
+            height: 1px;
+            width: min(42vw, 520px);
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, .12);
+            transform: rotate(-18deg);
+            pointer-events: none;
         }
-        
-        .login-container {
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+
+        .route::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, var(--sv-red), transparent);
+            transform: translateX(-100%);
+            animation: route-scan 5s ease-in-out infinite;
         }
-        
-        .input-focus:focus {
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+
+        .route-one {
+            left: -4%;
+            top: 22%;
         }
-        
-        .btn-hover {
-            transition: all 0.3s ease;
+
+        .route-two {
+            right: -7%;
+            bottom: 20%;
+            transform: rotate(21deg);
         }
-        
-        .btn-hover:hover {
+
+        .route-two::after {
+            animation-delay: 2.2s;
+        }
+
+        .particle {
+            position: fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border: 1px solid rgba(111, 129, 225, .18);
+            border-radius: 14px;
+            color: rgba(155, 168, 235, .52);
+            background: rgba(15, 23, 42, .25);
+            box-shadow: inset 0 0 18px rgba(14, 165, 233, .08);
+            backdrop-filter: blur(5px);
+            animation: particle-float 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .particle:nth-of-type(1) {
+            left: 5%;
+            top: 15%;
+            animation-delay: -1s;
+        }
+
+        .particle:nth-of-type(2) {
+            left: 13%;
+            bottom: 14%;
+            animation-delay: -4s;
+        }
+
+        .particle:nth-of-type(3) {
+            right: 7%;
+            top: 13%;
+            animation-delay: -2.5s;
+        }
+
+        .particle:nth-of-type(4) {
+            right: 13%;
+            bottom: 12%;
+            animation-delay: -6s;
+        }
+
+        .particle:nth-of-type(5) {
+            left: 47%;
+            top: 5%;
+            width: 34px;
+            height: 34px;
+            animation-delay: -3s;
+        }
+
+        .particle::after {
+            content: "";
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--sv-red);
+            box-shadow: 0 0 12px var(--sv-red);
+            top: -3px;
+            right: 8px;
+            animation: signal-pulse 2s ease-out infinite;
+        }
+
+        .auth-shell {
+            position: relative;
+            isolation: isolate;
+            padding: 1px;
+            border: 1px solid rgba(96, 115, 215, .35);
+            background: rgba(8, 14, 47, .9);
+            box-shadow: 0 35px 90px rgba(0, 0, 0, .42);
+        }
+
+        .auth-shell::before {
+            display: none;
+        }
+
+        .fleet-panel {
+            position: relative;
+            z-index: 1;
+            color: #26358c;
+            border-right: 1px solid rgba(96, 115, 215, .16);
+            background:
+                radial-gradient(circle at 16% 16%, rgba(73, 94, 205, .1), transparent 34%),
+                radial-gradient(circle at 90% 88%, rgba(239, 28, 43, .07), transparent 30%),
+                #ffffff;
+        }
+
+        .login-panel {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, .97);
+        }
+
+        .typing-title {
+            display: inline-block;
+            width: 0;
+            max-width: 100%;
+            overflow: hidden;
+            border-right: 3px solid var(--sv-red);
+            white-space: nowrap;
+            vertical-align: bottom;
+            animation: title-typing 6s steps(32, end) infinite, title-caret .75s step-end infinite;
+        }
+
+        .feature-card {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .1);
+            background: rgba(255, 255, 255, .055);
+            animation: feature-float 4.8s ease-in-out infinite;
+            transition: transform .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease;
+        }
+
+        .feature-card:nth-child(2) {
+            animation-delay: -.7s;
+        }
+
+        .feature-card:nth-child(3) {
+            animation-delay: -1.4s;
+        }
+
+        .feature-card:nth-child(4) {
+            animation-delay: -2.1s;
+        }
+
+        .feature-card:nth-child(5) {
+            animation-delay: -2.8s;
+        }
+
+        .feature-card:nth-child(6) {
+            animation-delay: -3.5s;
+        }
+
+        .feature-card:nth-child(7) {
+            animation-delay: -4.2s;
+        }
+
+        .feature-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .14) 48%, transparent 76%);
+            transform: translateX(-130%);
+            animation: feature-shine 5.5s ease-in-out infinite;
+        }
+
+        .feature-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            border-radius: inherit;
+            padding: 1px;
+            background: conic-gradient(from var(--card-beam-angle),
+                    transparent 0deg 230deg,
+                    rgba(49, 84, 184, .2) 245deg,
+                    #3154b8 265deg,
+                    #ffffff 283deg,
+                    #ef1c2b 302deg,
+                    rgba(239, 28, 43, .12) 325deg,
+                    transparent 345deg 360deg);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            animation: feature-border-beam 3.8s linear infinite;
+        }
+
+        .feature-card:nth-child(even)::before {
+            animation-delay: -2.7s;
+        }
+
+        .feature-card:nth-child(2)::after {
+            animation-delay: -.55s;
+        }
+
+        .feature-card:nth-child(3)::after {
+            animation-delay: -1.1s;
+        }
+
+        .feature-card:nth-child(4)::after {
+            animation-delay: -1.65s;
+        }
+
+        .feature-card:nth-child(5)::after {
+            animation-delay: -2.2s;
+        }
+
+        .feature-card:nth-child(6)::after {
+            animation-delay: -2.75s;
+        }
+
+        .feature-card:nth-child(7)::after {
+            animation-delay: -3.3s;
+        }
+
+        .feature-icon {
+            position: relative;
+            z-index: 3;
+            transition: transform .3s ease, filter .3s ease;
+        }
+
+        .feature-card p {
+            position: relative;
+            z-index: 3;
+        }
+
+        .feature-card:hover {
+            animation-play-state: paused;
+            z-index: 2;
+            transform: translateY(-6px) scale(1.04);
+            border-color: rgba(239, 28, 43, .48);
+            background: rgba(255, 255, 255, .12);
+            box-shadow: 0 14px 30px rgba(2, 12, 27, .32);
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: rotate(-8deg) scale(1.18);
+            filter: drop-shadow(0 0 8px currentColor);
+        }
+
+        .service-network {
+            position: relative;
+            height: 330px;
+            width: 100%;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at center, rgba(49, 84, 184, .1) 0, rgba(49, 84, 184, .035) 25%, transparent 48%);
+        }
+
+
+        .network-lines {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            height: 100%;
+            width: 100%;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .network-route {
+            fill: none;
+            stroke: rgba(38, 53, 140, .23);
+            stroke-width: 1.5;
+            stroke-dasharray: 5 7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .network-beam {
+            fill: none;
+            stroke: url(#svBeam);
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: .12 .88;
+            filter: drop-shadow(0 0 4px rgba(239, 28, 43, .8));
+            animation: network-beam-travel 3.2s linear infinite;
+        }
+
+        .network-beam:nth-of-type(2) {
+            animation-delay: -.45s;
+        }
+
+        .network-beam:nth-of-type(3) {
+            animation-delay: -.9s;
+        }
+
+        .network-beam:nth-of-type(4) {
+            animation-delay: -1.35s;
+        }
+
+        .network-beam:nth-of-type(5) {
+            animation-delay: -1.8s;
+        }
+
+        .network-beam:nth-of-type(6) {
+            animation-delay: -2.25s;
+        }
+
+        .network-beam:nth-of-type(7) {
+            animation-delay: -2.7s;
+        }
+
+        .network-node {
+            position: absolute;
+            z-index: 2;
+            display: flex;
+            height: 68px;
+            width: 68px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border: 1px solid rgba(96, 115, 215, .2);
+            border-radius: 50%;
+            color: #26358c;
+            background: linear-gradient(145deg, rgba(255, 255, 255, .99), rgba(235, 239, 255, .96));
+            box-shadow: 0 10px 25px rgba(3, 10, 35, .2), inset 0 0 0 1px rgba(255, 255, 255, .8);
+            transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+        }
+
+        .network-node::after {
+            content: "";
+            position: absolute;
+            inset: -5px;
+            z-index: -1;
+            border: 1px solid rgba(96, 115, 215, .24);
+            border-radius: 50%;
+            animation: network-node-pulse 2.8s ease-out infinite;
+        }
+
+        .network-node:hover {
+            z-index: 4;
+            transform: translateY(-4px) scale(1.07);
+            border-color: rgba(239, 28, 43, .65);
+            background: linear-gradient(145deg, #ffffff, #e9edff);
+            box-shadow: 0 14px 28px rgba(0, 0, 0, .38), 0 0 18px rgba(49, 84, 184, .3);
+        }
+
+        .network-node i {
+            font-size: 17px;
+            transition: transform .25s ease;
+        }
+
+        .network-node:hover i {
+            transform: scale(1.16) rotate(-7deg);
+        }
+
+        .network-node span {
+            font-size: 8px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .node-distance {
+            left: calc(50% - 34px);
+            top: 0;
+        }
+
+        .node-oils {
+            right: 48px;
+            top: 35px;
+        }
+
+        .node-fats {
+            right: 0;
+            top: 121px;
+        }
+
+        .node-inspection {
+            right: 74px;
+            bottom: 0;
+        }
+
+        .node-pm {
+            left: 74px;
+            bottom: 0;
+        }
+
+        .node-repair {
+            left: 0;
+            top: 121px;
+        }
+
+        .node-spare {
+            left: 48px;
+            top: 35px;
+        }
+
+        .network-hub {
+            left: calc(50% - 45px);
+            top: calc(50% - 45px);
+            height: 90px;
+            width: 90px;
+            border-radius: 50%;
+            border-color: rgba(255, 255, 255, .28);
+            background: rgba(255, 255, 255, .97);
+            box-shadow: 0 0 0 7px rgba(49, 84, 184, .12), 0 15px 38px rgba(0, 0, 0, .4);
+        }
+
+        .network-hub::after {
+            inset: -9px;
+            border-radius: 50%;
+            border-color: rgba(239, 28, 43, .25);
+        }
+
+        .network-hub:hover {
+            transform: scale(1.05);
+        }
+
+        .network-hub img {
+            width: 72px;
+            max-height: 60px;
+            object-fit: contain;
+        }
+
+        .field-wrap:focus-within {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, .1);
+            transform: translateY(-1px);
+        }
+
+        .sign-in-button {
+            background: #26358c;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .sign-in-button:hover {
+            background: #3154b8;
             transform: translateY(-2px);
-            box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 14px 28px rgba(37, 99, 235, .28);
         }
-        
-        .illustration-container {
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
-        }
-        
-        @media (max-width: 768px) {
-            .split-layout {
-                flex-direction: column;
+
+        @keyframes road-drive {
+            from {
+                background-position: 0 0, 0 0;
             }
-            
-            .illustration-container {
-                display: none;
+
+            to {
+                background-position: 0 58px, 58px 0;
+            }
+        }
+
+        @keyframes route-scan {
+
+            0%,
+            20% {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+
+            45%,
+            65% {
+                opacity: 1;
+            }
+
+            85%,
+            100% {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        @keyframes particle-float {
+
+            0%,
+            100% {
+                transform: translate3d(0, 0, 0) rotate(-3deg);
+            }
+
+            50% {
+                transform: translate3d(0, -18px, 0) rotate(4deg);
+            }
+        }
+
+        @keyframes signal-pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 28, 43, .5);
+            }
+
+            100% {
+                box-shadow: 0 0 0 12px rgba(239, 28, 43, 0);
+            }
+        }
+
+        @keyframes feature-float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-4px);
+            }
+        }
+
+        @keyframes feature-shine {
+
+            0%,
+            60% {
+                transform: translateX(-130%);
+            }
+
+            85%,
+            100% {
+                transform: translateX(130%);
+            }
+        }
+
+        @keyframes title-typing {
+
+            0%,
+            10% {
+                width: 0;
+            }
+
+            55%,
+            82% {
+                width: 32ch;
+            }
+
+            100% {
+                width: 0;
+            }
+        }
+
+        @keyframes title-caret {
+
+            0%,
+            100% {
+                border-color: transparent;
+            }
+
+            50% {
+                border-color: var(--sv-red);
+            }
+        }
+
+        @keyframes feature-border-beam {
+            to {
+                --card-beam-angle: 360deg;
+            }
+        }
+
+        @keyframes network-beam-travel {
+            to {
+                stroke-dashoffset: -1;
+            }
+        }
+
+        @keyframes network-node-pulse {
+
+            0%,
+            100% {
+                opacity: .35;
+                transform: scale(.96);
+            }
+
+            50% {
+                opacity: .8;
+                transform: scale(1.04);
+            }
+        }
+
+        @media (max-width: 767px) {
+            .particle {
+                opacity: .45;
+                transform: scale(.85);
+            }
+
+            .route {
+                opacity: .45;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+
+            .typing-title {
+                width: auto;
+                border-right: 0;
             }
         }
     </style>
-    <!-- Custom colors -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: "#3B82F6",  // Blue-500
-                        danger: "#EF4444",    // Red-500
-                    }
-                }
-            }
-        }
-    </script>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-    <div class="flex split-layout w-full max-w-5xl rounded-2xl overflow-hidden login-container">
-        <!-- Left side - Illustration -->
-        <div class="hidden md:flex illustration-container w-1/2 p-10 flex-col justify-between text-white">
-            <div>
-                <h1 class="text-4xl font-bold mb-2">SV Vehicles Controller</h1>
-                <p class="text-blue-100">Optimize your vehicle maintenance schedule</p>
-            </div>
-            
-            <div class="flex flex-col items-center">
-                <div class="flex justify-center space-x-6 mb-8">
-                    <div class="maintenance-icon bg-white/20 p-4 rounded-2xl">
-                        <i class="fas fa-oil-can text-3xl"></i>
+
+<body>
+    <div class="road-grid" aria-hidden="true"></div>
+    <div class="route route-one" aria-hidden="true"></div>
+    <div class="route route-two" aria-hidden="true"></div>
+    <div class="particle" aria-hidden="true"><i class="fas fa-oil-can"></i></div>
+    <div class="particle" aria-hidden="true"><i class="fas fa-gears"></i></div>
+    <div class="particle" aria-hidden="true"><i class="fas fa-screwdriver-wrench"></i></div>
+    <div class="particle" aria-hidden="true"><i class="fas fa-gauge-high"></i></div>
+    <div class="particle" aria-hidden="true"><i class="fas fa-truck"></i></div>
+
+    <main class="relative z-10 flex min-h-screen items-center justify-center px-4 py-8 md:px-8">
+        <section class="auth-shell grid w-full max-w-5xl overflow-hidden rounded-3xl md:grid-cols-[1.05fr_.95fr]">
+            <aside
+                class="fleet-panel relative hidden min-h-[650px] flex-col justify-between overflow-hidden p-10 md:flex">
+                <div class="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-red-500/10 blur-3xl"></div>
+                <div class="relative">
+                    <h1 class="text-[26px] font-extrabold leading-tight" aria-label="All In-One Maintenance Services.">
+                        <span aria-hidden="true"
+                            class="typing-title bg-gradient-to-r from-red-600 via-blue-500 to-blue-800 bg-clip-text text-transparent">All
+                            In-One Maintenance Services.</span>
+                    </h1>
+                    <p class="mt-4 max-w-md text-sm leading-7 text-slate-600">
+                        Monitor inspections, oil changes, grease service, distances, and maintenance requests with
+                        confidence.
+                    </p>
+                </div>
+
+                <div class="service-network" aria-label="SV maintenance services">
+                    <svg class="network-lines" viewBox="0 0 440 330" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="svBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#3154b8" stop-opacity="0" />
+                                <stop offset="45%" stop-color="#3154b8" />
+                                <stop offset="72%" stop-color="#ffffff" />
+                                <stop offset="100%" stop-color="#ef1c2b" />
+                            </linearGradient>
+                        </defs>
+                        <g>
+                            <path class="network-route" d="M220 34 C270 55 278 112 220 165" />
+                            <path class="network-route" d="M358 69 C344 123 307 154 220 165" />
+                            <path class="network-route" d="M406 155 C353 190 302 194 220 165" />
+                            <path class="network-route" d="M312 296 C299 235 270 194 220 165" />
+                            <path class="network-route" d="M128 296 C141 235 170 194 220 165" />
+                            <path class="network-route" d="M34 155 C87 190 138 194 220 165" />
+                            <path class="network-route" d="M82 69 C96 123 133 154 220 165" />
+                        </g>
+                        <g>
+                            <path class="network-beam" pathLength="1" d="M220 34 C270 55 278 112 220 165" />
+                            <path class="network-beam" pathLength="1" d="M358 69 C344 123 307 154 220 165" />
+                            <path class="network-beam" pathLength="1" d="M406 155 C353 190 302 194 220 165" />
+                            <path class="network-beam" pathLength="1" d="M312 296 C299 235 270 194 220 165" />
+                            <path class="network-beam" pathLength="1" d="M128 296 C141 235 170 194 220 165" />
+                            <path class="network-beam" pathLength="1" d="M34 155 C87 190 138 194 220 165" />
+                            <path class="network-beam" pathLength="1" d="M82 69 C96 123 133 154 220 165" />
+                        </g>
+                    </svg>
+
+                    <div class="network-node node-distance"><i
+                            class="fas fa-route text-blue-700"></i><span>Distance</span>
                     </div>
-                    <div class="maintenance-icon bg-white/20 p-4 rounded-2xl">
-                        <i class="fas fa-cogs text-3xl"></i>
+
+                    <div class="network-node node-fats"><i class="fas fa-droplet text-red-600"></i><span>Fats</span>
                     </div>
-                    <div class="maintenance-icon bg-white/20 p-4 rounded-2xl">
-                        <i class="fas fa-tools text-3xl"></i>
+                    <div class="network-node node-oils"><i class="fas fa-oil-can text-blue-700"></i><span>Oils</span>
+                    </div>
+
+                    <div class="network-node node-inspection"><i
+                            class="fas fa-shield-halved text-red-600"></i><span>Inspection</span></div>
+                    <div class="network-node node-pm"><i class="fas fa-calendar-check text-blue-700"></i><span>PM
+                            Planning</span></div>
+                    <div class="network-node node-repair"><i
+                            class="fas fa-screwdriver-wrench text-blue-700"></i><span>Repair</span></div>
+                    <div class="network-node node-spare"><i class="fas fa-gears text-red-600"></i><span>Spare
+                            Part</span></div>
+                    <div class="network-node network-hub" aria-label="SV Trucking">
+                        <img src="/images/logo.png" alt="SV Trucking Co., Ltd.">
                     </div>
                 </div>
-                
-                <!-- <div class="relative">
-                    <div class="absolute -inset-2 bg-white/20 rounded-2xl blur"></div>
-                    <div class="relative bg-white/30 p-6 rounded-2xl backdrop-blur-sm">
-                        <p class="text-center"><i class="fas fa-quote-left mr-2"></i>This system reduced our maintenance costs by 23% in the first quarter.<i class="fas fa-quote-right ml-2"></i></p>
-                        <div class="flex items-center justify-center mt-4">
-                            <div class="h-10 w-10 rounded-full bg-white/30 flex items-center justify-center mr-2">
-                                <i class="fas fa-user"></i>
+
+                <div class="relative flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Secure fleet operations</span>
+                    <span class="flex items-center gap-2"><i class="fas fa-lock text-emerald-400"></i>Protected
+                        access</span>
+                </div>
+            </aside>
+
+            <div
+                class="login-panel flex min-h-[620px] flex-col justify-center p-6 text-slate-900 sm:p-10 md:min-h-[650px] md:p-12">
+                <div class="mx-auto w-full max-w-sm">
+                    <div class="mb-8">
+                        <p class="mb-2 text-xs font-bold uppercase tracking-[.2em] text-blue-600">Welcome back</p>
+                        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">Sign in to continue</h2>
+                        <p class="mt-2 text-sm text-slate-500">Access your services maintenance workspace.</p>
+                    </div>
+
+                    <div th:if="${param.error}" role="alert"
+                        class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+                        <i class="fas fa-circle-exclamation mt-0.5"></i>
+                        <span>Invalid username or password.</span>
+                    </div>
+                    <div th:if="${param.logout}" role="status"
+                        class="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700">
+                        <i class="fas fa-circle-check mt-0.5"></i>
+                        <span>You have been logged out successfully.</span>
+                    </div>
+                    <div th:if="${param.expired}" role="alert"
+                        class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
+                        <i class="fas fa-triangle-exclamation mt-0.5"></i>
+                        <span>Your session was terminated. Please sign in again.</span>
+                    </div>
+
+                    <form th:action="@{/auth/login}" method="post" autocomplete="off" class="space-y-5">
+                        <div>
+                            <label for="username"
+                                class="mb-2 block text-sm font-semibold text-slate-700">Username</label>
+                            <div
+                                class="field-wrap flex items-center rounded-xl border border-slate-200 bg-slate-50 transition">
+                                <span class="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400"><i
+                                        class="fas fa-user"></i></span>
+                                <input id="username" type="text" name="username" required autofocus autocomplete="off"
+                                    class="h-12 min-w-0 flex-1 border-0 bg-transparent px-0 pr-4 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-0"
+                                    placeholder="Enter your username">
                             </div>
-                            <div>
-                                <p class="text-sm font-semibold">SV Trucking</p>
-                                <p class="text-xs text-blue-100">Fleet Manager</p>
+                        </div>
+
+                        <div>
+                            <div class="mb-2 flex items-center justify-between">
+                                <label for="password" class="text-sm font-semibold text-slate-700">Password</label>
+                                <span class="text-xs text-slate-400"><i
+                                        class="fas fa-shield-halved mr-1"></i>Secure</span>
                             </div>
+                            <div
+                                class="field-wrap flex items-center rounded-xl border border-slate-200 bg-slate-50 transition">
+                                <span class="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400"><i
+                                        class="fas fa-lock"></i></span>
+                                <input id="password" type="password" name="password" required
+                                    autocomplete="new-password"
+                                    class="h-12 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-0"
+                                    placeholder="Enter your password">
+                                <button id="togglePassword" type="button" aria-label="Show password"
+                                    aria-pressed="false"
+                                    class="flex h-12 w-12 shrink-0 items-center justify-center text-slate-400 transition hover:text-blue-600">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div th:if="${session.error}" class="mt-2 flex items-center gap-1.5 text-xs text-red-600"
+                                th:text="${session.error}"></div>
                         </div>
-                    </div>
-                </div> -->
-            </div>
-            
-            <div class="flex justify-center">
-                <div class="flex space-x-2">
-                    <div class="h-2 w-2 rounded-full bg-white/60"></div>
-                    <div class="h-2 w-8 rounded-full bg-white"></div>
-                    <div class="h-2 w-2 rounded-full bg-white/60"></div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Right side - Login Form -->
-        <div class="w-full md:w-1/2 bg-white p-8 md:p-10 flex flex-col justify-center">
-            <div class="text-center mb-2 md:hidden">
-                <h1 class="text-3xl font-bold text-primary">SV Vehicles Controller</h1>
-                <p class="text-gray-600">Optimize your vehicle maintenance schedule</p>
-            </div>
-            
-            <h2 class="text-2xl md:text-3xl font-bold text-center text-gray-800 mb-6">Admin Login</h2>
-            
-            <!-- Error Messages -->
-            <div th:if="${param.error}" class="bg-red-50 border-l-4 border-danger text-danger p-4 mb-4 rounded">
-                <div class="flex items-center">
-                    <i class="fas fa-exclamation-circle mr-2"></i>
-                    <span>Invalid username or password.</span>
-                </div>
-            </div>
-            <div th:if="${param.logout}" class="bg-green-50 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded">
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>You have been logged out successfully.</span>
-                </div>
-            </div>
-            <div th:if="${param.expired}" class="bg-amber-50 border-l-4 border-amber-500 text-amber-800 p-4 mb-4 rounded">
-                <div class="flex items-center">
-                    <i class="fas fa-triangle-exclamation mr-2"></i>
-                    <span>Your session was terminated. Please sign in again.</span>
-                </div>
-            </div>
 
-            <!-- Login Form -->
-            <form th:action="@{/auth/login}" method="post" class="space-y-5">
-                <div>
-                    <label class="block text-gray-700 mb-2 font-medium">Username</label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-user text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            name="username" 
-                            required
-                            class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg input-focus focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="Enter admin username">
-                    </div>
-                </div>
-                
-                <div>
-                    <label class="block text-gray-700 mb-2 font-medium">Password</label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-lock text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="password" 
-                            name="password" 
-                            required
-                            class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg input-focus focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="••••••••">
-                    </div>
-                    <div th:if="${session.error}" class="text-red-500 mt-2 flex items-center" th:text="${session.error}">
-                        <i class="fas fa-exclamation-triangle mr-1"></i>
-                    </div>
-                </div>
+                        <label class="flex cursor-pointer items-center gap-3 text-sm text-slate-600">
+                            <input id="remember-me" name="remember-me" type="checkbox" checked
+                                class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>Keep me signed in</span>
+                        </label>
 
-                <div class="flex items-center">
-                    <input 
-                        id="remember-me" 
-                        name="remember-me" 
-                        type="checkbox" 
-                        checked
-                        class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <label for="remember-me" class="ml-2 block text-sm text-gray-700">
-                        Remember me
-                    </label>
+                        <button type="submit"
+                            class="sign-in-button flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold text-white">
+                            Sign In
+                            <i class="fas fa-arrow-right-long"></i>
+                        </button>
+                    </form>
+
+                    <div class="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+                        <i class="fas fa-lock text-emerald-500"></i>
+                        Your session is encrypted and protected
+                    </div>
                 </div>
-                
-                <button 
-                    type="submit"
-                    class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg btn-hover transition duration-200 flex items-center justify-center">
-                    <i class="fas fa-sign-in-alt mr-2"></i>
-                    Sign In
-                </button>
-            </form>
-            
-            <div class="mt-6 text-center">
-                <a href="#" class="text-sm text-primary hover:text-blue-700 flex items-center justify-center">
-                    <i class="fas fa-key mr-2"></i>
-                    Forgot your password?
-                </a>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <!-- Footer -->
-    <p class="absolute bottom-4 text-center text-gray-500 text-sm">
-        © 2024 SV Vehicles Controller. All rights reserved.
-    </p>
+    <script>
+        const togglePassword = document.getElementById('togglePassword');
+        const password = document.getElementById('password');
+
+        togglePassword.addEventListener('click', function () {
+            const passwordVisible = password.type === 'text';
+            password.type = passwordVisible ? 'password' : 'text';
+            this.setAttribute('aria-pressed', String(!passwordVisible));
+            this.setAttribute('aria-label', passwordVisible ? 'Show password' : 'Hide password');
+            this.querySelector('i').classList.toggle('fa-eye', passwordVisible);
+            this.querySelector('i').classList.toggle('fa-eye-slash', !passwordVisible);
+        });
+    </script>
 </body>
+
 </html>

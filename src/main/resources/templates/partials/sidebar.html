@@ -27,7 +27,7 @@
 
             <!-- Group: Trucks Management -->
             <div class="mb-4"
-                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','TRUCK_DISTANCES','TRUCKS_MANAGE')">
+                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','TRUCK_DISTANCES','TRUCKS_MANAGE')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('TRUCK_FATS_SHOOT')">
@@ -44,6 +44,14 @@
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-refresh"></i>
                             <span>ប្តូរប្រេង</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('FAT_OIL_MONITOR')">
+                        <a href="/admin/trucks/fats-oils/monitoring"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/monitoring')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-tower-broadcast"></i>
+                            <span>Fats/Oils Monitor</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('TRUCK_DISTANCES')">
@@ -105,7 +113,7 @@
             </div>
 
             <!-- Group: Reports -->
-            <div class="mb-4" sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS','INSPECTIONS_REPORTS')">
+            <div class="mb-4" sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS','FAT_OIL_REQUEST_REPORT','INSPECTIONS_REPORTS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
                 <ul>
                     <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
@@ -138,6 +146,14 @@
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fa fa-arrows-rotate"></i>
                             <span>របាយការណ៍ប្ដូរប្រេង</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')">
+                        <a href="/admin/trucks/fats-oils/request-report"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/request-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-file-lines"></i>
+                            <span>Fats/Oils Request Report</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('INSPECTIONS_REPORTS')">
@@ -200,13 +216,21 @@
 
             <!-- Group: Requests -->
             <div class="mb-4"
-                sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE','REQUEST_REPORTS','REQUEST_SETTINGS')">
+                sec:authorize="hasAnyAuthority('REQUEST_DASHBOARD','REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE','REQUEST_REPORTS','REQUEST_SETTINGS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Requests</h3>
                 <ul>
+                    <li sec:authorize="hasAuthority('REQUEST_DASHBOARD')">
+                        <a href="/requests/module-2/dashboard"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/dashboard')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-pie"></i>
+                            <span>Request Dashboard</span>
+                        </a>
+                    </li>
                     <li
                         sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/repair/list"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/repair')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/repair') or (activeRequestType != null and activeRequestType.name() == 'REPAIR')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-screwdriver-wrench"></i>
                             <span>Request Repair List</span>
@@ -215,7 +239,7 @@
                     <li
                         sec:authorize="hasAnyAuthority('REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/spare-part/list"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/spare-part')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/spare-part') or (activeRequestType != null and activeRequestType.name() == 'SPARE_PART')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-gears"></i>
                             <span>Request Spare Part List</span>

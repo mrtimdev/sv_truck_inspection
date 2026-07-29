@@ -15,19 +15,12 @@
             <form th:action="${truck.id != null} ? @{/requests/module-2/settings/trucks/edit/{id}(id=${truck.id})} : @{/requests/module-2/settings/trucks/create}"
                   th:object="${truck}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow">
                 <div class="grid grid-cols-1 gap-4">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label for="truckNumber" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
                             <input id="truckNumber" type="text" th:field="*{truckNumber}" required
                                    class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500"
                                    placeholder="4106">
-                        </div>
-                        <div>
-                            <label for="hasDriver" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">មានតៃកុង/មិនមាន</label>
-                            <select id="hasDriver" th:field="*{hasDriver}" class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
-                                <option value="true">មានតៃកុង</option>
-                                <option value="false">មិនមាន</option>
-                            </select>
                         </div>
                         <div class="flex items-end">
                             <label class="inline-flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">

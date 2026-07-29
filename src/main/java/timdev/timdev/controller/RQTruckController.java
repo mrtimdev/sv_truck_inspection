@@ -47,7 +47,44 @@ public class RQTruckController {
 
     @GetMapping
     public String index() {
-        return "redirect:/requests/module-2/repair/list";
+        return "redirect:/requests/module-2/dashboard";
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard(Model model) {
+        List<RQTruckRequest> requests = rqTruckService.findRequests(new RQTruckRequestFilter());
+        long total = requests.size();
+        long pending = requests.stream()
+                .filter(request -> request.getStatus() == RQRequestStatus.PENDING)
+                .count();
+        long completed = total - pending;
+        long repairs = requests.stream()
+                .filter(request -> request.getRequestType() == RQRequestType.REPAIR)
+                .count();
+        long spareParts = total - repairs;
+        long urgent = requests.stream()
+                .filter(request -> "URGENT".equals(request.getPriority()) || "CRITICAL".equals(request.getPriority()))
+                .count();
+        double averageDays = requests.stream()
+                .map(RQTruckRequest::getTotalDays)
+                .filter(days -> days != null)
+                .mapToInt(Integer::intValue)
+                .average()
+                .orElse(0);
+
+        model.addAttribute("totalRequests", total);
+        model.addAttribute("pendingRequests", pending);
+        model.addAttribute("completedRequests", completed);
+        model.addAttribute("repairRequests", repairs);
+        model.addAttribute("sparePartRequests", spareParts);
+        model.addAttribute("urgentRequests", urgent);
+        model.addAttribute("completionRate", total == 0 ? 0 : Math.round(completed * 100.0 / total));
+        model.addAttribute("repairRate", total == 0 ? 0 : Math.round(repairs * 100.0 / total));
+        model.addAttribute("sparePartRate", total == 0 ? 0 : Math.round(spareParts * 100.0 / total));
+        model.addAttribute("averageDays", Math.round(averageDays * 10.0) / 10.0);
+        model.addAttribute("recentRequests", requests.stream().limit(6).toList());
+        model.addAttribute("pageTitle", "Request Dashboard");
+        return "requests/module-2/dashboard";
     }
 
     @GetMapping("/repair/list")
@@ -107,8 +144,9 @@ public class RQTruckController {
 
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Request Reports");
-            String[] headers = {"No.", "Type", "លេខរថយន្ត", "Request", "លេខសំណើរ", "Description",
-                    "Priority", "Status", "Request Date", "ថ្ងៃរំពឹងទុក", "ចំនួនថ្ងៃ", "Created"};
+            String[] headers = {"No.", "Type", "លេខរថយន្ត", "មានតៃកុង/មិនមាន", "Request",
+                    "លេខសំណើរ", "Description", "Priority", "Status", "Request Date",
+                    "ថ្ងៃរំពឹងទុក", "ថ្ងៃទទួលបានជាក់ស្តែង", "ចំនួនថ្ងៃ", "Created"};
             Row header = sheet.createRow(0);
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
@@ -133,25 +171,30 @@ public class RQTruckController {
                 row.createCell(0).setCellValue(index + 1);
                 row.createCell(1).setCellValue(request.getRequestType().getLabel());
                 row.createCell(2).setCellValue(request.getTruckNumber());
-                row.createCell(3).setCellValue(valueOrEmpty(request.getRequestTitle()));
-                row.createCell(4).setCellValue(valueOrEmpty(request.getRequestNumber()));
-                row.createCell(5).setCellValue(valueOrEmpty(request.getDescription()));
-                row.createCell(6).setCellValue(valueOrEmpty(request.getPriority()));
-                row.createCell(7).setCellValue(request.getStatus().getLabel());
+                row.createCell(3).setCellValue(request.isHasDriver() ? "មានតៃកុង" : "មិនមាន");
+                row.createCell(4).setCellValue(valueOrEmpty(request.getRequestTitle()));
+                row.createCell(5).setCellValue(valueOrEmpty(request.getRequestNumber()));
+                row.createCell(6).setCellValue(valueOrEmpty(request.getDescription()));
+                row.createCell(7).setCellValue(valueOrEmpty(request.getPriority()));
+                row.createCell(8).setCellValue(request.getStatus().getLabel());
                 if (request.getRequestDate() != null) {
-                    row.createCell(8).setCellValue(java.sql.Date.valueOf(request.getRequestDate()));
-                    row.getCell(8).setCellStyle(dateStyle);
-                }
-                if (request.getExpectedDate() != null) {
-                    row.createCell(9).setCellValue(java.sql.Date.valueOf(request.getExpectedDate()));
+                    row.createCell(9).setCellValue(java.sql.Date.valueOf(request.getRequestDate()));
                     row.getCell(9).setCellStyle(dateStyle);
                 }
+                if (request.getExpectedDate() != null) {
+                    row.createCell(10).setCellValue(java.sql.Date.valueOf(request.getExpectedDate()));
+                    row.getCell(10).setCellStyle(dateStyle);
+                }
+                if (request.getObviouslyReceivedDate() != null) {
+                    row.createCell(11).setCellValue(java.sql.Date.valueOf(request.getObviouslyReceivedDate()));
+                    row.getCell(11).setCellStyle(dateStyle);
+                }
                 if (request.getTotalDays() != null) {
-                    row.createCell(10).setCellValue(request.getTotalDays());
+                    row.createCell(12).setCellValue(request.getTotalDays());
                 }
                 if (request.getCreatedAt() != null) {
-                    row.createCell(11).setCellValue(java.sql.Timestamp.valueOf(request.getCreatedAt()));
-                    row.getCell(11).setCellStyle(dateTimeStyle);
+                    row.createCell(13).setCellValue(java.sql.Timestamp.valueOf(request.getCreatedAt()));
+                    row.getCell(13).setCellStyle(dateTimeStyle);
                 }
             }
 
@@ -348,6 +391,7 @@ public class RQTruckController {
         }
 
         model.addAttribute("rqRequest", request);
+        model.addAttribute("activeRequestType", request.getRequestType());
         return "requests/module-2/expected-date-form";
     }
 
@@ -355,6 +399,8 @@ public class RQTruckController {
     public String updateExpectedDate(@PathVariable Long id,
                                      @RequestParam("expectedDate")
                                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expectedDate,
+                                     @RequestParam("obviouslyReceivedDate")
+                                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate obviouslyReceivedDate,
                                      @AuthenticationPrincipal CustomUserDetails userDetails,
                                      RedirectAttributes redirectAttributes) {
         RQTruckRequest request = rqTruckService.findRequestById(id)
@@ -364,7 +410,7 @@ public class RQTruckController {
             return redirectToList(request);
         }
         try {
-            rqTruckService.completeExpectedDate(id, expectedDate, userDetails.getUser());
+            rqTruckService.completeExpectedDate(id, expectedDate, obviouslyReceivedDate, userDetails.getUser());
             redirectAttributes.addFlashAttribute("success", "ថ្ងៃរំពឹងទុក saved. Request completed.");
         } catch (IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());

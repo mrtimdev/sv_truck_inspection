@@ -63,7 +63,6 @@ public class RQTruckService {
 
         truck.setTruckNumber(truckNumber);
         truck.setActive(truckDetails.isActive());
-        truck.setHasDriver(truckDetails.isHasDriver());
         return rqTruckRepository.save(truck);
     }
 
@@ -114,6 +113,7 @@ public class RQTruckService {
             request.setRequestDate(LocalDate.now());
         }
         request.setExpectedDate(null);
+        request.setObviouslyReceivedDate(null);
         request.setStatus(RQRequestStatus.PENDING);
         request.setCreatedBy(createdBy);
         return rqTruckRequestRepository.save(request);
@@ -130,6 +130,7 @@ public class RQTruckService {
         request.setRequestTitle(requestDetails.getRequestTitle());
         request.setPriority(requestDetails.getPriority());
         request.setRequestDate(requestDetails.getRequestDate());
+        request.setHasDriver(requestDetails.isHasDriver());
         request.setDescription(requestDetails.getDescription());
         return rqTruckRequestRepository.save(request);
     }
@@ -138,15 +139,29 @@ public class RQTruckService {
         rqTruckRequestRepository.deleteById(id);
     }
 
-    public RQTruckRequest completeExpectedDate(Long id, LocalDate expectedDate, User updatedBy) {
+    public RQTruckRequest completeExpectedDate(
+            Long id,
+            LocalDate expectedDate,
+            LocalDate obviouslyReceivedDate,
+            User updatedBy) {
         RQTruckRequest request = rqTruckRequestRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid truck request ID: " + id));
 
         if (!request.canUpdateExpectedDate()) {
             throw new IllegalStateException("Expected date can only be updated once while the request is pending.");
         }
+        if (expectedDate == null || obviouslyReceivedDate == null) {
+            throw new IllegalStateException("ថ្ងៃរំពឹងទុក និង ថ្ងៃទទួលបានជាក់ស្តែង ត្រូវតែបញ្ចូល។");
+        }
+        if (request.getRequestDate() != null
+                && (expectedDate.isBefore(request.getRequestDate())
+                || obviouslyReceivedDate.isBefore(request.getRequestDate()))) {
+            throw new IllegalStateException(
+                    "ថ្ងៃរំពឹងទុក និង ថ្ងៃទទួលបានជាក់ស្តែង មិនអាចមុនថ្ងៃស្នើសុំបានទេ។");
+        }
 
         request.setExpectedDate(expectedDate);
+        request.setObviouslyReceivedDate(obviouslyReceivedDate);
         request.setExpectedDateUpdatedBy(updatedBy);
         request.setStatus(RQRequestStatus.COMPLETED);
         request.setCompletedAt(LocalDateTime.now());

@@ -62,6 +62,7 @@ public class SecurityConfig {
                 
                 // API endpoints
                 .requestMatchers("/api/v1/auth/**").permitAll()
+                .requestMatchers("/api/v1/truck-statuses", "/api/v1/truck-statuses/**").permitAll()
                 .requestMatchers("/api/v1/**").authenticated()
                 .requestMatchers("/api/v1/**")
                 .hasAnyRole(
@@ -85,6 +86,10 @@ public class SecurityConfig {
                 .requestMatchers("/admin/trucks/oils/reports", "/admin/trucks/oils/reports/**")
                 .hasAuthority("OILS_REPORTS")
                 .requestMatchers("/truck-distances/**", "/truck-distances").hasAuthority("TRUCK_DISTANCES")
+                .requestMatchers("/admin/trucks/fats-oils/request-report", "/admin/trucks/fats-oils/request-report/**")
+                .hasAuthority("FAT_OIL_REQUEST_REPORT")
+                .requestMatchers("/admin/trucks/fats-oils/monitoring", "/admin/trucks/fats-oils/monitoring/**")
+                .hasAuthority("FAT_OIL_MONITOR")
                 .requestMatchers("/admin/trucks", "/admin/trucks/**").hasAuthority("TRUCKS_MANAGE")
                 .requestMatchers("/inspections", "/inspections/create", "/inspections/import", "/inspections/dashboard").hasAuthority("INSPECTIONS_MANAGE")
                 .requestMatchers("/admin/trucks-inspection", "/admin/trucks-inspection/**").hasAuthority("TRUCKS_FOR_INSPECTIONS")
@@ -95,7 +100,7 @@ public class SecurityConfig {
                 .requestMatchers("/maintenance/bulk", "/maintenance/bulk/**").hasAuthority("PM_BULK_CREATE")
                 .requestMatchers("/maintenance/import", "/maintenance/import/**").hasAuthority("PM_IMPORT")
                 .requestMatchers("/maintenance/template", "/maintenance/template/**").hasAuthority("PM_TEMPLATE")
-                .requestMatchers("/requests/module-2").hasAnyAuthority("REQUEST_REPAIR", "REQUEST_REPAIR_MANAGE", "REQUEST_SPARE_PART", "REQUEST_SPARE_PART_MANAGE", "REQUEST_EXPECTED_DATE", "REQUEST_REPORTS")
+                .requestMatchers("/requests/module-2", "/requests/module-2/dashboard").hasAuthority("REQUEST_DASHBOARD")
                 .requestMatchers("/requests/module-2/reports", "/requests/module-2/reports/**").hasAuthority("REQUEST_REPORTS")
                 .requestMatchers("/requests/module-2/repair/list").hasAnyAuthority("REQUEST_REPAIR", "REQUEST_REPAIR_MANAGE", "REQUEST_EXPECTED_DATE")
                 .requestMatchers("/requests/module-2/spare-part/list").hasAnyAuthority("REQUEST_SPARE_PART", "REQUEST_SPARE_PART_MANAGE", "REQUEST_EXPECTED_DATE")

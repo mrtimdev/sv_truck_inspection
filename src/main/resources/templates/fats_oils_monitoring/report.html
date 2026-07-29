@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fats & Oils Request Report')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto space-y-6 sm:px-6 lg:px-8">
+            <section class="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 p-6 text-white shadow-xl md:p-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-blue-200">Maintenance requests</p>
+                        <h1 class="mt-1 text-3xl font-black">Fats & Oils Request Report</h1>
+                        <p class="mt-2 text-sm text-blue-100">Review request reasons, requesters, service types and dates.</p>
+                    </div>
+                    <a href="/admin/trucks/fats-oils/monitoring" sec:authorize="hasAuthority('FAT_OIL_MONITOR')"
+                        class="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-center text-sm font-bold hover:bg-white/20">
+                        <i class="fas fa-arrow-left mr-2"></i>Monitoring
+                    </a>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <form method="get" th:action="@{/admin/trucks/fats-oils/request-report}"
+                    class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
+                    <div class="xl:col-span-2">
+                        <label for="licensePlate" class="mb-1 block text-xs font-bold text-gray-500">LICENSE PLATE</label>
+                        <input id="licensePlate" name="licensePlate" type="search" th:value="${licensePlate}"
+                            class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            placeholder="Search license plate">
+                    </div>
+                    <div>
+                        <label for="type" class="mb-1 block text-xs font-bold text-gray-500">TYPE</label>
+                        <select id="type" name="type" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="">All types</option>
+                            <option th:each="item : ${requestTypes}" th:value="${item}" th:text="${item.label}"
+                                th:selected="${item == selectedType}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status" class="mb-1 block text-xs font-bold text-gray-500">STATUS</label>
+                        <select id="status" name="status" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="">All statuses</option>
+                            <option th:each="item : ${requestStatuses}" th:value="${item}" th:text="${item}"
+                                th:selected="${item == selectedStatus}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="fromDate" class="mb-1 block text-xs font-bold text-gray-500">FROM</label>
+                        <input id="fromDate" name="fromDate" type="date" th:value="${fromDate}"
+                            class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label for="toDate" class="mb-1 block text-xs font-bold text-gray-500">TO</label>
+                        <input id="toDate" name="toDate" type="date" th:value="${toDate}"
+                            class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div class="flex gap-2 md:col-span-2 xl:col-span-6">
+                        <button class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
+                            <i class="fas fa-filter mr-2"></i>Apply filters
+                        </button>
+                        <a th:href="@{/admin/trucks/fats-oils/request-report}"
+                            class="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-gray-600 dark:text-gray-200">Clear</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold uppercase text-gray-500">Total</p><p class="mt-2 text-3xl font-black dark:text-white" th:text="${totalRequests}">0</p></div>
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/30"><p class="text-xs font-bold uppercase text-emerald-700">Fats</p><p class="mt-2 text-3xl font-black text-emerald-800 dark:text-emerald-300" th:text="${fatsCount}">0</p></div>
+                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm dark:border-blue-900 dark:bg-blue-950/30"><p class="text-xs font-bold uppercase text-blue-700">Oils</p><p class="mt-2 text-3xl font-black text-blue-800 dark:text-blue-300" th:text="${oilsCount}">0</p></div>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-gray-900/50">
+                            <tr>
+                                <th class="px-5 py-3 text-left">#</th>
+                                <th class="px-5 py-3 text-left">Truck</th>
+                                <th class="px-5 py-3 text-left">Type</th>
+                                <th class="px-5 py-3 text-left">Status</th>
+                                <th class="px-5 py-3 text-left">Reason</th>
+                                <th class="px-5 py-3 text-left">Requester</th>
+                                <th class="px-5 py-3 text-left">Created</th>
+                                <th class="px-5 py-3 text-right">Report cycle</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            <tr th:each="request, stat : ${requests}" class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                                <td class="px-5 py-4 text-gray-400" th:text="${stat.count}"></td>
+                                <td class="px-5 py-4 font-black text-gray-900 dark:text-white" th:text="${request.truck.licensePlate}"></td>
+                                <td class="px-5 py-4" th:text="${request.type.label}"></td>
+                                <td class="px-5 py-4"><span class="rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-800" th:text="${request.status}"></span></td>
+                                <td class="max-w-md whitespace-normal px-5 py-4 text-gray-700 dark:text-gray-200" th:text="${request.reason ?: '—'}"></td>
+                                <td class="px-5 py-4" th:text="${request.requester.fullName()}"></td>
+                                <td class="whitespace-nowrap px-5 py-4" th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
+                                <td class="px-5 py-4 text-right" th:text="${request.latestReportId}"></td>
+                            </tr>
+                            <tr th:if="${requests.empty}">
+                                <td colspan="8" class="px-5 py-16 text-center text-gray-500">No requests match the selected filters.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </th:block>
+</th:block>
+</html>

@@ -28,13 +28,19 @@
 
             <div th:if="${error}" class="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" th:text="${error}"></div>
             <form th:action="${rqRequest.id != null} ? @{/requests/module-2/repair/edit/{id}(id=${rqRequest.id})} : @{/requests/module-2/repair/create}" th:object="${rqRequest}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label for="requestNumber" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខសំណើរ</label>
                         <div class="flex">
                             <input id="requestNumber" type="text" th:field="*{requestNumber}" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" required class="min-w-0 flex-1 rounded-l-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="00000">
                             <button id="generateRequestNumber" type="button" class="rounded-r-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Generate</button>
                         </div>
+                    </div>
+                    <div>
+                        <label for="requestDateDisplay" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Request Date</label>
+                        <input id="requestDateDisplay" type="text" required
+                               class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                        <input id="requestDate" th:field="*{requestDate}" type="hidden">
                     </div>
                     <div>
                         <label for="rqTruckId" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
@@ -44,18 +50,19 @@
                         </select>
                     </div>
                     <div>
+                        <label for="hasDriver" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">មានតៃកុង/មិនមាន</label>
+                        <select id="hasDriver" th:field="*{hasDriver}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="true">មានតៃកុង</option>
+                            <option value="false">មិនមាន</option>
+                        </select>
+                    </div>
+                    <div>
                         <label for="priority" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">ចំណុចអទិភាព</label>
                         <select id="priority" th:field="*{priority}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="NORMAL">Normal</option>
                             <option value="URGENT">Urgent</option>
                             <option value="CRITICAL">Critical</option>
                         </select>
-                    </div>
-                    <div>
-                        <label for="requestDateDisplay" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Request Date</label>
-                        <input id="requestDateDisplay" type="text" required
-                               class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
-                        <input id="requestDate" th:field="*{requestDate}" type="hidden">
                     </div>
                     </div>
 

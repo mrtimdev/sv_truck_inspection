@@ -63,6 +63,13 @@ public class RQTruckRequest {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate expectedDate;
 
+    @Column(name = "has_driver", nullable = false)
+    private boolean hasDriver = true;
+
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @Column(name = "obviously_received_date")
+    private LocalDate obviouslyReceivedDate;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private RQRequestStatus status = RQRequestStatus.PENDING;
@@ -107,10 +114,10 @@ public class RQTruckRequest {
 
     public Integer getTotalDays() {
         LocalDate startDate = requestDate != null ? requestDate : (createdAt == null ? null : createdAt.toLocalDate());
-        if (startDate == null || expectedDate == null) {
+        if (startDate == null || obviouslyReceivedDate == null) {
             return null;
         }
-        return Math.toIntExact(ChronoUnit.DAYS.between(startDate, expectedDate) + 1);
+        return Math.toIntExact(ChronoUnit.DAYS.between(startDate, obviouslyReceivedDate) + 1);
     }
 
     public Long getId() {
@@ -183,6 +190,22 @@ public class RQTruckRequest {
 
     public void setExpectedDate(LocalDate expectedDate) {
         this.expectedDate = expectedDate;
+    }
+
+    public boolean isHasDriver() {
+        return hasDriver;
+    }
+
+    public void setHasDriver(boolean hasDriver) {
+        this.hasDriver = hasDriver;
+    }
+
+    public LocalDate getObviouslyReceivedDate() {
+        return obviouslyReceivedDate;
+    }
+
+    public void setObviouslyReceivedDate(LocalDate obviouslyReceivedDate) {
+        this.obviouslyReceivedDate = obviouslyReceivedDate;
     }
 
     public RQRequestStatus getStatus() {

@@ -42,7 +42,6 @@
                     <tr class="bg-gray-100 dark:bg-gray-700">
                         <th class="w-[70px] px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">No.</th>
                         <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">លេខរថយន្ត</th>
-                        <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">មានតៃកុង/មិនមាន</th>
                         <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Status</th>
                         <th class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">Actions</th>
                     </tr>
@@ -51,10 +50,6 @@
                     <tr th:each="truck, row : ${trucks}" class="border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800">
                         <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center" th:text="${row.index + 1}">1</td>
                         <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 font-bold" th:text="${truck.truckNumber}">4106</td>
-                        <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
-                            <span th:if="${truck.hasDriver}" class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 ring-1 ring-blue-100">មានតៃកុង</span>
-                            <span th:unless="${truck.hasDriver}" class="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700 ring-1 ring-red-100">មិនមាន</span>
-                        </td>
                         <td class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
                             <span th:if="${truck.active}" class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 ring-1 ring-blue-100">Active</span>
                             <span th:unless="${truck.active}" class="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700 ring-1 ring-red-100">Inactive</span>
@@ -81,7 +76,7 @@
                         </td>
                     </tr>
                     <tr th:if="${trucks.empty}">
-                        <td colspan="5" class="px-4 py-10 text-center text-sm text-gray-500 border border-gray-300 dark:border-gray-600">
+                        <td colspan="4" class="px-4 py-10 text-center text-sm text-gray-500 border border-gray-300 dark:border-gray-600">
                             No trucks found.
                         </td>
                     </tr>

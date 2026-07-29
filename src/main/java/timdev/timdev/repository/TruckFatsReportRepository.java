@@ -2,6 +2,7 @@ package timdev.timdev.repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +16,8 @@ import timdev.timdev.enums.OilStatus;
 
 @Repository
 public interface TruckFatsReportRepository extends JpaRepository<TruckFatsReport, Long> {
+
+    Optional<TruckFatsReport> findTopByTruckIdOrderByIdDesc(Long truckId);
 
     @Query("""
             SELECT r FROM TruckFatsReport r

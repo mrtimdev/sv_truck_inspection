@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fats & Oils Monitoring')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto sm:px-6 lg:px-8 space-y-6">
+            <div id="pageLoader"
+                class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/50 backdrop-blur-sm">
+                <div class="rounded-2xl border border-white/20 bg-white p-6 text-center shadow-2xl dark:bg-gray-800">
+                    <span
+                        class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                        <i class="fas fa-circle-notch fa-spin text-xl"></i>
+                    </span>
+                    <p class="mt-3 font-black text-gray-900 dark:text-white">Refreshing monitoring data</p>
+                    <p class="mt-1 text-xs text-gray-500">Getting the latest truck statuses…</p>
+                </div>
+            </div>
+            <div id="ajaxMessage"
+                class="fixed right-5 top-20 z-[110] hidden max-w-sm rounded-2xl border px-5 py-4 text-sm font-bold shadow-2xl">
+            </div>
+            <div th:if="${success}"
+                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700"
+                th:text="${success}"></div>
+            <div th:if="${error}"
+                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+                th:text="${error}"></div>
+
+            <section
+                class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 p-6 text-white shadow-xl md:p-8">
+                <div class="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-red-500/20 blur-3xl"></div>
+                <div class="absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-yellow-400/10 blur-3xl"></div>
+                <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                        <div
+                            class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                            <span class="h-2 w-2 animate-pulse rounded-full bg-red-400"></span>
+                            Action required
+                        </div>
+                        <h1 class="text-3xl font-black tracking-tight md:text-4xl">Fats & Oils Monitor</h1>
+                        <p class="mt-2 max-w-2xl text-sm text-blue-100">Only trucks currently in yellow or red
+                            maintenance status are displayed. Submit each service once per report cycle.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="/admin/trucks/fats-oils/request-report"
+                            sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
+                            <i class="fas fa-file-lines"></i>Request report
+                        </a>
+                        <a href="/admin/trucks/shoot/fats"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
+                            <i class="fas fa-droplet"></i>Fats
+                        </a>
+                        <a href="/admin/trucks/change/oils"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
+                            <i class="fas fa-oil-can"></i>Oils
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <section
+                class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <form id="monitoringFilterForm" method="get" th:action="@{/admin/trucks/fats-oils/monitoring}"
+                    class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <input type="hidden" name="sort" th:value="${sort}">
+                    <input type="hidden" name="direction" th:value="${direction}">
+                    <div class="flex-1">
+                        <label for="licensePlate"
+                            class="mb-1 block text-xs font-bold uppercase tracking-wider text-gray-500">License
+                            plate</label>
+                        <input id="licensePlate" name="licensePlate" type="search" th:value="${licensePlate}"
+                            placeholder="Search license plate"
+                            class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <button type="submit"
+                        class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
+                        <i class="fas fa-search mr-2"></i>Filter
+                    </button>
+                    <a th:href="@{/admin/trucks/fats-oils/monitoring}"
+                        class="rounded-xl border border-gray-300 px-5 py-2.5 text-center text-sm font-bold text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Clear</a>
+                </form>
+                <div
+                    class="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 dark:border-gray-700 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <label for="refreshInterval"
+                            class="mb-1 block text-xs font-bold uppercase tracking-wider text-gray-500">Auto
+                            refresh</label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="refreshInterval"
+                                class="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                <option value="15">Every 15 seconds</option>
+                                <option value="20" selected>Every 20 seconds</option>
+                                <option value="30">Every 30 seconds</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                            <div id="customRefreshWrap" class="hidden items-center gap-2">
+                                <input id="customRefreshSeconds" type="number" min="5" max="3600" value="45"
+                                    class="w-24 rounded-xl border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                <span class="text-xs text-gray-500">seconds</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-semibold text-gray-500">
+                        <span class="inline-flex items-center gap-2"><span
+                                class="h-2 w-2 animate-pulse rounded-full bg-emerald-500"></span>Live</span>
+                        <span id="refreshCountdown">Refreshing in 20s</span>
+                        <button id="refreshNow" type="button"
+                            class="rounded-lg border border-gray-300 px-3 py-2 text-blue-600 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300 dark:hover:bg-gray-700">
+                            <i class="fas fa-rotate mr-1"></i>Refresh now
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="monitoringDataContainer">
+                <div th:unless="${dataLoaded}" id="initialDataSkeleton" class="space-y-6">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div th:each="item : ${#numbers.sequence(1, 3)}"
+                            class="h-28 animate-pulse rounded-2xl bg-gray-200 dark:bg-gray-700"></div>
+                    </div>
+                    <div
+                        class="overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <div class="mb-6 flex items-center justify-between">
+                            <div class="space-y-2">
+                                <div class="h-5 w-52 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+                                <div class="h-3 w-72 animate-pulse rounded bg-gray-100 dark:bg-gray-700"></div>
+                            </div>
+                            <div class="h-10 w-40 animate-pulse rounded-xl bg-blue-100 dark:bg-gray-700"></div>
+                        </div>
+                        <div class="space-y-4">
+                            <div th:each="item : ${#numbers.sequence(1, 7)}"
+                                class="grid animate-pulse grid-cols-12 gap-3">
+                                <span class="col-span-1 h-6 rounded bg-gray-100 dark:bg-gray-700"></span>
+                                <span class="col-span-3 h-6 rounded bg-gray-200 dark:bg-gray-700"></span>
+                                <span class="col-span-2 h-6 rounded bg-gray-100 dark:bg-gray-700"></span>
+                                <span class="col-span-2 h-6 rounded bg-gray-200 dark:bg-gray-700"></span>
+                                <span class="col-span-2 h-6 rounded bg-gray-100 dark:bg-gray-700"></span>
+                                <span class="col-span-2 h-6 rounded bg-gray-200 dark:bg-gray-700"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="monitoringData" th:fragment="monitoring-data" th:if="${dataLoaded}" class="space-y-6">
+                <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div
+                        class="rounded-2xl border border-red-200 bg-gradient-to-br from-white to-red-50 p-5 shadow-sm dark:border-red-900 dark:from-gray-800 dark:to-red-950/30">
+                        <div class="flex items-center justify-between"><span
+                                class="text-xs font-black uppercase tracking-wider text-red-600">Red / Overdue</span><i
+                                class="fas fa-triangle-exclamation text-red-500"></i></div>
+                        <div class="mt-2 text-3xl font-black text-gray-900 dark:text-white" th:text="${redCount}">0
+                        </div>
+                    </div>
+                    <div
+                        class="rounded-2xl border border-yellow-200 bg-gradient-to-br from-white to-yellow-50 p-5 shadow-sm dark:border-yellow-900 dark:from-gray-800 dark:to-yellow-950/30">
+                        <div class="flex items-center justify-between"><span
+                                class="text-xs font-black uppercase tracking-wider text-yellow-700">Yellow / Due
+                                Soon</span><i class="fas fa-clock text-yellow-500"></i></div>
+                        <div class="mt-2 text-3xl font-black text-gray-900 dark:text-white" th:text="${yellowCount}">0
+                        </div>
+                    </div>
+                    <div
+                        class="rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-blue-50 p-5 shadow-sm dark:border-blue-900 dark:from-gray-800 dark:to-blue-950/30">
+                        <div class="flex items-center justify-between"><span
+                                class="text-xs font-black uppercase tracking-wider text-blue-700">Already
+                                Requested</span><i class="fas fa-paper-plane text-blue-500"></i></div>
+                        <div class="mt-2 text-3xl font-black text-gray-900 dark:text-white" th:text="${requestedCount}">
+                            0
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div
+                        class="flex flex-col gap-3 border-b border-gray-100 p-5 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 class="font-black text-gray-900 dark:text-white">Maintenance request queue</h2>
+                            <p class="text-xs text-gray-500">Select multiple rows or submit one request directly.</p>
+                        </div>
+                        <form id="bulkRequestForm" class="ajax-request-form hidden md:block" method="post"
+                            th:action="@{/admin/trucks/fats-oils/monitoring/requests}">
+                            <input type="text" name="reason" required maxlength="1000" aria-label="Reason"
+                                placeholder="Reason for selected requests"
+                                class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-white sm:w-72">
+                        </form>
+                        <button type="submit" form="bulkRequestForm"
+                            class="hidden items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 md:inline-flex">
+                            <i class="fas fa-paper-plane"></i>Submit selected
+                        </button>
+                    </div>
+
+                <div class="relative hidden overflow-x-auto md:block">
+                    <table id="monitoringTable" class="min-w-full whitespace-nowrap text-sm">
+                            <thead
+                                class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-gray-900/50">
+                                <tr>
+                                    <th class="px-5 py-3 text-center"><input id="selectAll" type="checkbox"
+                                            class="rounded border-gray-300 text-blue-600"></th>
+                                    <th class="px-5 py-3 text-left"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='truck',direction=${sort == 'truck' and direction == 'asc' ? 'desc' : 'asc'})}">Truck
+                                            <i
+                                                th:class="${sort == 'truck' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-center"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='type',direction=${sort == 'type' and direction == 'asc' ? 'desc' : 'asc'})}">
+                                            Type <i
+                                                th:class="${sort == 'type' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-center"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='status',direction=${sort == 'status' and direction == 'asc' ? 'desc' : 'asc'})}">Status
+                                            <i
+                                                th:class="${sort == 'status' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-right"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='interval',direction=${sort == 'interval' and direction == 'asc' ? 'desc' : 'asc'})}">Interval
+                                            KM <i
+                                                th:class="${sort == 'interval' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-right"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='currentKm',direction=${sort == 'currentKm' and direction == 'asc' ? 'desc' : 'asc'})}">Current
+                                            KM <i
+                                                th:class="${sort == 'currentKm' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-right"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='remainingKm',direction=${sort == 'remainingKm' and direction == 'asc' ? 'desc' : 'asc'})}">Remaining
+                                            KM <i
+                                                th:class="${sort == 'remainingKm' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-center"><a
+                                            class="inline-flex items-center gap-1 hover:text-blue-600"
+                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='requested',direction=${sort == 'requested' and direction == 'asc' ? 'desc' : 'asc'})}">Request
+                                            status <i
+                                                th:class="${sort == 'requested' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
+                                    </th>
+                                    <th class="px-5 py-3 text-center">Action</th>
+                                </tr>
+                            </thead>
+                        <tbody id="monitoringTableBody" class="divide-y divide-gray-100 dark:divide-gray-700">
+                                <tr th:each="row : ${rows}"
+                                    class="transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                                    th:classappend="${row.red} ? ' border-l-4 border-l-red-500' : ' border-l-4 border-l-yellow-400'">
+                                    <td class="px-5 py-4 text-center">
+                                        <input type="checkbox" name="selections" form="bulkRequestForm"
+                                            class="request-checkbox rounded border-gray-300 text-blue-600"
+                                            th:value="${row.selectionValue}" th:disabled="${row.requested}">
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <div class="font-black text-gray-900 dark:text-white"
+                                            th:text="${row.truck.licensePlate}">3F-2414</div>
+                                        <div class="text-xs text-gray-500" th:text="|${row.truck.groupName ?: '—'}|">
+                                            · Group</div>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <span
+                                            class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold"
+                                            th:classappend="${row.type.name() == 'FATS'} ? ' bg-emerald-50 text-emerald-700' : ' bg-blue-50 text-blue-700'">
+                                            <i
+                                                th:class="${row.type.name() == 'FATS'} ? 'fas fa-droplet' : 'fas fa-oil-can'"></i>
+                                            <span th:text="${row.type.label}">Service</span>
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <span
+                                            class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black"
+                                            th:classappend="${row.red} ? ' bg-red-100 text-red-700 ring-1 ring-red-200' : ' bg-yellow-100 text-yellow-800 ring-1 ring-yellow-200'">
+                                            <span class="h-2 w-2 rounded-full"
+                                                th:classappend="${row.red} ? ' bg-red-500 animate-pulse' : ' bg-yellow-500'"></span>
+                                            <span th:text="${row.red} ? 'លើសគីឡូ' : 'ដល់គីឡូ'">Status</span>
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-4 text-right font-semibold text-gray-700 dark:text-gray-200"
+                                        th:text="${#numbers.formatDecimal(row.serviceIntervalKm, 1, 0)}">0</td>
+                                    <td class="px-5 py-4 text-right font-semibold text-gray-700 dark:text-gray-200"
+                                        th:text="${#numbers.formatDecimal(row.truck.currentKm, 1, 0)}">0</td>
+                                    <td class="px-5 py-4 text-right font-black"
+                                        th:classappend="${row.red} ? ' text-red-600' : ' text-yellow-700'"
+                                        th:text="${#numbers.formatDecimal(row.remainingKm, 1, 0)}">0</td>
+                                    <td class="px-5 py-4 text-center">
+                                        <span th:if="${row.requested}"
+                                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                                            <i class="fas fa-circle-check"></i>Requested
+                                        </span>
+                                        <span th:unless="${row.requested}"
+                                            class="text-xs font-semibold text-gray-400">Not
+                                            requested</span>
+                                    </td>
+                                    <td class="px-5 py-4 text-center">
+                                        <form class="ajax-request-form" method="post"
+                                            th:action="@{/admin/trucks/fats-oils/monitoring/requests}">
+                                            <input type="hidden" name="selections" th:value="${row.selectionValue}">
+                                            <input type="text" name="reason" required maxlength="1000"
+                                                th:disabled="${row.requested}" placeholder="Reason"
+                                                class="mb-2 w-44 rounded-lg border border-gray-300 px-3 py-2 text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                            <button type="submit" th:disabled="${row.requested}"
+                                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:shadow-md disabled:cursor-not-allowed disabled:from-gray-300 disabled:to-gray-400">
+                                                <i class="fas"
+                                                    th:classappend="${row.requested} ? ' fa-check' : ' fa-paper-plane'"></i>
+                                                <span
+                                                    th:text="${row.requested} ? 'Submitted' : 'Request'">Request</span>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${rows.empty}">
+                                    <td colspan="10" class="px-5 py-16 text-center">
+                                        <div class="mx-auto flex max-w-sm flex-col items-center text-gray-500">
+                                            <span
+                                                class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><i
+                                                    class="fas fa-circle-check text-2xl"></i></span>
+                                            <div class="font-black text-gray-800 dark:text-white">All trucks are in
+                                                normal
+                                                status</div>
+                                            <div class="mt-1 text-xs">No yellow or red fats/oils service is currently
+                                                required.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                <div id="mobileLoadingSkeleton" class="hidden space-y-4 bg-gray-50 p-4 dark:bg-gray-900/30 md:hidden">
+                    <div th:each="item : ${#numbers.sequence(1, 3)}"
+                        class="animate-pulse rounded-3xl border border-gray-200 bg-white p-5 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                        <div class="flex items-center gap-3">
+                            <span class="h-12 w-12 rounded-2xl bg-gray-200 dark:bg-gray-700"></span>
+                            <div class="flex-1 space-y-2"><div class="h-5 w-32 rounded bg-gray-200 dark:bg-gray-700"></div><div class="h-3 w-44 rounded bg-gray-100 dark:bg-gray-700"></div></div>
+                            <span class="h-7 w-20 rounded-full bg-gray-200 dark:bg-gray-700"></span>
+                        </div>
+                        <div class="mt-5 grid grid-cols-3 gap-2"><span class="h-16 rounded-2xl bg-gray-100 dark:bg-gray-700"></span><span class="h-16 rounded-2xl bg-gray-100 dark:bg-gray-700"></span><span class="h-16 rounded-2xl bg-gray-100 dark:bg-gray-700"></span></div>
+                        <div class="mt-4 h-20 rounded-2xl bg-gray-100 dark:bg-gray-700"></div>
+                        <div class="mt-3 h-12 rounded-2xl bg-blue-100 dark:bg-gray-700"></div>
+                    </div>
+                </div>
+                <div id="mobileCardList" class="space-y-4 bg-gray-50 p-4 dark:bg-gray-900/30 md:hidden">
+                        <article th:each="row : ${rows}"
+                            class="relative overflow-hidden rounded-3xl border bg-white p-5 shadow-lg dark:bg-gray-800"
+                            th:classappend="${row.red} ? ' border-red-200 dark:border-red-900' : ' border-yellow-200 dark:border-yellow-900'">
+                            <div class="absolute inset-x-0 top-0 h-1.5"
+                                th:classappend="${row.red} ? ' bg-gradient-to-r from-red-500 to-orange-400' : ' bg-gradient-to-r from-yellow-400 to-amber-500'">
+                            </div>
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl text-xl"
+                                        th:classappend="${row.type.name() == 'FATS'} ? ' bg-emerald-100 text-emerald-600' : ' bg-blue-100 text-blue-600'">
+                                        <i
+                                            th:class="${row.type.name() == 'FATS'} ? 'fas fa-droplet' : 'fas fa-oil-can'"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="text-lg font-black text-gray-900 dark:text-white"
+                                            th:text="${row.truck.licensePlate}">Truck</h3>
+                                        <p class="text-xs text-gray-500" th:text="|${row.truck.groupName ?: '—'}|"></p>
+                                    </div>
+                                </div>
+                                <span class="rounded-full px-3 py-1 text-xs font-black"
+                                    th:classappend="${row.red} ? ' bg-red-100 text-red-700' : ' bg-yellow-100 text-yellow-800'"
+                                    th:text="${row.red} ? 'លើសគីឡូ' : 'ដល់គីឡូ'"></span>
+                            </div>
+
+                            <div class="mt-5 grid grid-cols-3 gap-2">
+                                <div class="rounded-2xl bg-gray-50 p-3 text-center dark:bg-gray-700/60">
+                                    <p class="text-[10px] font-bold uppercase text-gray-400">Current</p>
+                                    <p class="mt-1 text-sm font-black text-gray-800 dark:text-white"
+                                        th:text="${#numbers.formatDecimal(row.truck.currentKm, 1, 0)}"></p>
+                                </div>
+                                <div class="rounded-2xl bg-gray-50 p-3 text-center dark:bg-gray-700/60">
+                                    <p class="text-[10px] font-bold uppercase text-gray-400">Interval</p>
+                                    <p class="mt-1 text-sm font-black text-gray-800 dark:text-white"
+                                        th:text="${#numbers.formatDecimal(row.serviceIntervalKm, 1, 0)}"></p>
+                                </div>
+                                <div class="rounded-2xl p-3 text-center"
+                                    th:classappend="${row.red} ? ' bg-red-50 dark:bg-red-950/30' : ' bg-yellow-50 dark:bg-yellow-950/30'">
+                                    <p class="text-[10px] font-bold uppercase text-gray-400">Remaining</p>
+                                    <p class="mt-1 text-sm font-black"
+                                        th:classappend="${row.red} ? ' text-red-600' : ' text-yellow-700'"
+                                        th:text="${#numbers.formatDecimal(row.remainingKm, 1, 0)}"></p>
+                                </div>
+                            </div>
+
+                            <div
+                                class="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-xs dark:bg-slate-900/50">
+                                <div><span class="text-gray-400">Service</span>
+                                    <p class="font-bold text-gray-700 dark:text-gray-200" th:text="${row.type.label}">
+                                    </p>
+                                </div>
+                                <div class="text-right"><span class="text-gray-400">Latest</span>
+                                    <p class="font-bold text-gray-700 dark:text-gray-200"
+                                        th:text="${row.latestServiceDate != null ? #temporals.format(row.latestServiceDate, 'dd MMM yyyy') : 'No report'}">
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div th:if="${row.requested}"
+                                class="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700">
+                                <i class="fas fa-circle-check"></i>Request submitted
+                            </div>
+                            <form th:unless="${row.requested}" class="ajax-request-form mt-4 space-y-3" method="post"
+                                th:action="@{/admin/trucks/fats-oils/monitoring/requests}">
+                                <input type="hidden" name="selections" th:value="${row.selectionValue}">
+                                <textarea name="reason" required maxlength="1000" rows="2"
+                                    placeholder="Why is this service needed?"
+                                    class="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></textarea>
+                                <button type="submit"
+                                    class="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-500/20 active:scale-[.98]">
+                                    <i class="fas fa-paper-plane"></i>Submit maintenance request
+                                </button>
+                            </form>
+                        </article>
+                        <div th:if="${rows.empty}"
+                            class="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm dark:border-emerald-900 dark:bg-gray-800">
+                            <span
+                                class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-100 text-2xl text-emerald-600"><i
+                                    class="fas fa-circle-check"></i></span>
+                            <h3 class="mt-4 font-black text-gray-900 dark:text-white">Everything looks good</h3>
+                            <p class="mt-1 text-sm text-gray-500">No yellow or red maintenance status.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div class="border-b border-gray-100 p-5 dark:border-gray-700">
+                        <h2 class="font-black text-gray-900 dark:text-white">Recent submitted requests</h2>
+                        <p class="text-xs text-gray-500">Latest monitoring requests and their current status.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full whitespace-nowrap text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-900/50">
+                                <tr>
+                                    <th class="px-5 py-3 text-left">Truck</th>
+                                    <th class="px-5 py-3 text-left">Type</th>
+                                    <th class="px-5 py-3 text-left">Requester</th>
+                                    <th class="px-5 py-3 text-left">Reason</th>
+                                    <th class="px-5 py-3 text-left">Created</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                <tr th:each="request : ${recentRequests}">
+                                    <td class="px-5 py-3 font-bold text-gray-900 dark:text-white"
+                                        th:text="${request.truck.licensePlate}"></td>
+                                    <td class="px-5 py-3" th:text="${request.type.label}"></td>
+                                    <td class="px-5 py-3" th:text="${request.requester.fullName()}"></td>
+                                    <td class="max-w-xs whitespace-normal px-5 py-3" th:text="${request.reason ?: '—'}">
+                                    </td>
+                                    <td class="px-5 py-3"
+                                        th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
+                                </tr>
+                                <tr th:if="${recentRequests.empty}">
+                                    <td colspan="5" class="px-5 py-10 text-center text-gray-500">No monitoring requests
+                                        submitted yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <script>
+            (() => {
+                const loader = document.getElementById('pageLoader');
+                const messageBox = document.getElementById('ajaxMessage');
+                const refreshSelect = document.getElementById('refreshInterval');
+                const customWrap = document.getElementById('customRefreshWrap');
+                const customInput = document.getElementById('customRefreshSeconds');
+                const countdownLabel = document.getElementById('refreshCountdown');
+                const storageKey = 'fatOilMonitoringRefreshSeconds';
+                let refreshSeconds = 20;
+                let remainingSeconds = 20;
+                let messageTimer;
+                let loadingData = false;
+
+                const renderTablePlaceholders = () => {
+                    const tbody = document.getElementById('monitoringTableBody');
+                    if (!tbody) return;
+                    const cellWidths = ['w-5', 'w-32', 'w-24', 'w-20', 'w-24',
+                        'w-24', 'w-24', 'w-28', 'w-24', 'w-36'];
+                    tbody.innerHTML = Array.from({ length: 15 }, () => `
+                        <tr class="animate-pulse border-b border-gray-100 dark:border-gray-700">
+                            ${cellWidths.map(width => `
+                                <td class="px-5 py-4">
+                                    <div class="mx-auto h-5 ${width} rounded-md bg-gray-200 dark:bg-gray-700"></div>
+                                </td>`).join('')}
+                        </tr>`).join('');
+                };
+
+                const showLoading = () => {
+                    renderTablePlaceholders();
+                    document.getElementById('mobileCardList')?.replaceChildren();
+                    document.getElementById('mobileLoadingSkeleton')?.classList.remove('hidden');
+                    document.getElementById('monitoringData')?.classList.add('pointer-events-none');
+                };
+                const hideLoading = () => {
+                    loader?.classList.add('hidden');
+                    loader?.classList.remove('flex');
+                    document.getElementById('mobileLoadingSkeleton')?.classList.add('hidden');
+                    document.getElementById('monitoringData')?.classList.remove('pointer-events-none');
+                };
+                const showMessage = (success, message) => {
+                    window.clearTimeout(messageTimer);
+                    messageBox.textContent = message;
+                    messageBox.className = 'fixed right-5 top-20 z-[110] max-w-sm rounded-2xl border px-5 py-4 text-sm font-bold shadow-2xl ' +
+                        (success ? 'border-emerald-200 bg-emerald-50 text-emerald-700' :
+                            'border-red-200 bg-red-50 text-red-700');
+                    messageTimer = window.setTimeout(() => messageBox.classList.add('hidden'), 5000);
+                };
+                const selectedRefreshSeconds = () => refreshSelect.value === 'custom'
+                    ? Math.min(3600, Math.max(5, Number(customInput.value) || 45))
+                    : Number(refreshSelect.value);
+                const saveRefreshSetting = () => {
+                    refreshSeconds = selectedRefreshSeconds();
+                    remainingSeconds = refreshSeconds;
+                    localStorage.setItem(storageKey, String(refreshSeconds));
+                    countdownLabel.textContent = `Refreshing in ${ remainingSeconds }s`;
+                };
+                const restoreRefreshSetting = () => {
+                    const stored = Math.min(3600, Math.max(5, Number(localStorage.getItem(storageKey)) || 20));
+                    if ([15, 20, 30].includes(stored)) {
+                        refreshSelect.value = String(stored);
+                        customWrap.classList.add('hidden');
+                        customWrap.classList.remove('flex');
+                    } else {
+                        refreshSelect.value = 'custom';
+                        customInput.value = stored;
+                        customWrap.classList.remove('hidden');
+                        customWrap.classList.add('flex');
+                    }
+                    saveRefreshSetting();
+                };
+                const hasUnsavedInput = () => {
+                    return document.querySelector('.request-checkbox:checked') ||
+                        Array.from(document.querySelectorAll('[name="reason"]:not(:disabled)'))
+                            .some(input => input.value.trim());
+                };
+                const loadData = async () => {
+                    if (loadingData) return;
+                    loadingData = true;
+                    showLoading();
+                    const params = new URLSearchParams(window.location.search);
+                    const filterForm = document.getElementById('monitoringFilterForm');
+                    if (filterForm) {
+                        filterForm.elements.licensePlate.value = params.get('licensePlate') || '';
+                        filterForm.elements.sort.value = params.get('sort') || 'requested';
+                        filterForm.elements.direction.value = params.get('direction') || 'desc';
+                    }
+                    params.set('ajax', 'true');
+                    try {
+                        const response = await fetch(`${ window.location.pathname }?${ params }`, {
+                            headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        if (!response.ok) throw new Error('Unable to load monitoring data.');
+                        const html = await response.text();
+                        document.getElementById('monitoringDataContainer').innerHTML = html;
+                        remainingSeconds = refreshSeconds;
+                    } catch (error) {
+                        showMessage(false, error.message || 'Unable to load monitoring data.');
+                    } finally {
+                        loadingData = false;
+                        hideLoading();
+                    }
+                };
+
+                document.addEventListener('change', event => {
+                    if (event.target.id === 'selectAll') {
+                        document.querySelectorAll('.request-checkbox:not(:disabled)').forEach(checkbox => {
+                            checkbox.checked = event.target.checked;
+                        });
+                    }
+                });
+                refreshSelect?.addEventListener('change', () => {
+                    const custom = refreshSelect.value === 'custom';
+                    customWrap.classList.toggle('hidden', !custom);
+                    customWrap.classList.toggle('flex', custom);
+                    saveRefreshSetting();
+                    if (custom) customInput.focus();
+                });
+                customInput?.addEventListener('change', saveRefreshSetting);
+                document.getElementById('refreshNow')?.addEventListener('click', loadData);
+
+                document.getElementById('monitoringFilterForm')?.addEventListener('submit', event => {
+                    event.preventDefault();
+                    const params = new URLSearchParams(new FormData(event.currentTarget));
+                    params.delete('ajax');
+                    window.history.pushState({}, '', `${ window.location.pathname }?${ params }`);
+                    loadData();
+                });
+                document.addEventListener('click', event => {
+                    const link = event.target.closest('#monitoringData a[href*="sort="]');
+                    if (!link) return;
+                    event.preventDefault();
+                    window.history.pushState({}, '', link.href);
+                    loadData();
+                });
+                window.addEventListener('popstate', loadData);
+
+                document.addEventListener('submit', async event => {
+                    const form = event.target.closest('.ajax-request-form');
+                    if (!form) return;
+                    event.preventDefault();
+                    if (!form.reportValidity()) return;
+                    const submitter = event.submitter ||
+                        document.querySelector(`[form="${ form.id }"][type="submit"]`) ||
+                        form.querySelector('[type="submit"]');
+                    const originalHtml = submitter?.innerHTML;
+                    if (submitter) {
+                        submitter.disabled = true;
+                        submitter.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending…';
+                    }
+                        try {
+                        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+                        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+                        const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+                        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            headers,
+                            body: new FormData(form)
+                        });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.message || 'Unable to submit request.');
+                        showMessage(result.success, result.message);
+                        if (result.success) {
+                            form.querySelectorAll('input, button').forEach(control => control.disabled = true);
+                            window.setTimeout(loadData, 700);
+                        }
+                    } catch (error) {
+                        showMessage(false, error.message || 'Unable to submit request.');
+                    } finally {
+                            if (submitter && !form.querySelector('input:disabled')) {
+                            submitter.disabled = false;
+                            submitter.innerHTML = originalHtml;
+                        }
+                    }
+                });
+
+                restoreRefreshSetting();
+                window.setInterval(() => {
+                    if (document.hidden || hasUnsavedInput()) {
+                        countdownLabel.textContent = 'Auto refresh paused while editing';
+                        return;
+                    }
+                    remainingSeconds -= 1;
+                    if (remainingSeconds <= 0) {
+                        loadData();
+                        return;
+                    }
+                    countdownLabel.textContent = `Refreshing in ${ remainingSeconds }s`;
+                }, 1000);
+                window.addEventListener('pageshow', hideLoading);
+                window.addEventListener('beforeunload', () => {
+                    loader?.classList.remove('hidden');
+                    loader?.classList.add('flex');
+                });
+                loadData();
+            })();
+        </script>
+    </th:block>
+</th:block>
+
+</html>
