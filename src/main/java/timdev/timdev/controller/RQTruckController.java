@@ -421,7 +421,9 @@ public class RQTruckController {
 
     private void addCreateFormAttributes(Model model, RQTruckRequest rqRequest) {
         model.addAttribute("rqRequest", rqRequest);
-        model.addAttribute("rqTrucks", rqRequest.getId() == null ? rqTruckService.findActiveTrucks() : rqTruckService.findAllTrucks());
+        model.addAttribute("rqTrucks", rqRequest.getId() == null
+                ? rqTruckService.findActiveTrucksNewestFirst()
+                : rqTruckService.findAllTrucksNewestFirst());
     }
 
     private void addListAttributes(Model model,
@@ -435,7 +437,7 @@ public class RQTruckController {
         model.addAttribute("listPath", listPath);
         model.addAttribute("reportMode", reportMode);
         model.addAttribute("filterOpen", reportMode ? filter.hasFilters() : filter.hasFiltersWithoutRequestType());
-        model.addAttribute("rqTrucks", rqTruckService.findAllTrucks());
+        model.addAttribute("rqTrucks", rqTruckService.findAllTrucksNewestFirst());
         model.addAttribute("statuses", RQRequestStatus.values());
         model.addAttribute("requestTypes", RQRequestType.values());
         model.addAttribute("priorities", List.of("LOW", "NORMAL", "HIGH", "URGENT", "CRITICAL"));

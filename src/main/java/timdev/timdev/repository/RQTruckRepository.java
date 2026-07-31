@@ -10,6 +10,7 @@ import timdev.timdev.entity.RQTruck;
 @Repository
 public interface RQTruckRepository extends JpaRepository<RQTruck, Long> {
     List<RQTruck> findAllByActiveTrueOrderByTruckNumberAsc();
+    List<RQTruck> findAllByActiveTrueOrderByIdDesc();
     List<RQTruck> findAllByOrderByTruckNumberAsc();
     List<RQTruck> findAllByOrderByIdDesc();
     boolean existsByTruckNumber(String truckNumber);

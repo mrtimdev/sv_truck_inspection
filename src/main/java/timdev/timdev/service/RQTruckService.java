@@ -29,6 +29,10 @@ public class RQTruckService {
         return rqTruckRepository.findAllByActiveTrueOrderByTruckNumberAsc();
     }
 
+    public List<RQTruck> findActiveTrucksNewestFirst() {
+        return rqTruckRepository.findAllByActiveTrueOrderByIdDesc();
+    }
+
     public List<RQTruck> findAllTrucks() {
         return rqTruckRepository.findAllByOrderByTruckNumberAsc();
     }
