@@ -125,4 +125,12 @@ public interface TruckOilsReportRepository extends JpaRepository<TruckOilsReport
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate);
 
+    @Query("""
+            SELECT r.truck.id, COUNT(r)
+            FROM TruckOilsReport r
+            WHERE r.date <= :asOfDate
+            GROUP BY r.truck.id
+            """)
+    List<Object[]> countReportsByTruckAsOf(@Param("asOfDate") LocalDate asOfDate);
+
 }
