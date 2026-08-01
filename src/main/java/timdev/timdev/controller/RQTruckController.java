@@ -144,9 +144,9 @@ public class RQTruckController {
 
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Request Reports");
-            String[] headers = {"No.", "Type", "លេខរថយន្ត", "មានតៃកុង/មិនមាន", "Request",
-                    "លេខសំណើរ", "Description", "Priority", "Status", "Request Date",
-                    "ថ្ងៃរំពឹងទុក", "ថ្ងៃទទួលបានជាក់ស្តែង", "ចំនួនថ្ងៃ", "Created"};
+            String[] headers = {"No.", "Type", "លេខរថយន្ត", "មានតៃកុង/មិនមាន", "Description",
+                    "លេខសំណើរ", "Priority", "Status", "Request Date", "ថ្ងៃរំពឹងទុក",
+                    "ថ្ងៃទទួលបានជាក់ស្តែង", "ចំនួនថ្ងៃ", "Created", "Remark"};
             Row header = sheet.createRow(0);
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
@@ -174,28 +174,28 @@ public class RQTruckController {
                 row.createCell(3).setCellValue(request.isHasDriver() ? "មានតៃកុង" : "មិនមាន");
                 row.createCell(4).setCellValue(valueOrEmpty(request.getRequestTitle()));
                 row.createCell(5).setCellValue(valueOrEmpty(request.getRequestNumber()));
-                row.createCell(6).setCellValue(valueOrEmpty(request.getDescription()));
-                row.createCell(7).setCellValue(valueOrEmpty(request.getPriority()));
-                row.createCell(8).setCellValue(request.getStatus().getLabel());
+                row.createCell(6).setCellValue(valueOrEmpty(request.getPriority()));
+                row.createCell(7).setCellValue(request.getStatus().getLabel());
                 if (request.getRequestDate() != null) {
-                    row.createCell(9).setCellValue(java.sql.Date.valueOf(request.getRequestDate()));
-                    row.getCell(9).setCellStyle(dateStyle);
+                    row.createCell(8).setCellValue(java.sql.Date.valueOf(request.getRequestDate()));
+                    row.getCell(8).setCellStyle(dateStyle);
                 }
                 if (request.getExpectedDate() != null) {
-                    row.createCell(10).setCellValue(java.sql.Date.valueOf(request.getExpectedDate()));
-                    row.getCell(10).setCellStyle(dateStyle);
+                    row.createCell(9).setCellValue(java.sql.Date.valueOf(request.getExpectedDate()));
+                    row.getCell(9).setCellStyle(dateStyle);
                 }
                 if (request.getObviouslyReceivedDate() != null) {
-                    row.createCell(11).setCellValue(java.sql.Date.valueOf(request.getObviouslyReceivedDate()));
-                    row.getCell(11).setCellStyle(dateStyle);
+                    row.createCell(10).setCellValue(java.sql.Date.valueOf(request.getObviouslyReceivedDate()));
+                    row.getCell(10).setCellStyle(dateStyle);
                 }
                 if (request.getTotalDays() != null) {
-                    row.createCell(12).setCellValue(request.getTotalDays());
+                    row.createCell(11).setCellValue(request.getTotalDays());
                 }
                 if (request.getCreatedAt() != null) {
-                    row.createCell(13).setCellValue(java.sql.Timestamp.valueOf(request.getCreatedAt()));
-                    row.getCell(13).setCellStyle(dateTimeStyle);
+                    row.createCell(12).setCellValue(java.sql.Timestamp.valueOf(request.getCreatedAt()));
+                    row.getCell(12).setCellStyle(dateTimeStyle);
                 }
+                row.createCell(13).setCellValue(valueOrEmpty(request.getDescription()));
             }
 
             sheet.createFreezePane(0, 1);

@@ -27,7 +27,7 @@
                     </a>
                 </div>
                 <a th:if="${reportMode}"
-                    th:href="@{/requests/module-2/reports/export(requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
+                    th:href="@{/requests/module-2/reports/export(requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateSort=${filter.requestDateSort},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
                     class="inline-flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-700">
                     <i class="fas fa-file-excel"></i>
                     Export Excel
@@ -118,6 +118,15 @@
                             placeholder="dd-MM-yyyy">
                     </div>
                     <div>
+                        <label for="requestDateSort"
+                            class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">Request Date Sort</label>
+                        <select id="requestDateSort" name="requestDateSort"
+                            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="ASC" th:selected="${filter.requestDateSort == 'ASC'}">Oldest to Newest (ថ្ងៃចាស់ → ថ្ងៃថ្មី)</option>
+                            <option value="DESC" th:selected="${filter.requestDateSort == 'DESC'}">Newest to Oldest (ថ្ងៃថ្មី → ថ្ងៃចាស់)</option>
+                        </select>
+                    </div>
+                    <div>
                         <label for="expectedDateFrom"
                             class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-100">ថ្ងៃរំពឹងទុក
                             From</label>
@@ -185,7 +194,7 @@
                                     មានតៃកុង/មិនមាន</th>
                                 <th
                                     class="!w-[120px] px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
-                                    Request</th>
+                                    Description</th>
                                 <th
                                     class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
                                     លេខសំណើរ</th>
@@ -213,6 +222,9 @@
                                 <th th:if="${reportMode}"
                                     class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
                                     Created By</th>
+                                <th th:if="${reportMode}"
+                                    class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
+                                    Remark</th>
                                 <th th:if="${!reportMode}"
                                     class="px-4 py-2 text-center text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
                                     Action</th>
@@ -241,7 +253,8 @@
                                     class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
                                     <div class="whitespace-nowrap text-sm font-semibold leading-5"
                                         th:text="${request.requestTitle}">Request title</div>
-                                    <div class="mt-1 whitespace-nowrap text-xs leading-5 text-gray-500 dark:text-gray-300"
+                                    <div th:if="${!reportMode}"
+                                        class="mt-1 whitespace-nowrap text-xs leading-5 text-gray-500 dark:text-gray-300"
                                         th:text="${request.description}">Description</div>
                                 </td>
                                 <td class="px-4 py-2 text-center font-semibold text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600"
@@ -285,6 +298,9 @@
                                 <td th:if="${reportMode}"
                                     class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center"
                                     th:text="${request.createdBy?.fullName()}"></td>
+                                <td th:if="${reportMode}"
+                                    class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600"
+                                    th:text="${request.description}"></td>
                                 <td th:if="${!reportMode}"
                                     class="px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 text-center">
                                     <div th:if="${modifiableRequestIds != null && modifiableRequestIds.contains(request.id)}"
@@ -331,7 +347,7 @@
                                 </td>
                             </tr>
                             <tr th:if="${requests.empty}">
-                                <td th:attr="colspan=${reportMode ? 14 : 13}"
+                                <td th:attr="colspan=${reportMode ? 15 : 13}"
                                     class="px-4 py-10 text-center text-sm text-gray-500 border border-gray-300 dark:border-gray-600">
                                     <div class="mx-auto flex max-w-sm flex-col items-center">
                                         <div
@@ -355,12 +371,12 @@
                         results</span>
                     <nav th:if="${totalPages > 1}" class="flex flex-wrap items-center gap-1">
                         <a th:if="${currentPage > 0}"
-                            th:href="@{/requests/module-2/reports(page=${currentPage - 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
+                            th:href="@{/requests/module-2/reports(page=${currentPage - 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateSort=${filter.requestDateSort},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
                             class="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 dark:border-gray-600">Previous</a>
                         <span class="rounded bg-blue-600 px-3 py-2 font-semibold text-white"
                             th:text="${(currentPage + 1) + ' / ' + totalPages}">1 / 1</span>
                         <a th:if="${currentPage + 1 < totalPages}"
-                            th:href="@{/requests/module-2/reports(page=${currentPage + 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
+                            th:href="@{/requests/module-2/reports(page=${currentPage + 1},pageSize=${pageSize},requestType=${filter.requestType},rqTruckId=${filter.rqTruckId},status=${filter.status},priority=${filter.priority},keyword=${filter.keyword},requestDateSort=${filter.requestDateSort},requestDateFrom=${filter.requestDateFrom != null ? #temporals.format(filter.requestDateFrom, 'dd-MM-yyyy') : null},requestDateTo=${filter.requestDateTo != null ? #temporals.format(filter.requestDateTo, 'dd-MM-yyyy') : null},expectedDateFrom=${filter.expectedDateFrom != null ? #temporals.format(filter.expectedDateFrom, 'dd-MM-yyyy') : null},expectedDateTo=${filter.expectedDateTo != null ? #temporals.format(filter.expectedDateTo, 'dd-MM-yyyy') : null})}"
                             class="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 dark:border-gray-600">Next</a>
                     </nav>
                 </div>

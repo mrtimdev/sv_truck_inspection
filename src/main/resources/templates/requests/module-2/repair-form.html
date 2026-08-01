@@ -67,13 +67,13 @@
                     </div>
 
                     <div>
-                        <label for="requestTitle" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Repair Request</label>
+                        <label for="requestTitle" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Description</label>
                         <input id="requestTitle" type="text" th:field="*{requestTitle}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Describe the repair needed">
                         <p th:if="${#fields.hasErrors('requestTitle')}" th:errors="*{requestTitle}" class="mt-1 text-sm text-red-600"></p>
                     </div>
 
                     <div>
-                        <label for="description" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Notes</label>
+                        <label for="description" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Remark</label>
                         <textarea id="description" th:field="*{description}" rows="5" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Add repair details, location, or symptoms"></textarea>
                     </div>
 

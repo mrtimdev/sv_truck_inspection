@@ -2,6 +2,8 @@ package timdev.timdev.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -90,7 +92,7 @@ public class RQTruckService {
             filter = new RQTruckRequestFilter();
         }
 
-        return rqTruckRequestRepository.searchRequests(
+        List<RQTruckRequest> requests = new ArrayList<>(rqTruckRequestRepository.searchRequests(
                 filter.getRequestType(),
                 filter.getRqTruckId(),
                 filter.getStatus(),
@@ -100,7 +102,21 @@ public class RQTruckService {
                 filter.getRequestDateTo(),
                 filter.getExpectedDateFrom(),
                 filter.getExpectedDateTo()
-        );
+        ));
+
+        boolean newestFirst = "DESC".equals(filter.getRequestDateSort());
+        Comparator<RQTruckRequest> requestDateComparator = newestFirst
+                ? Comparator.comparing(RQTruckRequest::getRequestDate,
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                : Comparator.comparing(RQTruckRequest::getRequestDate,
+                        Comparator.nullsLast(Comparator.naturalOrder()));
+        Comparator<LocalDateTime> createdAtComparator = newestFirst
+                ? Comparator.nullsLast(Comparator.reverseOrder())
+                : Comparator.nullsLast(Comparator.naturalOrder());
+        requests.sort(requestDateComparator.thenComparing(
+                RQTruckRequest::getCreatedAt,
+                createdAtComparator));
+        return requests;
     }
 
     public Optional<RQTruckRequest> findRequestById(Long id) {

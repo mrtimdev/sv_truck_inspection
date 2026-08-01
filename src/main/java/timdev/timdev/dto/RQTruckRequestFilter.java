@@ -14,6 +14,7 @@ public class RQTruckRequestFilter {
     private RQRequestStatus status;
     private String priority;
     private String keyword;
+    private String requestDateSort = "ASC";
 
     @DateTimeFormat(pattern = "dd-MM-yyyy")
     private LocalDate requestDateFrom;
@@ -33,6 +34,7 @@ public class RQTruckRequestFilter {
                 || status != null
                 || hasText(priority)
                 || hasText(keyword)
+                || "DESC".equals(requestDateSort)
                 || requestDateFrom != null
                 || requestDateTo != null
                 || expectedDateFrom != null
@@ -44,6 +46,7 @@ public class RQTruckRequestFilter {
                 || status != null
                 || hasText(priority)
                 || hasText(keyword)
+                || "DESC".equals(requestDateSort)
                 || requestDateFrom != null
                 || requestDateTo != null
                 || expectedDateFrom != null
@@ -92,6 +95,14 @@ public class RQTruckRequestFilter {
 
     public void setKeyword(String keyword) {
         this.keyword = keyword;
+    }
+
+    public String getRequestDateSort() {
+        return requestDateSort;
+    }
+
+    public void setRequestDateSort(String requestDateSort) {
+        this.requestDateSort = "DESC".equalsIgnoreCase(requestDateSort) ? "DESC" : "ASC";
     }
 
     public LocalDate getRequestDateFrom() {
