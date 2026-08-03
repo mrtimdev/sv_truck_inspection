@@ -22,6 +22,7 @@ import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -60,7 +61,7 @@ public class OilsStatusReportController {
     public Object index(
             Model model,
             @RequestParam(value = "page", defaultValue = "0") int requestedPage,
-            @RequestParam(value = "size", defaultValue = "all") String sizeParam,
+            @RequestParam(value = "size", defaultValue = "20") String sizeParam,
             @RequestParam(value = "licensePlate", required = false) String licensePlate,
             @RequestParam(value = "statusFilter", defaultValue = "ALL") String statusFilterParam,
             @RequestParam(value = "reportFilter", defaultValue = "ALL") String reportFilterParam,
@@ -70,6 +71,7 @@ public class OilsStatusReportController {
             @RequestParam(value = "toDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDateParam,
             @RequestParam(value = "export", required = false) String exportParam,
+            @RequestParam(value = "truckIds", required = false) List<Long> truckIds,
             HttpServletResponse response) throws IOException {
 
         LocalDate fromDate = fromDateParam;
@@ -107,8 +109,8 @@ public class OilsStatusReportController {
             latestByTruck.put(r.getTruck().getId(), r);
         }
 
-        // ── 3. Batch load: total report count per truck as-of snapshotDate ────────
-        List<Object[]> reportCountRows = oilsReportRepo.countReportsByTruckAsOf(snapshotDate);
+        // ── 3. Batch load: report count per truck within the selected date range ─
+        List<Object[]> reportCountRows = oilsReportRepo.countReportsByTruckBetween(fromDate, toDate);
         Map<Long, Long> reportCountByTruck = new HashMap<>();
         for (Object[] row : reportCountRows) {
             Long truckId = ((Number) row[0]).longValue();
@@ -178,7 +180,10 @@ public class OilsStatusReportController {
 
         // Handle Excel Export if requested
         if ("excel".equalsIgnoreCase(exportParam)) {
-            exportToExcel(allRows, snapshotDate, response);
+            List<OilsStatusReportRow> exportRows = truckIds == null || truckIds.isEmpty()
+                    ? allRows
+                    : allRows.stream().filter(row -> truckIds.contains(row.getTruck().getId())).toList();
+            exportToExcel(exportRows, snapshotDate, response);
             return null;
         }
 
@@ -213,8 +218,38 @@ public class OilsStatusReportController {
         model.addAttribute("notChangedCount", notChangedCount);
         model.addAttribute("hasReportCount", hasReportCount);
         model.addAttribute("noReportCount", noReportCount);
+        model.addAttribute("filterActive",
+                (monthParam != null && !monthParam.isBlank())
+                        || fromDate != null
+                        || toDate != null
+                        || (licensePlate != null && !licensePlate.isBlank())
+                        || !"ALL".equals(statusFilter)
+                        || !"ALL".equals(reportFilter));
 
         return "oils_change/oils-status-report";
+    }
+
+    @GetMapping("/reports-modal")
+    public String reportsModal(
+            Model model,
+            @RequestParam("truck_id") Long truckId,
+            @RequestParam(value = "fromDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(value = "toDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        Truck truck = truckService.findById(truckId)
+                .orElseThrow(() -> new IllegalArgumentException("Truck not found: " + truckId));
+
+        List<TruckOilsReport> reports = new ArrayList<>(oilsReportRepo.findFiltered(truckId, fromDate, toDate));
+        reports.sort(Comparator
+                .comparing(TruckOilsReport::getDate, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(TruckOilsReport::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+
+        model.addAttribute("truck", truck);
+        model.addAttribute("reports", reports);
+        model.addAttribute("fromDate", fromDate);
+        model.addAttribute("toDate", toDate);
+        return "oils_change/oils-status-report-modal";
     }
 
     // ── Excel Export Helper ───────────────────────────────────────────────────────
@@ -230,6 +265,24 @@ public class OilsStatusReportController {
 
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Oils Status Report");
+            sheet.createFreezePane(0, 2);
+            sheet.setAutoFilter(new CellRangeAddress(1, 1, 0, 12));
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
+            titleFont.setColor(IndexedColors.WHITE.getIndex());
+            titleStyle.setFont(titleFont);
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            titleStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Row titleRow = sheet.createRow(0);
+            titleRow.setHeightInPoints(28);
+            Cell titleCell = titleRow.createCell(0);
+            titleCell.setCellValue("របាយការណ៍ស្ថានភាពប្ដូរប្រេង / Oils Status Report — " + snapshotDate);
+            titleCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 12));
 
             // Header Style
             CellStyle headerStyle = workbook.createCellStyle();
@@ -248,42 +301,86 @@ public class OilsStatusReportController {
                 "គីឡូនៅសល់ (Balance)", "ស្ថានភាព (Warning Level)"
             };
 
-            Row headerRow = sheet.createRow(0);
+            Row headerRow = sheet.createRow(1);
+            headerRow.setHeightInPoints(24);
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(headers[i]);
                 cell.setCellStyle(headerStyle);
-                sheet.setColumnWidth(i, 5500);
+                sheet.setColumnWidth(i, i == 0 ? 1800 : 5500);
             }
 
-            int rowIdx = 1;
+            CellStyle numberStyle = workbook.createCellStyle();
+            numberStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00 \"km\""));
+            Map<OilStatus, CellStyle> statusStyles = new HashMap<>();
+            statusStyles.put(OilStatus.OVERDUE, statusRowStyle(workbook, IndexedColors.RED, IndexedColors.WHITE));
+            statusStyles.put(OilStatus.SCHEDULED, statusRowStyle(workbook, IndexedColors.CORAL, IndexedColors.WHITE));
+            statusStyles.put(OilStatus.PENDING, statusRowStyle(workbook, IndexedColors.YELLOW, IndexedColors.BLACK));
+            Map<OilStatus, CellStyle> statusNumberStyles = new HashMap<>();
+            statusStyles.forEach((status, rowStyle) -> {
+                CellStyle statusNumberStyle = workbook.createCellStyle();
+                statusNumberStyle.cloneStyleFrom(rowStyle);
+                statusNumberStyle.setDataFormat(numberStyle.getDataFormat());
+                statusNumberStyles.put(status, statusNumberStyle);
+            });
+
+            int rowIdx = 2;
             for (OilsStatusReportRow r : rows) {
                 Row row = sheet.createRow(rowIdx++);
-                row.createCell(0).setCellValue(rowIdx - 1);
+                row.createCell(0).setCellValue(rowIdx - 2);
                 row.createCell(1).setCellValue(r.getTruck().getLicensePlate());
                 row.createCell(2).setCellValue(r.getTruck().getModelName() != null ? r.getTruck().getModelName() : "");
                 row.createCell(3).setCellValue(r.getTruck().getYearOfManufacture() != null ? r.getTruck().getYearOfManufacture() : "");
                 row.createCell(4).setCellValue(r.getTruck().getGroupName() != null ? r.getTruck().getGroupName() : "");
                 row.createCell(5).setCellValue(r.getReportCount());
                 row.createCell(6).setCellValue(r.getTruck().getKmForOilsChange());
-                row.createCell(7).setCellValue(r.getCurrentKmAsOf());
+                row.createCell(7).setCellValue(r.getCurrentKm());
 
                 String lastDateStr = (r.getLastOilsReport() != null && r.getLastOilsReport().getDate() != null)
                         ? r.getLastOilsReport().getDate().toString() : "—";
                 row.createCell(8).setCellValue(lastDateStr);
 
-                String distStr = r.getLastOilsReport() != null ? r.getLastOilsReport().getDistanceFormat() : "—";
-                row.createCell(9).setCellValue(distStr);
-
-                String nextRangeStr = r.getLastOilsReport() != null ? r.getLastOilsReport().getNextRangeFormat() : "—";
-                row.createCell(10).setCellValue(nextRangeStr);
-
-                row.createCell(11).setCellValue(r.getKmBalanceFormat());
+                if (r.getLastOilsReport() == null) {
+                    row.createCell(9).setCellValue("—");
+                    row.createCell(10).setCellValue("—");
+                } else {
+                    row.createCell(9).setCellValue(r.getLastOilsReport().getDistanceKm());
+                    row.createCell(10).setCellValue(r.getLastOilsReport().getNextRange());
+                }
+                row.createCell(11).setCellValue(r.getKmBalance());
                 row.createCell(12).setCellValue(r.getStatus() != null ? r.getStatus().name() : "NOT_CHANGED");
+
+                for (int column : new int[] {6, 7, 9, 10, 11}) {
+                    Cell cell = row.getCell(column);
+                    if (cell != null && cell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC) {
+                        cell.setCellStyle(numberStyle);
+                    }
+                }
+                CellStyle rowStyle = statusStyles.get(r.getStatus());
+                if (rowStyle != null) {
+                    for (int column = 0; column < headers.length; column++) {
+                        Cell cell = row.getCell(column);
+                        if (cell == null) cell = row.createCell(column);
+                        boolean numericKmColumn = column == 6 || column == 7 || column == 9 || column == 10 || column == 11;
+                        cell.setCellStyle(numericKmColumn && cell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC
+                                ? statusNumberStyles.get(r.getStatus()) : rowStyle);
+                    }
+                }
             }
 
             workbook.write(response.getOutputStream());
         }
+    }
+
+    private CellStyle statusRowStyle(Workbook workbook, IndexedColors background, IndexedColors foreground) {
+        CellStyle style = workbook.createCellStyle();
+        style.setFillForegroundColor(background.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        Font font = workbook.createFont();
+        font.setColor(foreground.getIndex());
+        font.setBold(true);
+        style.setFont(font);
+        return style;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────────

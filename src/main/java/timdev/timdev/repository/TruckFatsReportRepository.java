@@ -125,4 +125,15 @@ public interface TruckFatsReportRepository extends JpaRepository<TruckFatsReport
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate);
 
+    @Query("""
+            SELECT r.truck.id, COUNT(r)
+            FROM TruckFatsReport r
+            WHERE (:fromDate IS NULL OR r.date >= :fromDate)
+              AND (:toDate IS NULL OR r.date <= :toDate)
+            GROUP BY r.truck.id
+            """)
+    List<Object[]> countReportsByTruckBetween(
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate);
+
 }

@@ -6,25 +6,26 @@ import timdev.timdev.enums.OilStatus;
 
 /**
  * A single row in the Oils Status Report.
- * Holds per-truck computed state as-of a snapshot date (toDate).
+ * Holds per-truck oil-report state as-of a snapshot date (toDate).
+ * The current KM always comes directly from the truck and is not historical.
  */
 public class OilsStatusReportRow {
 
     private final Truck truck;
     private final TruckOilsReport lastOilsReport; // latest report as-of toDate (may be null)
-    private final Double currentKmAsOf;           // truck.currentKm (not truck_distances)
-    private final long reportCount;               // total reports recorded as-of toDate
-    private final Double kmBalance;               // nextRange - currentKmAsOf
+    private final Double currentKm;               // truck.currentKm (not filtered by report date)
+    private final long reportCount;               // reports within the selected date range
+    private final Double kmBalance;               // nextRange - truck.currentKm
     private final OilStatus status;              // computed from kmBalance
 
     public OilsStatusReportRow(Truck truck, TruckOilsReport lastOilsReport, long reportCount) {
         this.truck = truck;
         this.lastOilsReport = lastOilsReport;
-        this.currentKmAsOf = truck.getCurrentKm() != null ? truck.getCurrentKm() : 0.0;
+        this.currentKm = truck.getCurrentKm() != null ? truck.getCurrentKm() : 0.0;
         this.reportCount = reportCount;
 
         Double nextRange = lastOilsReport != null ? lastOilsReport.getNextRange() : null;
-        this.kmBalance = truck.getKmOilsBalance(this.currentKmAsOf, nextRange);
+        this.kmBalance = truck.getKmOilsBalance(this.currentKm, nextRange);
         this.status = OilStatus.entryStatusForBalance(this.kmBalance);
     }
 
@@ -38,8 +39,8 @@ public class OilsStatusReportRow {
         return lastOilsReport;
     }
 
-    public Double getCurrentKmAsOf() {
-        return currentKmAsOf;
+    public Double getCurrentKm() {
+        return currentKm;
     }
 
     public Double getKmBalance() {
@@ -60,8 +61,8 @@ public class OilsStatusReportRow {
 
     // --- Format helpers ---
 
-    public String getCurrentKmAsOfFormat() {
-        return String.format("%,.2f km", currentKmAsOf);
+    public String getCurrentKmFormat() {
+        return String.format("%,.2f km", currentKm);
     }
 
     public String getKmBalanceFormat() {

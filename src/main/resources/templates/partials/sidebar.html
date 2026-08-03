@@ -113,7 +113,8 @@
             </div>
 
             <!-- Group: Reports -->
-            <div class="mb-4" sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS','FAT_OIL_REQUEST_REPORT','INSPECTIONS_REPORTS')">
+            <div class="mb-4"
+                sec:authorize="hasAnyAuthority('FATS_REPORTS','FATS_STATUS_REPORT','OILS_REPORTS','OILS_STATUS_REPORT','FAT_OIL_REQUEST_REPORT','INSPECTIONS_REPORTS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
                 <ul>
                     <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
@@ -140,12 +141,28 @@
                             <span>របាយការណ៍បាញ់ខ្លាញ់</span>
                         </a>
                     </li>
+                    <li sec:authorize="hasAuthority('FATS_STATUS_REPORT')">
+                        <a href="/admin/trucks/fats-status-report"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-status-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-line"></i>
+                            <span>ស្ថានភាពបាញ់ខ្លាញ់ ប្រចាំខែ</span>
+                        </a>
+                    </li>
                     <li sec:authorize="hasAuthority('OILS_REPORTS')">
                         <a href="/admin/trucks/oils/reports"
                             th:classappend="${requestURI == '/admin/trucks/oils/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fa fa-arrows-rotate"></i>
                             <span>របាយការណ៍ប្ដូរប្រេង</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('OILS_STATUS_REPORT')">
+                        <a href="/admin/trucks/oils-status-report"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/oils-status-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-line"></i>
+                            <span>ស្ថានភាពប្ដូរប្រេង ប្រចាំខែ</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')">

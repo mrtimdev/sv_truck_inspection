@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" class="h-full bg-gray-50 dark:bg-gray-900">
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+    <title>របាយការណ៍ស្ថានភាពបាញ់ខ្លាញ់</title>
+    <style>
+        tr.row-overdue{background:#ff0000!important;color:#fff} tr.row-scheduled{background:#E87A7A!important;color:#fff}
+        tr.row-pending{background:#eab308!important;color:#fff} tr.row-overdue td,tr.row-scheduled td,tr.row-pending td{color:#fff!important}
+    </style>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
+<th:block th:fragment="content">
+<div class="mx-auto pb-10 sm:px-6 lg:px-8">
+    <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div>
+            <h1 class="flex items-center gap-2 text-2xl font-bold text-gray-800 dark:text-white sm:text-3xl"><i class="fas fa-fill-drip text-amber-600"></i>របាយការណ៍បាញ់ខ្លាញ់ប្រចាំខែ (Monthly Fats Report)</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">ពិនិត្យស្ថានភាពគីឡូ និងរបាយការណ៍បាញ់ខ្លាញ់រថយន្តនីមួយៗ — snapshot as of <strong class="text-gray-800 dark:text-gray-200" th:text="${#temporals.format(snapshotDate, 'MMM dd, yyyy')}"></strong></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a th:href="@{/admin/trucks/fats-status-report(export='excel',month=${month},fromDate=${fromDate},toDate=${toDate},statusFilter=${statusFilter},reportFilter=${reportFilter},licensePlate=${licensePlate})}"
+               id="fatsExcelExport" onclick="return exportSelectedFatsRows(this)"
+               class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"><i class="fas fa-file-excel mr-2"></i>Export Excel</a>
+            <a href="/truck-distances" target="_blank" class="rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-white"><i class="fas fa-tachometer-alt mr-2 text-purple-500"></i>Truck Distances</a>
+            <a href="/admin/trucks/shoot/fats" class="rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-white"><i class="fas fa-arrow-left mr-2"></i>តារាងចូលបាញ់ខ្លាញ់</a>
+        </div>
+    </div>
+
+    <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        <a th:href="@{/admin/trucks/fats-status-report(statusFilter='ALL',reportFilter='ALL',month=${month})}" class="rounded-xl border bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold uppercase text-gray-400">Total Trucks</p><p class="text-3xl font-black dark:text-white" th:text="${totalCount}">0</p><p class="text-xs text-gray-500">ឡានសរុបទាំងអស់</p></a>
+        <a th:href="@{/admin/trucks/fats-status-report(statusFilter='OVERDUE',month=${month})}" class="rounded-xl border border-l-4 border-l-red-500 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold text-red-500">🔴 លើសគីឡូ (Overdue)</p><p class="text-3xl font-black text-red-600" th:text="${overdueCount}">0</p><p class="text-xs text-red-500">លើសគីឡូកំណត់</p></a>
+        <a th:href="@{/admin/trucks/fats-status-report(statusFilter='SCHEDULED_PENDING',month=${month})}" class="rounded-xl border border-l-4 border-l-amber-500 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold text-amber-600">🟠 ដល់គីឡូ / ជិតដល់</p><p class="text-3xl font-black text-amber-600" th:text="${scheduledCount + pendingCount}">0</p><p class="text-xs text-amber-600">0 ~ 500 km</p></a>
+        <a th:href="@{/admin/trucks/fats-status-report(statusFilter='NOT_CHANGED',month=${month})}" class="rounded-xl border border-l-4 border-l-gray-400 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold text-gray-500">⬜ មិនទាន់ដល់គីឡូ</p><p class="text-3xl font-black dark:text-white" th:text="${notChangedCount}">0</p><p class="text-xs text-gray-500">នៅសល់ច្រើនជាង 500 km</p></a>
+        <a th:href="@{/admin/trucks/fats-status-report(reportFilter='HAS_REPORT',month=${month})}" class="rounded-xl border border-l-4 border-l-emerald-500 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold text-emerald-600">🟢 បានធ្វើរួច (Done)</p><p class="text-3xl font-black text-emerald-600" th:text="${hasReportCount}">0</p><p class="text-xs text-emerald-600">បានធ្វើរបាយការណ៍បាញ់ខ្លាញ់</p></a>
+    </div>
+
+    <div class="mb-5" th:x-data="|{ open: ${filterActive} }|">
+        <div class="flex justify-end">
+            <button type="button" @click="open = !open" :aria-expanded="open"
+                    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                <i class="fas fa-filter text-blue-600"></i>
+                <span>Filters</span>
+                <span th:if="${filterActive}" class="h-2 w-2 rounded-full bg-blue-600" title="Filters are active"></span>
+                <i class="fas fa-chevron-down text-xs transition-transform" :class="open && 'rotate-180'"></i>
+            </button>
+        </div>
+        <form x-cloak x-show="open" x-transition method="get" action="/admin/trucks/fats-status-report"
+              class="mt-3 grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:grid-cols-2 xl:grid-cols-12">
+            <div class="xl:col-span-2"><label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-calendar-alt mr-1"></i>ប្រចាំខែ (Month)</label><input type="month" name="month" th:value="${month}" class="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+            <div class="xl:col-span-2"><label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-calendar-day mr-1"></i>ពីថ្ងៃទី (From)</label><input type="text" name="fromDate" th:value="${fromDate}" placeholder="Select start date" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+            <div class="xl:col-span-2"><label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-calendar-check mr-1"></i>ដល់ថ្ងៃទី (To)</label><input type="text" name="toDate" th:value="${toDate}" placeholder="Select end date" class="datepicker-iso w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+            <div class="xl:col-span-3"><label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-filter mr-1"></i>ស្ថានភាពគីឡូ (Status)</label><select name="statusFilter" class="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="ALL">ទាំងអស់ (All Warning Levels)</option><option value="OVERDUE" th:selected="${statusFilter == 'OVERDUE'}">🔴 លើសគីឡូ (Overdue)</option><option value="SCHEDULED_PENDING" th:selected="${statusFilter == 'SCHEDULED_PENDING'}">🟠 ដល់/ជិតដល់ (Scheduled/Pending)</option><option value="NOT_CHANGED" th:selected="${statusFilter == 'NOT_CHANGED'}">⬜ មិនទាន់ដល់ (Not Reached)</option></select></div>
+            <div class="xl:col-span-3"><label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-file-invoice mr-1"></i>ការបាញ់ខ្លាញ់ (Report Status)</label><select name="reportFilter" class="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="ALL">ទាំងអស់ (All)</option><option value="HAS_REPORT" th:selected="${reportFilter == 'HAS_REPORT'}">🟢 បានធ្វើរួច (Done)</option><option value="NO_REPORT" th:selected="${reportFilter == 'NO_REPORT'}">⚪ មិនទាន់ធ្វើ (No Report)</option></select></div>
+            <div class="border-t border-gray-200 pt-4 dark:border-gray-700 sm:col-span-2 xl:col-span-12">
+                <label class="mb-1 block text-xs font-bold uppercase text-gray-500"><i class="fas fa-truck mr-1"></i>ស្វែងរករថយន្ត (Truck Search)</label>
+                <div class="flex flex-col gap-2 sm:flex-row"><input type="text" name="licensePlate" th:value="${licensePlate}" placeholder="ស្វែងរកលេខឡាន..." class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"><div class="grid grid-cols-2 gap-2 sm:flex"><button class="whitespace-nowrap rounded-lg bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700"><i class="fas fa-search mr-1"></i>ស្វែងរក</button><a href="/admin/trucks/fats-status-report" class="whitespace-nowrap rounded-lg bg-red-500 px-4 py-2 text-center font-semibold text-white hover:bg-red-600"><i class="fas fa-times mr-1"></i>Reset</a></div></div>
+            </div>
+            <input type="hidden" name="size" th:value="${pageSize}">
+        </form>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3 dark:border-gray-700">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">បង្ហាញ <strong class="text-gray-900 dark:text-white" th:text="${rows.size()}">0</strong> ក្នុងចំណោម <strong th:text="${totalCount}">0</strong> ឡាន</p>
+            <form method="get" action="/admin/trucks/fats-status-report" class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="month" th:value="${month}"><input type="hidden" name="fromDate" th:value="${fromDate}"><input type="hidden" name="toDate" th:value="${toDate}"><input type="hidden" name="licensePlate" th:value="${licensePlate}"><input type="hidden" name="statusFilter" th:value="${statusFilter}"><input type="hidden" name="reportFilter" th:value="${reportFilter}"><input type="hidden" name="page" value="0">
+                <label class="text-gray-500">Rows:</label><select name="size" onchange="this.form.submit()" class="rounded border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="20" th:selected="${pageSize == '20'}">20</option><option value="50" th:selected="${pageSize == '50'}">50</option><option value="100" th:selected="${pageSize == '100'}">100</option><option value="all" th:selected="${pageSize == 'all'}">All</option></select>
+            </form>
+        </div>
+        <table class="min-w-full whitespace-nowrap text-sm">
+            <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300"><tr>
+                <th class="px-3 py-3"><input id="selectAllFatsRows" type="checkbox" class="h-4 w-4 rounded border-gray-300" title="Select all visible rows"></th><th class="px-4 py-3">ល.រ</th><th class="px-4 py-3 text-left">លេខឡាន</th><th class="px-4 py-3 text-left">ប្រភេទ/ម៉ាក</th><th class="px-4 py-3 text-left">ផ្នែកការរ៉ាស់</th><th class="px-4 py-3">ឆ្នាំផលិត</th><th class="px-4 py-3">របាយការណ៍</th><th class="px-4 py-3 text-right">គីឡូកំណត់បាញ់ខ្លាញ់</th><th class="px-4 py-3 text-right">គីឡូបច្ចុប្បន្ន</th><th class="bg-green-500/20 px-4 py-3">ថ្ងៃដែលបានចូលបាញ់</th><th class="bg-green-500/20 px-4 py-3 text-right">គីឡូដែលបានបាញ់</th><th class="bg-green-500/20 px-4 py-3 text-right">គីឡូត្រូវបាញ់បន្ទាប់</th><th class="px-4 py-3 text-right">គីឡូនៅសល់<br><span class="text-[10px] font-normal normal-case">(-) លើស / (+) នៅសល់</span></th><th class="px-4 py-3">ស្ថានភាព</th><th class="px-4 py-3">សកម្មភាព (Actions)</th>
+            </tr></thead>
+            <tbody class="divide-y dark:divide-gray-700">
+                <tr th:if="${rows.isEmpty()}"><td colspan="15" class="px-4 py-14 text-center text-gray-400">មិនមានទិន្នន័យ</td></tr>
+                <tr th:each="row,stat : ${rows}" class="dark:text-gray-200"
+                    th:classappend="${row.status?.name() == 'OVERDUE'} ? 'row-overdue' : (${row.status?.name() == 'SCHEDULED'} ? 'row-scheduled' : (${row.status?.name() == 'PENDING'} ? 'row-pending' : ''))">
+                    <td class="px-3 py-3 text-center"><input type="checkbox" class="fats-export-row h-4 w-4 rounded border-gray-300" th:value="${row.truck.id}" th:aria-label="|Select ${row.truck.licensePlate}|"></td><td class="px-4 py-3 text-center" th:text="${currentPage * size + stat.index + 1}"></td><td class="px-4 py-3 font-bold" th:text="${row.truck.licensePlate}"></td><td class="px-4 py-3" th:text="${row.truck.modelName}"></td><td class="px-4 py-3" th:text="${row.truck.groupName}"></td><td class="px-4 py-3 text-center" th:text="${row.truck.yearOfManufacture}"></td>
+                    <td class="px-4 py-3 text-center"><button th:if="${row.reportCount > 0}" type="button" th:data-modal-url="@{/admin/trucks/fats-status-report/reports-modal(truck_id=${row.truck.id},fromDate=${fromDate},toDate=${toDate})}" onclick="openOilsReportsModal(this.dataset.modalUrl)" class="min-w-9 rounded-full border border-blue-300 bg-blue-100 px-2 py-1 font-bold text-blue-800 hover:bg-blue-200" th:text="${row.reportCount}"></button><span th:if="${row.reportCount == 0}" class="rounded-full bg-gray-100 px-3 py-1 text-gray-500">0</span></td>
+                    <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(row.truck.kmForFatsShoot,1,2)}"></td><td class="px-4 py-3 text-right font-mono font-bold" th:text="${row.currentKmFormat}"></td>
+                    <td class="px-4 py-3 text-center" th:text="${row.lastFatsReport != null ? #temporals.format(row.lastFatsReport.date,'MMM dd, yyyy') : '—'}"></td><td class="px-4 py-3 text-right font-mono" th:text="${row.lastFatsReport != null ? row.lastFatsReport.distanceFormat : '—'}"></td><td class="px-4 py-3 text-right font-mono" th:text="${row.lastFatsReport != null ? row.lastFatsReport.nextRangeFormat : '—'}"></td><td class="px-4 py-3 text-right font-mono font-bold" th:text="${row.kmBalanceFormat}"></td>
+                    <td class="px-4 py-3 text-center"><span class="rounded-full border bg-white/80 px-2 py-1 text-xs font-bold text-gray-800" th:switch="${row.status?.name()}"><span th:case="'OVERDUE'">លើសគីឡូ</span><span th:case="'SCHEDULED'">ដល់គីឡូ</span><span th:case="'PENDING'">ជិតដល់គីឡូ</span><span th:case="*">មិនទាន់ដល់</span></span></td>
+                    <td class="px-4 py-3 text-center"><a th:href="@{/admin/trucks/fats/shoot(truck_id=${row.truck.id})}" target="_blank" class="mr-1 inline-flex h-8 w-8 items-center justify-center rounded bg-amber-600 text-white"><i class="fas fa-fill-drip"></i></a><a th:href="@{/admin/trucks/fats/reports(truck_id=${row.truck.id})}" target="_blank" class="inline-flex h-8 w-8 items-center justify-center rounded bg-gray-600 text-white"><i class="fas fa-history"></i></a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${totalPages > 1}" class="mt-5 flex justify-center gap-2"><a th:if="${currentPage > 0}" th:href="@{/admin/trucks/fats-status-report(page=${currentPage - 1},size=${pageSize},month=${month},fromDate=${fromDate},toDate=${toDate},statusFilter=${statusFilter},reportFilter=${reportFilter},licensePlate=${licensePlate})}" class="rounded border px-3 py-2 dark:text-white">Prev</a><span class="rounded bg-blue-600 px-3 py-2 text-white" th:text="${(currentPage + 1) + ' / ' + totalPages}"></span><a th:if="${currentPage + 1 < totalPages}" th:href="@{/admin/trucks/fats-status-report(page=${currentPage + 1},size=${pageSize},month=${month},fromDate=${fromDate},toDate=${toDate},statusFilter=${statusFilter},reportFilter=${reportFilter},licensePlate=${licensePlate})}" class="rounded border px-3 py-2 dark:text-white">Next</a></div>
+    <div id="oilsReportsModalHost" aria-live="polite"></div><script src="/js/oils-status-report-modal.js"></script><script src="/js/fats-status-report.js"></script>
+</div>
+</th:block></th:block>
+</html>
