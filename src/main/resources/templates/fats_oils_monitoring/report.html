@@ -1,111 +1,136 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
 </head>
-<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fats & Oils Request Report')}">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, ${pageTitle})}">
     <th:block th:fragment="content">
-        <div class="mx-auto space-y-6 sm:px-6 lg:px-8">
+        <div id="request-report-app" class="mx-auto space-y-6 sm:px-6 lg:px-8"
+            th:data-url="${dataUrl}" th:data-details-base-url="${detailsBaseUrl}"
+            th:data-allow-actions="${allowActions}">
             <section class="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 p-6 text-white shadow-xl md:p-8">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-widest text-blue-200">Maintenance requests</p>
-                        <h1 class="mt-1 text-3xl font-black">Fats & Oils Request Report</h1>
-                        <p class="mt-2 text-sm text-blue-100">Review request reasons, requesters, service types and dates.</p>
+                        <h1 class="mt-1 text-3xl font-black" th:text="${heading}">Fats &amp; Oils Requests</h1>
+                        <p class="mt-2 text-sm text-blue-100" th:text="${subtitle}">Live request monitoring.</p>
                     </div>
-                    <a href="/admin/trucks/fats-oils/monitoring" sec:authorize="hasAuthority('FAT_OIL_MONITOR')"
-                        class="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-center text-sm font-bold hover:bg-white/20">
-                        <i class="fas fa-arrow-left mr-2"></i>Monitoring
-                    </a>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="/settings/fats-oils-telegram" sec:authorize="hasAuthority('SETTINGS_MANAGE')"
+                            class="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-center text-sm font-bold hover:bg-white/20">
+                            <i class="fab fa-telegram-plane mr-2"></i>Telegram settings
+                        </a>
+                        <a href="/admin/trucks/fats-oils/monitoring" sec:authorize="hasAuthority('FAT_OIL_MONITOR')"
+                            class="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-center text-sm font-bold hover:bg-white/20">
+                            <i class="fas fa-arrow-left mr-2"></i>Monitoring
+                        </a>
+                    </div>
                 </div>
             </section>
 
             <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                <form method="get" th:action="@{/admin/trucks/fats-oils/request-report}"
-                    class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
+                <form id="request-report-filters" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
                     <div class="xl:col-span-2">
                         <label for="licensePlate" class="mb-1 block text-xs font-bold text-gray-500">LICENSE PLATE</label>
-                        <input id="licensePlate" name="licensePlate" type="search" th:value="${licensePlate}"
+                        <input id="licensePlate" name="licensePlate" type="search"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                            placeholder="Search license plate">
+                            placeholder="Search license plate" autocomplete="off">
                     </div>
                     <div>
                         <label for="type" class="mb-1 block text-xs font-bold text-gray-500">TYPE</label>
                         <select id="type" name="type" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="">All types</option>
-                            <option th:each="item : ${requestTypes}" th:value="${item}" th:text="${item.label}"
-                                th:selected="${item == selectedType}"></option>
+                            <option th:each="item : ${requestTypes}" th:value="${item}" th:text="${item.label}"></option>
                         </select>
                     </div>
                     <div>
                         <label for="status" class="mb-1 block text-xs font-bold text-gray-500">STATUS</label>
                         <select id="status" name="status" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="">All statuses</option>
-                            <option th:each="item : ${requestStatuses}" th:value="${item}" th:text="${item}"
-                                th:selected="${item == selectedStatus}"></option>
+                            <option th:each="item : ${requestStatuses}" th:value="${item}" th:text="${item}"></option>
                         </select>
                     </div>
                     <div>
                         <label for="fromDate" class="mb-1 block text-xs font-bold text-gray-500">FROM</label>
-                        <input id="fromDate" name="fromDate" type="date" th:value="${fromDate}"
-                            class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <input id="fromDate" name="fromDate" type="text" class="report-date w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date">
                     </div>
                     <div>
                         <label for="toDate" class="mb-1 block text-xs font-bold text-gray-500">TO</label>
-                        <input id="toDate" name="toDate" type="date" th:value="${toDate}"
-                            class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <input id="toDate" name="toDate" type="text" class="report-date w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Select date">
                     </div>
                     <div class="flex gap-2 md:col-span-2 xl:col-span-6">
-                        <button class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
+                        <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
                             <i class="fas fa-filter mr-2"></i>Apply filters
                         </button>
-                        <a th:href="@{/admin/trucks/fats-oils/request-report}"
-                            class="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-gray-600 dark:text-gray-200">Clear</a>
+                        <button id="clear-report-filters" type="button" class="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-gray-600 dark:text-gray-200">Clear</button>
                     </div>
                 </form>
             </section>
 
-            <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold uppercase text-gray-500">Total</p><p class="mt-2 text-3xl font-black dark:text-white" th:text="${totalRequests}">0</p></div>
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/30"><p class="text-xs font-bold uppercase text-emerald-700">Fats</p><p class="mt-2 text-3xl font-black text-emerald-800 dark:text-emerald-300" th:text="${fatsCount}">0</p></div>
-                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm dark:border-blue-900 dark:bg-blue-950/30"><p class="text-xs font-bold uppercase text-blue-700">Oils</p><p class="mt-2 text-3xl font-black text-blue-800 dark:text-blue-300" th:text="${oilsCount}">0</p></div>
+            <section class="grid grid-cols-2 gap-4 lg:grid-cols-6">
+                <div class="report-total-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><p class="text-xs font-bold uppercase text-gray-500">Total</p><p data-total="all" class="mt-2 text-3xl font-black dark:text-white">—</p></div>
+                <div class="report-total-card rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900 dark:bg-amber-950/30"><p class="text-xs font-bold uppercase text-amber-700">Pending</p><p data-total="pending" class="mt-2 text-3xl font-black text-amber-800 dark:text-amber-300">—</p></div>
+                <div class="report-total-card rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/30"><p class="text-xs font-bold uppercase text-emerald-700">Approved</p><p data-total="approved" class="mt-2 text-3xl font-black text-emerald-800 dark:text-emerald-300">—</p></div>
+                <div class="report-total-card rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm dark:border-red-900 dark:bg-red-950/30"><p class="text-xs font-bold uppercase text-red-700">Rejected</p><p data-total="rejected" class="mt-2 text-3xl font-black text-red-800 dark:text-red-300">—</p></div>
+                <div class="report-total-card rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm dark:border-violet-900 dark:bg-violet-950/30"><p class="text-xs font-bold uppercase text-violet-700">Fats</p><p data-total="fats" class="mt-2 text-3xl font-black text-violet-800 dark:text-violet-300">—</p></div>
+                <div class="report-total-card rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm dark:border-blue-900 dark:bg-blue-950/30"><p class="text-xs font-bold uppercase text-blue-700">Oils</p><p data-total="oils" class="mt-2 text-3xl font-black text-blue-800 dark:text-blue-300">—</p></div>
             </section>
 
             <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="flex flex-col gap-3 border-b border-gray-200 p-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-700">
+                    <div>
+                        <p id="report-range" class="text-sm font-semibold text-gray-500">Loading requests...</p>
+                        <p id="report-last-updated" class="mt-1 text-xs text-gray-400">Preparing live data...</p>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-500">Auto refresh
+                            <select id="report-refresh-interval" class="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm normal-case tracking-normal dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                <option value="0">Off</option><option value="10">10 sec</option><option value="30">30 sec</option><option value="60">60 sec</option><option value="120">120 sec</option><option value="custom">Custom…</option>
+                            </select>
+                        </label>
+                        <label id="custom-refresh-wrap" class="hidden text-xs font-bold uppercase tracking-wider text-gray-500">Seconds
+                            <input id="custom-refresh-seconds" type="number" min="5" max="3600" step="1" value="15"
+                                class="mt-1 block w-24 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        </label>
+                        <button id="apply-custom-refresh" type="button" class="hidden rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white hover:bg-blue-700">Apply</button>
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-500">Rows
+                            <select id="report-page-size" class="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm normal-case tracking-normal dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="all">Show All</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
+                    <table class="min-w-full whitespace-nowrap text-sm">
                         <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-gray-900/50">
                             <tr>
-                                <th class="px-5 py-3 text-left">#</th>
-                                <th class="px-5 py-3 text-left">Truck</th>
-                                <th class="px-5 py-3 text-left">Type</th>
-                                <th class="px-5 py-3 text-left">Status</th>
-                                <th class="px-5 py-3 text-left">Reason</th>
-                                <th class="px-5 py-3 text-left">Requester</th>
-                                <th class="px-5 py-3 text-left">Created</th>
-                                <th class="px-5 py-3 text-right">Report cycle</th>
+                                <th class="border border-gray-200 px-4 py-3 text-center dark:border-gray-700">#</th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="truck">Truck <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="type">Type <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="status">Status <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="reason">Reason <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="requester">Requester <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="createdAt">Created <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="border border-gray-200 px-4 py-3 text-center dark:border-gray-700">Actions</th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="approvedBy">Approved by <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="approvedAt">Approved at <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="approvalComment">Comment <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="rejectedBy">Rejected by <i class="sort-icon fas fa-sort ml-1"></i></th>
+                                <th class="report-sort border border-gray-200 px-4 py-3 text-left dark:border-gray-700" data-sort="rejectedAt">Rejected at <i class="sort-icon fas fa-sort ml-1"></i></th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                            <tr th:each="request, stat : ${requests}" class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-                                <td class="px-5 py-4 text-gray-400" th:text="${stat.count}"></td>
-                                <td class="px-5 py-4 font-black text-gray-900 dark:text-white" th:text="${request.truck.licensePlate}"></td>
-                                <td class="px-5 py-4" th:text="${request.type.label}"></td>
-                                <td class="px-5 py-4"><span class="rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-800" th:text="${request.status}"></span></td>
-                                <td class="max-w-md whitespace-normal px-5 py-4 text-gray-700 dark:text-gray-200" th:text="${request.reason ?: '—'}"></td>
-                                <td class="px-5 py-4" th:text="${request.requester.fullName()}"></td>
-                                <td class="whitespace-nowrap px-5 py-4" th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
-                                <td class="px-5 py-4 text-right" th:text="${request.latestReportId}"></td>
-                            </tr>
-                            <tr th:if="${requests.empty}">
-                                <td colspan="8" class="px-5 py-16 text-center text-gray-500">No requests match the selected filters.</td>
-                            </tr>
-                        </tbody>
+                        <tbody id="request-report-rows"></tbody>
                     </table>
                 </div>
+                <div class="flex flex-col gap-3 border-t border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700">
+                    <p id="report-page-label" class="text-sm text-gray-500">Page 1</p>
+                    <nav id="report-pagination" class="flex flex-wrap items-center gap-1" aria-label="Request report pagination"></nav>
+                </div>
             </section>
+            <div id="request-action-modal-host"></div>
         </div>
     </th:block>
 </th:block>
-</html>
+
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script th:src="@{/js/oils-status-report-modal.js}"></script>
+    <script th:src="@{/js/fat-oil-request-report.js}"></script>
+</th:block>

@@ -18,7 +18,8 @@ class FatOilMonitoringServiceTest {
             mock(TruckRepository.class),
             mock(TruckFatsReportRepository.class),
             mock(TruckOilsReportRepository.class),
-            mock(FatOilServiceRequestRepository.class));
+            mock(FatOilServiceRequestRepository.class),
+            mock(FatOilTelegramNotificationService.class));
 
     @Test
     void requiresAReasonBeforeCreatingARequest() {

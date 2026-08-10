@@ -27,8 +27,8 @@
 
             <!-- Group: Trucks Management -->
             <div class="mb-4"
-                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','TRUCK_DISTANCES','TRUCKS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks</h3>
+                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','FAT_OIL_REQUESTED','TRUCK_DISTANCES','TRUCKS_MANAGE')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks Fats/Oils</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('TRUCK_FATS_SHOOT')">
                         <a href="/admin/trucks/shoot/fats"
@@ -54,6 +54,7 @@
                             <span>Fats/Oils Monitor</span>
                         </a>
                     </li>
+
                     <li sec:authorize="hasAuthority('TRUCK_DISTANCES')">
                         <a href="/truck-distances"
                             th:classappend="${requestURI.startsWith('/truck-distances')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -68,6 +69,31 @@
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-truck"></i>
                             <span>All Trucks</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- trucks pending requests -->
+            <div class="mb-4"
+                sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','FAT_OIL_REQUESTED','FAT_OIL_REQUEST_REPORT','TRUCK_DISTANCES','TRUCKS_MANAGE')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks Pending Requests</h3>
+                <ul>
+                    <li sec:authorize="hasAnyAuthority('FAT_OIL_REQUESTED')">
+                        <a href="/admin/trucks/fats-oils/requested"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/requested')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-clipboard-list"></i>
+                            <span>Fats/Oils Requested</span>
+                        </a>
+                    </li>
+
+                    <li sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')">
+                        <a href="/admin/trucks/fats-oils/request-pending-and-approve"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/request-pending-and-approve')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-file-lines"></i>
+                            <span>Fats/Oils Pending &amp; Approve</span>
                         </a>
                     </li>
                 </ul>
@@ -114,7 +140,7 @@
 
             <!-- Group: Reports -->
             <div class="mb-4"
-                sec:authorize="hasAnyAuthority('FATS_REPORTS','FATS_STATUS_REPORT','OILS_REPORTS','OILS_STATUS_REPORT','FAT_OIL_REQUEST_REPORT','INSPECTIONS_REPORTS')">
+                sec:authorize="hasAnyAuthority('FATS_REPORTS','FATS_STATUS_REPORT','OILS_REPORTS','OILS_STATUS_REPORT','INSPECTIONS_REPORTS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
                 <ul>
                     <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
@@ -165,14 +191,7 @@
                             <span>ស្ថានភាពប្ដូរប្រេង ប្រចាំខែ</span>
                         </a>
                     </li>
-                    <li sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')">
-                        <a href="/admin/trucks/fats-oils/request-report"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/request-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
-                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
-                            <i class="menu-icon fas fa-file-lines"></i>
-                            <span>Fats/Oils Request Report</span>
-                        </a>
-                    </li>
+
                     <li sec:authorize="hasAuthority('INSPECTIONS_REPORTS')">
                         <a href="/inspections/reports"
                             th:classappend="${requestURI == '/inspections/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -336,6 +355,14 @@
                                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                             <span>Settings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/settings/fats-oils-telegram"
+                            th:classappend="${requestURI.startsWith('/settings/fats-oils-telegram')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fab fa-telegram-plane"></i>
+                            <span>Fats/Oils Telegram</span>
                         </a>
                     </li>
                 </ul>

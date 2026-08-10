@@ -34,10 +34,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import timdev.timdev.dto.OilsStatusReportRow;
+import timdev.timdev.dto.OilsDailyStatusRow;
+import timdev.timdev.dto.OilsDailyTruckCell;
+import timdev.timdev.dto.OilsTruckStatusRow;
 import timdev.timdev.entity.Truck;
+import timdev.timdev.entity.TruckDistance;
 import timdev.timdev.entity.TruckOilsReport;
 import timdev.timdev.enums.OilStatus;
 import timdev.timdev.repository.TruckOilsReportRepository;
+import timdev.timdev.repository.TruckDistanceRepository;
 import timdev.timdev.service.TruckService;
 
 /**
@@ -56,6 +61,7 @@ public class OilsStatusReportController {
 
     private final TruckService truckService;
     private final TruckOilsReportRepository oilsReportRepo;
+    private final TruckDistanceRepository truckDistanceRepo;
 
     @GetMapping
     public Object index(
@@ -87,146 +93,165 @@ public class OilsStatusReportController {
             }
         }
 
-        // Default snapshot date
-        LocalDate snapshotDate = (toDate != null) ? toDate : LocalDate.now();
-        String statusFilter = normalizeStatus(statusFilterParam);
-        String reportFilter = normalizeReportFilter(reportFilterParam);
-
-        // ── 1. Load all trucks (optionally filtered by licensePlate) ──────────────
-        List<Truck> allTrucks;
-        if (licensePlate != null && !licensePlate.isBlank()) {
-            allTrucks = truckService.findByLicensePlateContaining(licensePlate.trim());
-        } else {
-            allTrucks = truckService.getAll();
+        // The report is a date-range report. With no filter, show every day in
+        // the current month (including future days, with zero values).
+        if (fromDate == null && toDate == null) {
+            YearMonth currentMonth = YearMonth.now();
+            fromDate = currentMonth.atDay(1);
+            toDate = currentMonth.atEndOfMonth();
+        } else if (fromDate == null) {
+            fromDate = toDate.withDayOfMonth(1);
+        } else if (toDate == null) {
+            toDate = fromDate.withDayOfMonth(fromDate.lengthOfMonth());
         }
-        allTrucks.sort(Comparator.comparing(Truck::getLicensePlate,
-                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
-
-        // ── 2. Batch load: latest oil report per truck as-of snapshotDate ─────────
-        List<TruckOilsReport> latestReports = oilsReportRepo.findLatestByTruckAsOf(null, snapshotDate);
-        Map<Long, TruckOilsReport> latestByTruck = new HashMap<>();
-        for (TruckOilsReport r : latestReports) {
-            latestByTruck.put(r.getTruck().getId(), r);
+        if (fromDate.isAfter(toDate)) {
+            LocalDate swap = fromDate;
+            fromDate = toDate;
+            toDate = swap;
         }
 
-        // ── 3. Batch load: report count per truck within the selected date range ─
-        List<Object[]> reportCountRows = oilsReportRepo.countReportsByTruckBetween(fromDate, toDate);
-        Map<Long, Long> reportCountByTruck = new HashMap<>();
-        for (Object[] row : reportCountRows) {
-            Long truckId = ((Number) row[0]).longValue();
-            long reportCount = ((Number) row[1]).longValue();
-            reportCountByTruck.put(truckId, reportCount);
-        }
+        DailyReportData reportData = buildDailyReport(fromDate, toDate, licensePlate);
+        List<OilsDailyStatusRow> dailyRows = reportData.dailyRows();
+        long totalDue = dailyRows.stream().mapToLong(OilsDailyStatusRow::dueTruckCount).sum();
+        long totalChanged = dailyRows.stream().mapToLong(OilsDailyStatusRow::changedTruckCount).sum();
 
-        // ── 4. Build report rows & counts ─────────────────────────────────────────
-        List<OilsStatusReportRow> allRows = new ArrayList<>();
-        int overdueCount = 0;
-        int pendingCount = 0;
-        int scheduledCount = 0;
-        int notChangedCount = 0;
-        int hasReportCount = 0;
-        int noReportCount = 0;
-
-        for (Truck truck : allTrucks) {
-            TruckOilsReport lastReport = latestByTruck.get(truck.getId());
-            long reportCount = reportCountByTruck.getOrDefault(truck.getId(), 0L);
-
-            // Optional fromDate filter: skip if report is before fromDate
-            if (fromDate != null && lastReport != null && lastReport.getDate().isBefore(fromDate)) {
-                continue;
-            }
-
-            OilsStatusReportRow row = new OilsStatusReportRow(truck, lastReport, reportCount);
-
-            // Count report added status
-            if (row.isHasReport()) {
-                hasReportCount++;
-            } else {
-                noReportCount++;
-            }
-
-            // Count warning statuses
-            switch (row.getStatus()) {
-                case OVERDUE    -> overdueCount++;
-                case PENDING    -> pendingCount++;
-                case SCHEDULED  -> scheduledCount++;
-                default         -> notChangedCount++;
-            }
-
-            // Apply status filter (including combined SCHEDULED + PENDING for "ដល់គីឡូ / ជិតដល់")
-            boolean matchesStatus = switch (statusFilter) {
-                case "OVERDUE"           -> row.getStatus() == OilStatus.OVERDUE;
-                case "SCHEDULED_PENDING" -> row.getStatus() == OilStatus.SCHEDULED || row.getStatus() == OilStatus.PENDING;
-                case "PENDING"           -> row.getStatus() == OilStatus.PENDING;
-                case "SCHEDULED"         -> row.getStatus() == OilStatus.SCHEDULED;
-                case "NOT_CHANGED"       -> row.getStatus() == OilStatus.NOT_CHANGED;
-                default                  -> true;
-            };
-
-            // Apply report added filter
-            boolean matchesReport = switch (reportFilter) {
-                case "HAS_REPORT" -> row.isHasReport();
-                case "NO_REPORT"  -> !row.isHasReport();
-                default           -> true;
-            };
-
-            if (matchesStatus && matchesReport) {
-                allRows.add(row);
-            }
-        }
-
-        // Sort: OVERDUE first (priority), then SCHEDULED, PENDING, NOT_CHANGED
-        allRows.sort(Comparator.comparingInt(r -> statusPriority(r.getStatus())));
-
-        // Handle Excel Export if requested
         if ("excel".equalsIgnoreCase(exportParam)) {
-            List<OilsStatusReportRow> exportRows = truckIds == null || truckIds.isEmpty()
-                    ? allRows
-                    : allRows.stream().filter(row -> truckIds.contains(row.getTruck().getId())).toList();
-            exportToExcel(exportRows, snapshotDate, response);
+            exportDailyToExcel(dailyRows, fromDate, toDate, response);
             return null;
         }
 
-        // ── 5. Pagination ─────────────────────────────────────────────────────────
-        boolean showAll = "all".equalsIgnoreCase(sizeParam);
-        int pageSize = showAll ? Math.max(1, allRows.size()) : parsePageSize(sizeParam, 20);
-        int totalPages = allRows.isEmpty() ? 0 : (int) Math.ceil((double) allRows.size() / pageSize);
-        int currentPage = totalPages == 0 ? 0 : Math.min(Math.max(requestedPage, 0), totalPages - 1);
-        int start = Math.min(currentPage * pageSize, allRows.size());
-        int end = Math.min(start + pageSize, allRows.size());
-        List<OilsStatusReportRow> pageRows = allRows.isEmpty() ? Collections.emptyList()
-                : allRows.subList(start, end);
-
-        // ── 6. Model attributes ───────────────────────────────────────────────────
-        model.addAttribute("rows", pageRows);
+        model.addAttribute("dailyRows", dailyRows);
+        model.addAttribute("truckRows", reportData.truckRows());
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
-        model.addAttribute("month", monthParam);
-        model.addAttribute("snapshotDate", snapshotDate);
         model.addAttribute("licensePlate", licensePlate);
-        model.addAttribute("statusFilter", statusFilter);
-        model.addAttribute("reportFilter", reportFilter);
-        model.addAttribute("currentPage", currentPage);
-        model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageSize", sizeParam);
-        model.addAttribute("showAll", showAll);
-        model.addAttribute("size", pageSize);
-        model.addAttribute("totalCount", allRows.size());
-        model.addAttribute("overdueCount", overdueCount);
-        model.addAttribute("pendingCount", pendingCount);
-        model.addAttribute("scheduledCount", scheduledCount);
-        model.addAttribute("notChangedCount", notChangedCount);
-        model.addAttribute("hasReportCount", hasReportCount);
-        model.addAttribute("noReportCount", noReportCount);
-        model.addAttribute("filterActive",
-                (monthParam != null && !monthParam.isBlank())
-                        || fromDate != null
-                        || toDate != null
-                        || (licensePlate != null && !licensePlate.isBlank())
-                        || !"ALL".equals(statusFilter)
-                        || !"ALL".equals(reportFilter));
-
+        model.addAttribute("totalDue", totalDue);
+        model.addAttribute("totalChanged", totalChanged);
+        model.addAttribute("filterActive", licensePlate != null && !licensePlate.isBlank()
+                || !YearMonth.from(fromDate).equals(YearMonth.now())
+                || !fromDate.equals(YearMonth.now().atDay(1))
+                || !toDate.equals(YearMonth.now().atEndOfMonth()));
         return "oils_change/oils-status-report";
+    }
+
+    private DailyReportData buildDailyReport(LocalDate fromDate, LocalDate toDate, String licensePlate) {
+        String plateFilter = licensePlate == null ? "" : licensePlate.trim().toLowerCase(Locale.ROOT);
+        List<Truck> trucks = truckService.getAll().stream()
+                .filter(t -> plateFilter.isEmpty() || t.getLicensePlate() != null
+                        && t.getLicensePlate().toLowerCase(Locale.ROOT).contains(plateFilter))
+                .toList();
+        Map<Long, Truck> trucksById = new HashMap<>();
+        trucks.forEach(t -> trucksById.put(t.getId(), t));
+
+        List<TruckDistance> distances = truckDistanceRepo.findAllThroughDate(toDate).stream()
+                .filter(d -> trucksById.containsKey(d.getTruck().getId())).toList();
+        List<TruckOilsReport> reports = oilsReportRepo.findCompletedThroughDate(toDate).stream()
+                .filter(r -> trucksById.containsKey(r.getTruck().getId())).toList();
+
+        Map<Long, Double> currentKm = new HashMap<>();
+        Map<Long, TruckOilsReport> latestReport = new HashMap<>();
+        int distanceIndex = 0;
+        int reportIndex = 0;
+        List<OilsDailyStatusRow> dailyRows = new ArrayList<>();
+        Map<Long, List<OilsDailyTruckCell>> cellsByTruck = new HashMap<>();
+        trucks.forEach(t -> cellsByTruck.put(t.getId(), new ArrayList<>()));
+
+        for (LocalDate date = fromDate; !date.isAfter(toDate); date = date.plusDays(1)) {
+            while (distanceIndex < distances.size()
+                    && !distances.get(distanceIndex).getDate().isAfter(date)) {
+                TruckDistance distance = distances.get(distanceIndex++);
+                currentKm.merge(distance.getTruck().getId(),
+                        distance.getDistance() == null ? 0.0 : distance.getDistance(), Double::sum);
+            }
+
+            Map<Long, TruckOilsReport> changesToday = new HashMap<>();
+            while (reportIndex < reports.size() && !reports.get(reportIndex).getDate().isAfter(date)) {
+                TruckOilsReport report = reports.get(reportIndex++);
+                latestReport.put(report.getTruck().getId(), report);
+                if (report.getDate().equals(date)) changesToday.put(report.getTruck().getId(), report);
+            }
+
+            long dueCount = 0;
+            for (Truck truck : trucks) {
+                TruckOilsReport last = latestReport.get(truck.getId());
+                double km = currentKm.getOrDefault(truck.getId(), 0.0);
+                double targetKm = last != null && last.getNextRange() != null
+                        ? last.getNextRange()
+                        : (truck.getKmForOilsChange() == null ? 0.0 : truck.getKmForOilsChange());
+                double balance = targetKm - km;
+                OilStatus status = OilStatus.entryStatusForBalance(balance);
+                boolean dueAtEndOfDay = balance <= 500.0;
+
+                // A change resets nextRange. Preserve the fact that the truck was
+                // due when it entered the oil-change process on this same day.
+                TruckOilsReport changed = changesToday.get(truck.getId());
+                boolean dueWhenChanged = changed != null
+                        && (changed.getEntryKmBalance() != null
+                            ? changed.getEntryKmBalance() <= 500.0
+                            : changed.getEntryStatus() == OilStatus.OVERDUE
+                                || changed.getEntryStatus() == OilStatus.SCHEDULED
+                                || changed.getEntryStatus() == OilStatus.PENDING);
+                if (dueAtEndOfDay || dueWhenChanged) dueCount++;
+
+                cellsByTruck.get(truck.getId()).add(new OilsDailyTruckCell(
+                        date, km, targetKm, balance, status, changed != null,
+                        changed == null ? null : changed.getId()));
+            }
+            dailyRows.add(new OilsDailyStatusRow(date, dueCount, changesToday.size()));
+        }
+        List<OilsTruckStatusRow> truckRows = trucks.stream()
+                .map(t -> new OilsTruckStatusRow(t, cellsByTruck.get(t.getId())))
+                .sorted(Comparator
+                        .comparingInt(this::truckRowPriority)
+                        .thenComparing(row -> row.truck().getLicensePlate(),
+                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+        return new DailyReportData(dailyRows, truckRows);
+    }
+
+    /** Red first, warning colors second, normal/white rows last. */
+    private int truckRowPriority(OilsTruckStatusRow row) {
+        if (row.cells().stream().anyMatch(cell -> cell.status() == OilStatus.OVERDUE)) {
+            return 0;
+        }
+        if (row.cells().stream().anyMatch(cell -> cell.status() == OilStatus.SCHEDULED)) {
+            return 1;
+        }
+        if (row.cells().stream().anyMatch(cell -> cell.status() == OilStatus.PENDING)) {
+            return 2;
+        }
+        return 3;
+    }
+
+    private record DailyReportData(
+            List<OilsDailyStatusRow> dailyRows,
+            List<OilsTruckStatusRow> truckRows) {
+    }
+
+    private void exportDailyToExcel(List<OilsDailyStatusRow> rows, LocalDate fromDate, LocalDate toDate,
+            HttpServletResponse response) throws IOException {
+        String fileName = "oils-daily-status-" + fromDate + "-to-" + toDate + ".xlsx";
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
+                + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20"));
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Daily Oils Status");
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("Date");
+            header.createCell(1).setCellValue("Due for oil change");
+            header.createCell(2).setCellValue("Oil changed");
+            int index = 1;
+            for (OilsDailyStatusRow item : rows) {
+                Row row = sheet.createRow(index++);
+                row.createCell(0).setCellValue(item.date().toString());
+                row.createCell(1).setCellValue(item.dueTruckCount());
+                row.createCell(2).setCellValue(item.changedTruckCount());
+            }
+            sheet.autoSizeColumn(0);
+            sheet.autoSizeColumn(1);
+            sheet.autoSizeColumn(2);
+            workbook.write(response.getOutputStream());
+        }
     }
 
     @GetMapping("/reports-modal")

@@ -60,7 +60,7 @@ import timdev.timdev.service.RequestService;
 @Controller
 @RequestMapping("/requests")
 public class RequestController {
-    
+
     @Autowired
     private RequestService requestService;
 
@@ -71,11 +71,11 @@ public class RequestController {
 
     @GetMapping("/list")
     public String listRequests(Model model,
-                            @AuthenticationPrincipal CustomUserDetails userDetails,
-                            @RequestParam(value = "status", required = false) ApprovalStatus status,
-                            @RequestParam(value = "urgency", required = false) String urgency,
-                            @RequestParam(value = "dateFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
-                            @RequestParam(value = "dateTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo) {
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(value = "status", required = false) ApprovalStatus status,
+            @RequestParam(value = "urgency", required = false) String urgency,
+            @RequestParam(value = "dateFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(value = "dateTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo) {
 
         User user = userDetails.getUser();
         List<Request> requests;
@@ -120,7 +120,6 @@ public class RequestController {
         return "requests/list";
     }
 
-    
     @GetMapping("/filters")
     @ResponseBody
     public Map<String, Object> getRequestsAjax(
@@ -134,18 +133,16 @@ public class RequestController {
             @RequestParam(value = "search[value]", defaultValue = "") String searchValue,
             @RequestParam(value = "order[0][column]", defaultValue = "0") int orderColumn,
             @RequestParam(value = "order[0][dir]", defaultValue = "asc") String orderDirection,
-            @AuthenticationPrincipal CustomUserDetails userDetails
-    ) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         // 1. Fetch all requests (admin or user)
         User user = userDetails.getUser();
         List<Request> requests;
-        if(user.getRole().equals(RoleType.REPAIRMAN)) {
+        if (user.getRole().equals(RoleType.REPAIRMAN)) {
             requests = requestService.findByUser(user);
         } else {
-            requests = requestService.findAllRequests(); 
+            requests = requestService.findAllRequests();
         }
-        
 
         // 2. Apply filters
         if (status != null) {
@@ -174,7 +171,7 @@ public class RequestController {
             String lowerSearch = searchValue.toLowerCase();
             requests = requests.stream()
                     .filter(r -> r.getTitle().toLowerCase().contains(lowerSearch) ||
-                                r.getDescription().toLowerCase().contains(lowerSearch))
+                            r.getDescription().toLowerCase().contains(lowerSearch))
                     .toList();
         }
 
@@ -186,10 +183,9 @@ public class RequestController {
         // 5. Apply pagination
         int pageLength = length == -1 ? totalRecords : length;
         List<Request> paginated = requests.stream()
-                                  .skip(start)
-                                  .limit(pageLength)
-                                  .toList();
-
+                .skip(start)
+                .limit(pageLength)
+                .toList();
 
         // 6. Prepare response for DataTables
         Map<String, Object> response = new HashMap<>();
@@ -223,8 +219,6 @@ public class RequestController {
         return requests.stream().sorted(comparator).toList();
     }
 
-
-
     private Map<String, Object> convertToDataTableRow(Request r) {
         Map<String, Object> row = new HashMap<>();
         row.put("id", r.getId());
@@ -240,22 +234,19 @@ public class RequestController {
 
         // Actions column (optional, can also render in JS)
         StringBuilder actions = new StringBuilder();
-        actions.append("<a href='/requests/").append(r.getId()).append("' class='action-btn btn-view mr-2'><i class='fas fa-eye'></i> View</a>");
+        actions.append("<a href='/requests/").append(r.getId())
+                .append("' class='action-btn btn-view mr-2'><i class='fas fa-eye'></i> View</a>");
         if (ApprovalStatus.PENDING.equals(r.getStatus())) {
-            actions.append("<a href='/requests/edit/").append(r.getId()).append("' class='action-btn btn-edit mr-2'><i class='fas fa-edit'></i> Edit</a>");
-            actions.append("<a href='/requests/").append(r.getId()).append("/cancel' class='action-btn btn-delete' onclick=\"return confirm('Are you sure you want to cancel this request?');\"><i class='fas fa-times-circle'></i> Cancel</a>");
+            actions.append("<a href='/requests/edit/").append(r.getId())
+                    .append("' class='action-btn btn-edit mr-2'><i class='fas fa-edit'></i> Edit</a>");
+            actions.append("<a href='/requests/").append(r.getId()).append(
+                    "/cancel' class='action-btn btn-delete' onclick=\"return confirm('Are you sure you want to cancel this request?');\"><i class='fas fa-times-circle'></i> Cancel</a>");
         }
         row.put("actions", actions.toString());
 
         return row;
     }
 
-
- 
-
-
-
-    
     @GetMapping("/create")
     public String showCreateForm(Model model) {
 
@@ -264,18 +255,18 @@ public class RequestController {
         model.addAttribute("request", request);
         return "requests/create";
     }
-    
-    @PostMapping(value="/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+
+    @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public String createRequest(
-        @Valid @ModelAttribute("request") Request request,
-        BindingResult result,
-        @RequestParam(value = "attachedFile", required = false) MultipartFile attachedFile,
-        @AuthenticationPrincipal CustomUserDetails userDetails,
-        Model model) throws IOException {
+            @Valid @ModelAttribute("request") Request request,
+            BindingResult result,
+            @RequestParam(value = "attachedFile", required = false) MultipartFile attachedFile,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            Model model) throws IOException {
         if (result.hasErrors()) {
             return "requests/create";
         }
-        
+
         try {
             if (attachedFile != null && !attachedFile.isEmpty()) {
                 // File size check (5 MB max)
@@ -286,8 +277,8 @@ public class RequestController {
 
                 // File type check (only images or pdf)
                 String contentType = attachedFile.getContentType();
-                if (contentType == null || 
-                    !(contentType.startsWith("image/") || contentType.equals("application/pdf"))) {
+                if (contentType == null ||
+                        !(contentType.startsWith("image/") || contentType.equals("application/pdf"))) {
                     model.addAttribute("error", "Only images and PDF files are allowed");
                     return "requests/create";
                 }
@@ -312,82 +303,83 @@ public class RequestController {
             return "requests/create";
         }
     }
-    
+
     @GetMapping("/{id}")
     public String viewRequest(@PathVariable Long id, Model model,
-                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         Optional<Request> requestOpt = requestService.findById(id);
         if (requestOpt.isPresent()) {
             Request request = requestOpt.get();
-            
+
             model.addAttribute("approvalStatus", ApprovalStatus.values());
             model.addAttribute("request", request);
             return "requests/detail";
         }
         return "redirect:/requests/list?error=not_found";
     }
+
     @GetMapping("/{id}/clone")
     public String cloneRequest(@PathVariable Long id, Model model,
-                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         Optional<Request> requestOpt = requestService.findById(id);
         if (requestOpt.isPresent()) {
             Request request = requestOpt.get();
-        
+
             model.addAttribute("request", request);
             return "requests/clone";
         }
         return "redirect:/requests/list?error=not_found";
     }
-    
+
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable Long id, Model model,
-                             @AuthenticationPrincipal CustomUserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         Optional<Request> requestOpt = requestService.findById(id);
         if (requestOpt.isPresent()) {
             Request request = requestOpt.get();
-            
+
             // Check if user has access to edit this request
-            if (!userDetails.getUser().getRole().equals(RoleType.ADMIN) && 
-                !request.getCreatedBy().getId().equals(userDetails.getUser().getId())) {
+            if (!userDetails.getUser().getRole().equals(RoleType.ADMIN) &&
+                    !request.getCreatedBy().getId().equals(userDetails.getUser().getId())) {
                 return "redirect:/requests/list?error=access_denied";
             }
-            
+
             // Check if request can be edited (only pending requests)
             if (request.getStatus() != ApprovalStatus.PENDING) {
                 return "redirect:/requests/" + id + "?error=cannot_edit";
             }
-            
+
             model.addAttribute("request", request);
             return "requests/edit";
         }
         return "redirect:/requests/list?error=not_found";
     }
-    
+
     @PostMapping("/edit/{id}")
     public String updateRequest(@PathVariable Long id,
-                              @Valid @ModelAttribute("request") Request requestDetails,
-                              BindingResult result,
-                              @AuthenticationPrincipal CustomUserDetails userDetails,
-                              Model model) {
+            @Valid @ModelAttribute("request") Request requestDetails,
+            BindingResult result,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            Model model) {
         if (result.hasErrors()) {
             return "requests/edit";
         }
-        
+
         Optional<Request> requestOpt = requestService.findById(id);
         if (requestOpt.isPresent()) {
             Request request = requestOpt.get();
-            
+
             // Check if user has access to edit this request
-            if (!userDetails.getUser().getRole().equals(RoleType.ADMIN) && 
-                !request.getCreatedBy().getId().equals(userDetails.getUser().getId())) {
+            if (!userDetails.getUser().getRole().equals(RoleType.ADMIN) &&
+                    !request.getCreatedBy().getId().equals(userDetails.getUser().getId())) {
                 return "redirect:/requests/list?error=access_denied";
             }
-            
+
             // Check if request can be edited (only pending requests)
             if (request.getStatus() != ApprovalStatus.PENDING) {
                 return "redirect:/requests/" + id + "?error=cannot_edit";
             }
-            
+
             // Update request details
             request.setTitle(requestDetails.getTitle());
             request.setDescription(requestDetails.getDescription());
@@ -395,7 +387,7 @@ public class RequestController {
             request.setRequestBy(requestDetails.getRequestBy());
             request.setDate(requestDetails.getDate());
             request.setUrgencyLevel(requestDetails.getUrgencyLevel());
-            
+
             try {
                 requestService.updateRequest(request);
                 return "redirect:/requests/list?success=updated";
@@ -406,23 +398,23 @@ public class RequestController {
         }
         return "redirect:/requests/list?error=not_found";
     }
-    
+
     @PostMapping("/{id}/cancel")
     public String cancelRequest(@PathVariable Long id,
-                               @AuthenticationPrincipal CustomUserDetails userDetails) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         Optional<Request> requestOpt = requestService.findById(id);
         if (requestOpt.isPresent()) {
             Request request = requestOpt.get();
-            
+
             // Check if user has permission to cancel this request
             if (request.getCreatedBy().getId().equals(userDetails.getUser().getId()) ||
-                userDetails.getUser().getRole().equals(RoleType.ADMIN)) {
-                
+                    userDetails.getUser().getRole().equals(RoleType.ADMIN)) {
+
                 // Check if request can be cancelled (only pending requests)
                 if (request.getStatus() != ApprovalStatus.PENDING) {
                     return "redirect:/requests/" + id + "?error=cannot_cancel";
                 }
-                
+
                 requestService.changeStatus(id, ApprovalStatus.CANCELLED);
                 return "redirect:/requests/list?success=cancelled";
             }
@@ -432,8 +424,8 @@ public class RequestController {
 
     // @DeleteMapping("/{id}")
     // public String deleteRequest(@PathVariable Long id) {
-    //     requestService.deleteRequest(id);
-    //     return "redirect:/requests/list";
+    // requestService.deleteRequest(id);
+    // return "redirect:/requests/list";
     // }
 
     @DeleteMapping("/{id}")
@@ -443,9 +435,8 @@ public class RequestController {
                     if (request.getStatus() == ApprovalStatus.APPROVED) {
                         // ❌ Do not allow delete if approved
                         return ResponseEntity.badRequest().body(Map.of(
-                            "success", false,
-                            "message", "Approved requests cannot be deleted"
-                        ));
+                                "success", false,
+                                "message", "Approved requests cannot be deleted"));
                     }
 
                     requestService.deleteRequest(id);
@@ -455,117 +446,114 @@ public class RequestController {
                 .orElseGet(() -> ResponseEntity.notFound().build()); // ✅ 404 if not found
     }
 
-
-
     @GetMapping("/export")
     public void exportRequests(
             @RequestParam(required = false, defaultValue = "false") boolean asExcel,
             @RequestParam(required = false, defaultValue = "false") boolean asPdf,
             @RequestParam List<Long> ids,
-            HttpServletResponse response
-    ) throws Exception {
+            HttpServletResponse response) throws Exception {
 
         List<Request> requests = requestService.findByIds(ids);
-        
 
         if (asExcel) {
             exportAsExcel(requests, response);
         } else if (asPdf) {
             exportAsPdf(requests, response);
-        } 
+        }
     }
 
     private void exportAsExcel(List<Request> requests, HttpServletResponse response) throws IOException {
-    response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    response.setHeader("Content-Disposition", "attachment; filename=Request-reports.xlsx");
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=Request-reports.xlsx");
 
-    try (Workbook workbook = new XSSFWorkbook()) {
-        Sheet sheet = workbook.createSheet("Request Reports");
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Request Reports");
 
-        // Create header row
-        Row headerRow = sheet.createRow(0);
-        String[] headers = {"ID", "Title", "Date", "Requested By", "Items", "Description",
-                "Urgency", "Approval Level", "Status", "Created At"};
-        for (int i = 0; i < headers.length; i++) {
-            Cell cell = headerRow.createCell(i);
-            cell.setCellValue(headers[i]);
+            // Create header row
+            Row headerRow = sheet.createRow(0);
+            String[] headers = { "ID", "Title", "Date", "Requested By", "Items", "Description",
+                    "Urgency", "Approval Level", "Status", "Created At" };
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+            }
+
+            // Data rows
+            int rowNum = 1;
+            for (Request r : requests) {
+                Row row = sheet.createRow(rowNum++);
+                row.createCell(0).setCellValue(r.getId());
+                row.createCell(1).setCellValue(r.getTitle());
+                row.createCell(2).setCellValue(r.getDate() != null ? r.getDate().toString() : "");
+                row.createCell(3).setCellValue(r.getRequestBy());
+                row.createCell(4).setCellValue(r.getItems());
+                row.createCell(5).setCellValue(r.getDescription());
+                row.createCell(6).setCellValue(r.getUrgencyLevel());
+                row.createCell(7).setCellValue(r.getApprovalLevel().toString());
+                row.createCell(8).setCellValue(r.getStatus().toString());
+                row.createCell(9)
+                        .setCellValue(r.getCreatedAt() != null
+                                ? r.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                                : "");
+            }
+
+            // Auto-size
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            // Write workbook to response
+            workbook.write(response.getOutputStream());
+            response.getOutputStream().flush();
         }
-
-        // Data rows
-        int rowNum = 1;
-        for (Request r : requests) {
-            Row row = sheet.createRow(rowNum++);
-            row.createCell(0).setCellValue(r.getId());
-            row.createCell(1).setCellValue(r.getTitle());
-            row.createCell(2).setCellValue(r.getDate() != null ? r.getDate().toString() : "");
-            row.createCell(3).setCellValue(r.getRequestBy());
-            row.createCell(4).setCellValue(r.getItems());
-            row.createCell(5).setCellValue(r.getDescription());
-            row.createCell(6).setCellValue(r.getUrgencyLevel());
-            row.createCell(7).setCellValue(r.getApprovalLevel().toString());
-            row.createCell(8).setCellValue(r.getStatus().toString());
-            row.createCell(9).setCellValue(r.getCreatedAt() != null ?
-                    r.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : "");
-        }
-
-        // Auto-size
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
-        }
-
-        // Write workbook to response
-        workbook.write(response.getOutputStream());
-        response.getOutputStream().flush();
     }
-}
-
 
     private void exportAsPdf(List<Request> requests, HttpServletResponse response) throws Exception {
-    response.setContentType("application/pdf");
-    response.setHeader("Content-Disposition", "attachment; filename=requests.pdf");
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=requests.pdf");
 
-    Document document = new Document();
-    PdfWriter.getInstance(document, response.getOutputStream());
-    document.open();
+        Document document = new Document();
+        PdfWriter.getInstance(document, response.getOutputStream());
+        document.open();
 
-    // Title
-    Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
-    Paragraph title = new Paragraph("Requests Export", titleFont);
-    title.setAlignment(Element.ALIGN_CENTER);
-    title.setSpacingAfter(20);
-    document.add(title);
+        // Title
+        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
+        Paragraph title = new Paragraph("Requests Export", titleFont);
+        title.setAlignment(Element.ALIGN_CENTER);
+        title.setSpacingAfter(20);
+        document.add(title);
 
-    // Table
-    PdfPTable table = new PdfPTable(10);
-    table.setWidthPercentage(100);
+        // Table
+        PdfPTable table = new PdfPTable(10);
+        table.setWidthPercentage(100);
 
-    String[] headers = {"ID", "Title", "Date", "Requested By", "Items", "Description",
-            "Urgency", "Approval Level", "Status", "Created At"};
+        String[] headers = { "ID", "Title", "Date", "Requested By", "Items", "Description",
+                "Urgency", "Approval Level", "Status", "Created At" };
 
-    for (String header : headers) {
-        PdfPCell cell = new PdfPCell(new Phrase(header));
-        cell.setBackgroundColor(new BaseColor(220, 220, 220));
-        cell.setPadding(5);
-        table.addCell(cell);
+        for (String header : headers) {
+            PdfPCell cell = new PdfPCell(new Phrase(header));
+            cell.setBackgroundColor(new BaseColor(220, 220, 220));
+            cell.setPadding(5);
+            table.addCell(cell);
+        }
+
+        for (Request r : requests) {
+            table.addCell(String.valueOf(r.getId()));
+            table.addCell(r.getTitle());
+            table.addCell(r.getDate() != null ? r.getDate().toString() : "");
+            table.addCell(r.getRequestBy());
+            table.addCell(r.getItems());
+            table.addCell(r.getDescription());
+            table.addCell(r.getUrgencyLevel());
+            table.addCell(r.getApprovalLevel().toString());
+            table.addCell(r.getStatus().toString());
+            table.addCell(
+                    r.getCreatedAt() != null ? r.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                            : "");
+        }
+
+        document.add(table);
+        document.close();
     }
 
-    for (Request r : requests) {
-        table.addCell(String.valueOf(r.getId()));
-        table.addCell(r.getTitle());
-        table.addCell(r.getDate() != null ? r.getDate().toString() : "");
-        table.addCell(r.getRequestBy());
-        table.addCell(r.getItems());
-        table.addCell(r.getDescription());
-        table.addCell(r.getUrgencyLevel());
-        table.addCell(r.getApprovalLevel().toString());
-        table.addCell(r.getStatus().toString());
-        table.addCell(r.getCreatedAt() != null ?
-                r.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : "");
-    }
-
-    document.add(table);
-    document.close();
-}
-
-    
 }

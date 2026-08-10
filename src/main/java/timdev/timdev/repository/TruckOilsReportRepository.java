@@ -99,6 +99,14 @@ public interface TruckOilsReportRepository extends JpaRepository<TruckOilsReport
 
     @Query("""
             SELECT r FROM TruckOilsReport r JOIN FETCH r.truck
+            WHERE r.date <= :toDate
+              AND r.status = timdev.timdev.enums.OilStatus.COMPLETED
+            ORDER BY r.date, r.id
+            """)
+    List<TruckOilsReport> findCompletedThroughDate(@Param("toDate") LocalDate toDate);
+
+    @Query("""
+            SELECT r FROM TruckOilsReport r JOIN FETCH r.truck
             WHERE r.date <= :asOfDate
               AND r.status = timdev.timdev.enums.OilStatus.COMPLETED
               AND (:truckId IS NULL OR r.truck.id = :truckId)

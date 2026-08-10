@@ -26,6 +26,13 @@ public interface TruckDistanceRepository extends JpaRepository<TruckDistance, Lo
     List<TruckDistance> findByDateBetween(LocalDate start, LocalDate end);
 
     @Query("""
+        SELECT td FROM TruckDistance td JOIN FETCH td.truck
+        WHERE td.date <= :toDate
+        ORDER BY td.date, td.id
+        """)
+    List<TruckDistance> findAllThroughDate(@Param("toDate") LocalDate toDate);
+
+    @Query("""
         SELECT r FROM TruckDistance r
         WHERE (:truckId IS NULL OR r.truck.id = :truckId)
           AND (:fromDate IS NULL OR r.date >= :fromDate)

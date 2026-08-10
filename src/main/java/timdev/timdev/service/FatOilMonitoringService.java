@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class FatOilMonitoringService {
     private final TruckFatsReportRepository fatsReportRepository;
     private final TruckOilsReportRepository oilsReportRepository;
     private final FatOilServiceRequestRepository requestRepository;
+    private final FatOilTelegramNotificationService telegramNotificationService;
 
     @Transactional(readOnly = true)
     public List<FatOilMonitoringRow> getAlertRows(String licensePlate) {
@@ -74,6 +76,45 @@ public class FatOilMonitoringService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public Optional<FatOilServiceRequest> findRequestById(Long id) {
+        return requestRepository.findById(id);
+    }
+
+    @Transactional
+    public void approveRequest(Long requestId, User approver, String comment) {
+        String normalizedComment = comment == null || comment.isBlank() ? null : comment.trim();
+        if (normalizedComment != null && normalizedComment.length() > 1000) {
+            throw new IllegalArgumentException("Approval comment must be 1000 characters or fewer.");
+        }
+        FatOilServiceRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Request not found."));
+        if (request.getStatus() != FatOilRequestStatus.PENDING) {
+            throw new IllegalStateException("This request has already been decided.");
+        }
+        request.approve(approver, normalizedComment);
+        requestRepository.save(request);
+        telegramNotificationService.notifyApproved(request);
+    }
+
+    @Transactional
+    public void rejectRequest(Long requestId, User rejector, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Reason is required.");
+        }
+        if (reason.trim().length() > 1000) {
+            throw new IllegalArgumentException("Reason must be 1000 characters or fewer.");
+        }
+        FatOilServiceRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Request not found."));
+        if (request.getStatus() != FatOilRequestStatus.PENDING) {
+            throw new IllegalStateException("This request has already been decided.");
+        }
+        request.reject(rejector, reason.trim());
+        requestRepository.save(request);
+        telegramNotificationService.notifyRejected(request);
+    }
+
     @Transactional
     public boolean createRequest(Long truckId, FatOilRequestType type, User requester, String reason) {
         if (reason == null || reason.isBlank()) {
@@ -99,6 +140,7 @@ public class FatOilMonitoringService {
         request.setRequester(requester);
         request.setReason(reason.trim());
         requestRepository.saveAndFlush(request);
+        telegramNotificationService.notifyRequested(request);
         return true;
     }
 
@@ -131,8 +173,7 @@ public class FatOilMonitoringService {
                 truck.getKmForFatsShoot(),
                 latestReportId,
                 latest == null ? null : latest.getDate(),
-                requestRepository.existsByTruckIdAndTypeAndLatestReportId(
-                        truck.getId(), FatOilRequestType.FATS, latestReportId)));
+                requestStatus(truck.getId(), FatOilRequestType.FATS, latestReportId)));
     }
 
     private void addOilsRow(List<FatOilMonitoringRow> rows, Truck truck) {
@@ -150,8 +191,12 @@ public class FatOilMonitoringService {
                 truck.getKmForOilsChange(),
                 latestReportId,
                 latest == null ? null : latest.getDate(),
-                requestRepository.existsByTruckIdAndTypeAndLatestReportId(
-                        truck.getId(), FatOilRequestType.OILS, latestReportId)));
+                requestStatus(truck.getId(), FatOilRequestType.OILS, latestReportId)));
+    }
+
+    private FatOilRequestStatus requestStatus(Long truckId, FatOilRequestType type, Long latestReportId) {
+        return requestRepository.findTopByTruckIdAndTypeAndLatestReportIdOrderByCreatedAtDesc(
+                truckId, type, latestReportId).map(FatOilServiceRequest::getStatus).orElse(null);
     }
 
     private Double fatsWarningKm(Truck truck) {

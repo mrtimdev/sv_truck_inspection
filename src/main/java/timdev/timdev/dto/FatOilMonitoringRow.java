@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import timdev.timdev.entity.Truck;
 import timdev.timdev.enums.FatOilRequestType;
+import timdev.timdev.enums.FatOilRequestStatus;
 
 public record FatOilMonitoringRow(
         Truck truck,
@@ -13,7 +14,7 @@ public record FatOilMonitoringRow(
         Double serviceIntervalKm,
         Long latestReportId,
         LocalDate latestServiceDate,
-        boolean requested) {
+        FatOilRequestStatus requestStatus) {
 
     public String selectionValue() {
         return type.name() + ":" + truck.getId();
@@ -21,5 +22,9 @@ public record FatOilMonitoringRow(
 
     public boolean isRed() {
         return "red".equals(statusColor);
+    }
+
+    public boolean requested() {
+        return requestStatus != null;
     }
 }

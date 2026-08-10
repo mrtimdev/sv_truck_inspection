@@ -1,0 +1,83 @@
+<div th:fragment="modal">
+    <div id="request-action-modal"
+        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog"
+        aria-modal="true">
+        <section class="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-gray-900">
+            <header
+                class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white"
+                        th:text="${action == 'approve'} ? 'Approve Request' : 'Reject Request'"></h2>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        <span th:text="${request.truck.licensePlate}"></span>
+                        · <span th:text="${request.type.label}"></span>
+                        · <span th:text="${request.status}"></span>
+                    </p>
+                </div>
+                <button type="button" data-modal-close
+                    class="modal-close text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors duration-200"
+                    onclick="$('#request-action-modal-host').empty()" aria-label="Close modal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </header>
+
+            <div class="bg-gray-50 px-6 py-5 dark:bg-gray-950/70">
+                <p class="text-sm text-gray-600 dark:text-gray-300" th:if="${action == 'approve'}">Confirm approval for
+                    this request and optionally leave a note for audit history.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-300" th:if="${action == 'reject'}">Confirm rejection for
+                    this request. Provide the reason so the requester can understand why.</p>
+            </div>
+
+            <div class="px-6 pb-6 pt-4">
+                <form id="request-action-form" method="post"
+                    th:action="${action == 'approve'} ? @{'/admin/trucks/fats-oils/request-pending-and-approve/' + ${request.id} + '/approve'} : @{'/admin/trucks/fats-oils/request-pending-and-approve/' + ${request.id} + '/reject'}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                    <div class="space-y-4">
+                        <div
+                            class="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Requested by</p>
+                                    <p class="font-semibold text-gray-900 dark:text-white"
+                                        th:text="${request.requester.fullName()}"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Created</p>
+                                    <p class="font-semibold text-gray-900 dark:text-white"
+                                        th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy hh:mm a')}"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="actionComment"
+                                class="block text-sm font-semibold text-gray-700 dark:text-gray-200"
+                                th:text="${action == 'approve'} ? 'Comment' : 'Reason'">Comment</label>
+                            <textarea id="actionComment" name="${action == 'approve'} ? 'comment' : 'reason'" rows="4"
+                                maxlength="1000"
+                                th:attr="name=${action == 'approve'} ? 'comment' : 'reason',required=${action == 'reject'} ? 'required' : null,aria-required=${action == 'reject'}"
+                                th:placeholder="${action == 'approve'} ? 'Optional approval note (audit comment)' : 'Reason for rejection (required)'"
+                                class="w-full rounded-3xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-blue-400 dark:focus:ring-blue-900/50"></textarea>
+                            <p class="text-xs text-gray-400" th:text="${action == 'approve'} ? 'Optional · maximum 1000 characters' : 'Required · maximum 1000 characters'"></p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+                        <button type="button" onclick="$('#request-action-modal-host').empty()"
+                            class="inline-flex items-center justify-center rounded-2xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                            class="inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold text-white"
+                            th:classappend="${action == 'approve'} ? ' bg-emerald-600 hover:bg-emerald-700' : ' bg-red-600 hover:bg-red-700'">
+                            <i class="fas"
+                                th:classappend="${action == 'approve'} ? ' fa-check mr-2' : ' fa-times mr-2'"></i>
+                            <span th:text="${action == 'approve'} ? 'Confirm Approval' : 'Confirm Rejection'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

@@ -44,10 +44,15 @@
                             maintenance status are displayed. Submit each service once per report cycle.</p>
                     </div>
                     <div class="flex flex-wrap gap-3">
-                        <a href="/admin/trucks/fats-oils/request-report"
+                        <a href="/admin/trucks/fats-oils/requested"
+                            sec:authorize="hasAnyAuthority('FAT_OIL_REQUESTED','FAT_OIL_REQUEST_REPORT')"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
+                            <i class="fas fa-clipboard-list"></i>Requested
+                        </a>
+                        <a href="/admin/trucks/fats-oils/request-pending-and-approve"
                             sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')"
                             class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
-                            <i class="fas fa-file-lines"></i>Request report
+                            <i class="fas fa-file-lines"></i>Pending &amp; Approve
                         </a>
                         <a href="/admin/trucks/shoot/fats"
                             class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold backdrop-blur hover:bg-white/20">
@@ -74,6 +79,16 @@
                         <input id="licensePlate" name="licensePlate" type="search" th:value="${licensePlate}"
                             placeholder="Search license plate"
                             class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div class="sm:w-56">
+                        <label for="monitorStatus"
+                            class="mb-1 block text-xs font-bold uppercase tracking-wider text-gray-500">Maintenance status</label>
+                        <select id="monitorStatus" name="status"
+                            class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                            <option value="RED" th:selected="${selectedStatus == 'RED'}">Red / Overdue</option>
+                            <option value="YELLOW" th:selected="${selectedStatus == 'YELLOW'}">Yellow / Due Soon</option>
+                            <option value="ALL" th:selected="${selectedStatus == 'ALL'}">All alert statuses</option>
+                        </select>
                     </div>
                     <button type="submit"
                         class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
@@ -237,12 +252,6 @@
                                             KM <i
                                                 th:class="${sort == 'remainingKm' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
                                     </th>
-                                    <th class="px-5 py-3 text-center"><a
-                                            class="inline-flex items-center gap-1 hover:text-blue-600"
-                                            th:href="@{/admin/trucks/fats-oils/monitoring(licensePlate=${licensePlate},sort='requested',direction=${sort == 'requested' and direction == 'asc' ? 'desc' : 'asc'})}">Request
-                                            status <i
-                                                th:class="${sort == 'requested' ? (direction == 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down') : 'fas fa-sort'}"></i></a>
-                                    </th>
                                     <th class="px-5 py-3 text-center">Action</th>
                                 </tr>
                             </thead>
@@ -287,15 +296,6 @@
                                         th:classappend="${row.red} ? ' text-red-600' : ' text-yellow-700'"
                                         th:text="${#numbers.formatDecimal(row.remainingKm, 1, 0)}">0</td>
                                     <td class="px-5 py-4 text-center">
-                                        <span th:if="${row.requested}"
-                                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                                            <i class="fas fa-circle-check"></i>Requested
-                                        </span>
-                                        <span th:unless="${row.requested}"
-                                            class="text-xs font-semibold text-gray-400">Not
-                                            requested</span>
-                                    </td>
-                                    <td class="px-5 py-4 text-center">
                                         <form class="ajax-request-form" method="post"
                                             th:action="@{/admin/trucks/fats-oils/monitoring/requests}">
                                             <input type="hidden" name="selections" th:value="${row.selectionValue}">
@@ -313,16 +313,13 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${rows.empty}">
-                                    <td colspan="10" class="px-5 py-16 text-center">
+                                    <td colspan="9" class="px-5 py-16 text-center">
                                         <div class="mx-auto flex max-w-sm flex-col items-center text-gray-500">
                                             <span
                                                 class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><i
                                                     class="fas fa-circle-check text-2xl"></i></span>
-                                            <div class="font-black text-gray-800 dark:text-white">All trucks are in
-                                                normal
-                                                status</div>
-                                            <div class="mt-1 text-xs">No yellow or red fats/oils service is currently
-                                                required.</div>
+                                            <div class="font-black text-gray-800 dark:text-white">No matching monitoring rows</div>
+                                            <div class="mt-1 text-xs" th:text="${selectedStatus == 'RED'} ? 'No Red / Overdue service currently matches this filter.' : (${selectedStatus == 'YELLOW'} ? 'No Yellow / Due Soon service currently matches this filter.' : 'No yellow or red fats/oils service is currently required.')"></div>
                                         </div>
                                     </td>
                                 </tr>
@@ -400,11 +397,7 @@
                                 </div>
                             </div>
 
-                            <div th:if="${row.requested}"
-                                class="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700">
-                                <i class="fas fa-circle-check"></i>Request submitted
-                            </div>
-                            <form th:unless="${row.requested}" class="ajax-request-form mt-4 space-y-3" method="post"
+                            <form class="ajax-request-form mt-4 space-y-3" method="post"
                                 th:action="@{/admin/trucks/fats-oils/monitoring/requests}">
                                 <input type="hidden" name="selections" th:value="${row.selectionValue}">
                                 <textarea name="reason" required maxlength="1000" rows="2"
@@ -421,8 +414,8 @@
                             <span
                                 class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-100 text-2xl text-emerald-600"><i
                                     class="fas fa-circle-check"></i></span>
-                            <h3 class="mt-4 font-black text-gray-900 dark:text-white">Everything looks good</h3>
-                            <p class="mt-1 text-sm text-gray-500">No yellow or red maintenance status.</p>
+                            <h3 class="mt-4 font-black text-gray-900 dark:text-white">No matching monitoring rows</h3>
+                            <p class="mt-1 text-sm text-gray-500" th:text="${selectedStatus == 'RED'} ? 'No Red / Overdue service currently matches this filter.' : (${selectedStatus == 'YELLOW'} ? 'No Yellow / Due Soon service currently matches this filter.' : 'No yellow or red maintenance status.')"></p>
                         </div>
                     </div>
                 </section>
@@ -441,6 +434,7 @@
                                     <th class="px-5 py-3 text-left">Type</th>
                                     <th class="px-5 py-3 text-left">Requester</th>
                                     <th class="px-5 py-3 text-left">Reason</th>
+                                    <th class="px-5 py-3 text-left">Status</th>
                                     <th class="px-5 py-3 text-left">Created</th>
                                 </tr>
                             </thead>
@@ -452,11 +446,16 @@
                                     <td class="px-5 py-3" th:text="${request.requester.fullName()}"></td>
                                     <td class="max-w-xs whitespace-normal px-5 py-3" th:text="${request.reason ?: '—'}">
                                     </td>
+                                    <td class="px-5 py-3">
+                                        <span class="rounded-full px-3 py-1 text-xs font-bold"
+                                            th:classappend="${request.status.name() == 'APPROVED'} ? ' bg-emerald-50 text-emerald-700' : (${request.status.name() == 'REJECTED'} ? ' bg-red-50 text-red-700' : ' bg-amber-50 text-amber-700')"
+                                            th:text="${request.status}"></span>
+                                    </td>
                                     <td class="px-5 py-3"
                                         th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
                                 </tr>
                                 <tr th:if="${recentRequests.empty}">
-                                    <td colspan="5" class="px-5 py-10 text-center text-gray-500">No monitoring requests
+                                    <td colspan="6" class="px-5 py-10 text-center text-gray-500">No monitoring requests
                                         submitted yet.</td>
                                 </tr>
                             </tbody>
@@ -484,7 +483,7 @@
                     const tbody = document.getElementById('monitoringTableBody');
                     if (!tbody) return;
                     const cellWidths = ['w-5', 'w-32', 'w-24', 'w-20', 'w-24',
-                        'w-24', 'w-24', 'w-28', 'w-24', 'w-36'];
+                        'w-24', 'w-24', 'w-28', 'w-36'];
                     tbody.innerHTML = Array.from({ length: 15 }, () => `
                         <tr class="animate-pulse border-b border-gray-100 dark:border-gray-700">
                             ${cellWidths.map(width => `
@@ -550,6 +549,7 @@
                     const filterForm = document.getElementById('monitoringFilterForm');
                     if (filterForm) {
                         filterForm.elements.licensePlate.value = params.get('licensePlate') || '';
+                        filterForm.elements.status.value = params.get('status') || 'RED';
                         filterForm.elements.sort.value = params.get('sort') || 'requested';
                         filterForm.elements.direction.value = params.get('direction') || 'desc';
                     }
@@ -598,7 +598,9 @@
                     const link = event.target.closest('#monitoringData a[href*="sort="]');
                     if (!link) return;
                     event.preventDefault();
-                    window.history.pushState({}, '', link.href);
+                    const sortUrl = new URL(link.href, window.location.origin);
+                    sortUrl.searchParams.set('status', document.getElementById('monitorStatus')?.value || 'RED');
+                    window.history.pushState({}, '', sortUrl);
                     loadData();
                 });
                 window.addEventListener('popstate', loadData);

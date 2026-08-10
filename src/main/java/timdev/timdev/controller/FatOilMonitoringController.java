@@ -33,23 +33,32 @@ public class FatOilMonitoringController {
     @GetMapping
     public String index(
             @RequestParam(name = "licensePlate", required = false) String licensePlate,
+            @RequestParam(name = "status", defaultValue = "RED") String requestedStatus,
             @RequestParam(name = "sort", defaultValue = "requested") String requestedSort,
             @RequestParam(name = "direction", defaultValue = "desc") String requestedDirection,
             @RequestParam(name = "ajax", defaultValue = "false") boolean ajax,
             Model model) {
         String sort = normalizeSort(requestedSort);
         String direction = "asc".equalsIgnoreCase(requestedDirection) ? "asc" : "desc";
+        String status = normalizeStatus(requestedStatus);
         model.addAttribute("licensePlate", licensePlate == null ? "" : licensePlate.trim());
         model.addAttribute("sort", sort);
         model.addAttribute("direction", direction);
+        model.addAttribute("selectedStatus", status);
         model.addAttribute("dataLoaded", ajax);
         if (ajax) {
-            List<FatOilMonitoringRow> rows = monitoringService.getAlertRows(licensePlate);
-            rows.sort(sortComparator(sort, direction));
+            List<FatOilMonitoringRow> allRows = monitoringService.getAlertRows(licensePlate);
+            List<FatOilMonitoringRow> rows = allRows.stream()
+                    .filter(row -> !row.requested())
+                    .filter(row -> "ALL".equals(status)
+                            || ("RED".equals(status) && row.isRed())
+                            || ("YELLOW".equals(status) && !row.isRed()))
+                    .sorted(sortComparator(sort, direction))
+                    .toList();
             model.addAttribute("rows", rows);
-            model.addAttribute("redCount", rows.stream().filter(FatOilMonitoringRow::isRed).count());
-            model.addAttribute("yellowCount", rows.stream().filter(row -> !row.isRed()).count());
-            model.addAttribute("requestedCount", rows.stream().filter(FatOilMonitoringRow::requested).count());
+            model.addAttribute("redCount", allRows.stream().filter(FatOilMonitoringRow::isRed).count());
+            model.addAttribute("yellowCount", allRows.stream().filter(row -> !row.isRed()).count());
+            model.addAttribute("requestedCount", allRows.stream().filter(FatOilMonitoringRow::requested).count());
             model.addAttribute("recentRequests", monitoringService.getRecentRequests());
             return "fats_oils_monitoring/index :: monitoring-data";
         }
@@ -105,6 +114,11 @@ public class FatOilMonitoringController {
                 "remainingKm", "latestService", "requested").contains(sort)
                 ? sort
                 : "requested";
+    }
+
+    private String normalizeStatus(String status) {
+        String normalized = status == null ? "RED" : status.trim().toUpperCase();
+        return Set.of("RED", "YELLOW", "ALL").contains(normalized) ? normalized : "RED";
     }
 
     private Comparator<FatOilMonitoringRow> sortComparator(String sort, String direction) {
