@@ -31,10 +31,10 @@ public interface FatOilServiceRequestRepository extends JpaRepository<FatOilServ
                         FatOilRequestStatus status,
                         DeductionStatus deductionStatus);
 
-        @EntityGraph(attributePaths = { "truck", "requester", "approvedBy", "rejectedBy" })
+        @EntityGraph(attributePaths = { "truck", "requester", "approvedBy", "rejectedBy", "updatedBy" })
         List<FatOilServiceRequest> findAllByOrderByCreatedAtDesc();
 
         @Override
-        @EntityGraph(attributePaths = { "truck", "requester", "approvedBy", "rejectedBy" })
+        @EntityGraph(attributePaths = { "truck", "requester", "approvedBy", "rejectedBy", "updatedBy" })
         Optional<FatOilServiceRequest> findById(Long id);
 }

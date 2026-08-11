@@ -23,7 +23,7 @@ class FatOilMonitoringServiceTest {
 
     @Test
     void requiresAReasonBeforeCreatingARequest() {
-        assertThatThrownBy(() -> service.createRequest(1L, FatOilRequestType.FATS, new User(), "  "))
+        assertThatThrownBy(() -> service.createRequest(1L, FatOilRequestType.FATS, new User(), "  ", 500.0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Reason is required.");
     }
@@ -31,8 +31,15 @@ class FatOilMonitoringServiceTest {
     @Test
     void limitsReasonLengthToTheDatabaseColumnSize() {
         assertThatThrownBy(() ->
-                service.createRequest(1L, FatOilRequestType.OILS, new User(), "x".repeat(1001)))
+                service.createRequest(1L, FatOilRequestType.OILS, new User(), "x".repeat(1001), 500.0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Reason must be 1000 characters or fewer.");
+    }
+
+    @Test
+    void requiresPositiveKmForNextDestination() {
+        assertThatThrownBy(() -> service.createRequest(1L, FatOilRequestType.OILS, new User(), "reason", 0.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("KM for next destination must be greater than 0.");
     }
 }

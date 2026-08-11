@@ -154,6 +154,21 @@
             submitActionForm(this);
         });
 
+        $(document).on('click', '.request-delete-btn', function (event) {
+            event.preventDefault();
+            if (!window.confirm('Delete this pending request? This action cannot be undone.')) return;
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+            const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+            if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+            $.ajax({ url: $(this).data('delete-url'), method: 'POST', headers })
+                .done(response => {
+                    showNotification('Success', response.message || 'Request deleted.', 'success');
+                    setTimeout(() => window.location.reload(), 500);
+                })
+                .fail(xhr => showNotification('Error', xhr.responseJSON?.message || 'Unable to delete request.', 'error'));
+        });
+
         $(document).on('click', '[data-modal-close]', function (event) {
             event.preventDefault();
             modalHost().empty();

@@ -94,7 +94,8 @@ public class FatOilRequestReportController {
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "10") String size,
                         @RequestParam(defaultValue = "createdAt") String sort,
-                        @RequestParam(defaultValue = "desc") String direction) {
+                        @RequestParam(defaultValue = "desc") String direction,
+                        @AuthenticationPrincipal CustomUserDetails userDetails) {
                 List<FatOilServiceRequest> statusTotalsBase = monitoringService.getRequestReport(
                                 licensePlate, type, null, fromDate, toDate);
                 List<FatOilServiceRequest> filtered = new ArrayList<>(statusTotalsBase.stream()
@@ -122,7 +123,9 @@ public class FatOilRequestReportController {
                 int end = Math.min(start + safeSize, totalElements);
 
                 Map<String, Object> response = new LinkedHashMap<>();
-                response.put("rows", filtered.subList(start, end).stream().map(this::requestRow).toList());
+                Long currentUserId = userDetails == null ? null : userDetails.getUser().getId();
+                response.put("rows", filtered.subList(start, end).stream()
+                                .map(request -> requestRow(request, currentUserId)).toList());
                 response.put("page", safePage);
                 response.put("size", safeSize);
                 response.put("showAll", showAll);
@@ -152,6 +155,13 @@ public class FatOilRequestReportController {
                         case "requester" -> Comparator.comparing(item -> item.getRequester().fullName().toLowerCase());
                         case "reason" -> Comparator.comparing(FatOilServiceRequest::getReason,
                                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+                        case "kmForNextDestination" -> Comparator.comparing(FatOilServiceRequest::getKmForNextDestination,
+                                        Comparator.nullsLast(Double::compareTo));
+                        case "updatedBy" -> Comparator.comparing(
+                                        item -> item.getUpdatedBy() == null ? null : item.getUpdatedBy().fullName(),
+                                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+                        case "updatedAt" -> Comparator.comparing(FatOilServiceRequest::getUpdatedAt,
+                                        Comparator.nullsLast(Comparator.naturalOrder()));
                         case "approvedBy" -> Comparator.comparing(
                                         item -> item.getApprovedBy() == null ? null : item.getApprovedBy().fullName(),
                                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
@@ -168,7 +178,7 @@ public class FatOilRequestReportController {
                 };
         }
 
-        private Map<String, Object> requestRow(FatOilServiceRequest request) {
+        private Map<String, Object> requestRow(FatOilServiceRequest request, Long currentUserId) {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("id", request.getId());
                 row.put("truck", request.getTruck().getLicensePlate());
@@ -176,8 +186,13 @@ public class FatOilRequestReportController {
                 row.put("typeLabel", request.getType().getLabel());
                 row.put("status", request.getStatus().name());
                 row.put("reason", request.getReason());
+                row.put("kmForNextDestination", request.getKmForNextDestination());
                 row.put("requester", request.getRequester().fullName());
                 row.put("createdAt", dateValue(request.getCreatedAt()));
+                row.put("updatedAt", dateValue(request.getUpdatedAt()));
+                row.put("updatedBy", request.getUpdatedBy() == null ? null : request.getUpdatedBy().fullName());
+                row.put("editable", request.getStatus() == FatOilRequestStatus.PENDING
+                                && currentUserId != null && currentUserId.equals(request.getRequester().getId()));
                 row.put("approvedBy", request.getApprovedBy() == null ? null : request.getApprovedBy().fullName());
                 row.put("approvedAt", dateValue(request.getApprovedAt()));
                 row.put("approvalComment", request.getApprovalComment());
@@ -208,6 +223,35 @@ public class FatOilRequestReportController {
                                 .orElseThrow(() -> new IllegalArgumentException("Request not found."));
                 model.addAttribute("request", request);
                 return "fats_oils_monitoring/request-details-modal :: modal";
+        }
+
+        @GetMapping("/requested/{id}/edit-modal")
+        public String getEditModal(@PathVariable Long id,
+                        @AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+                FatOilServiceRequest request = monitoringService.findRequestById(id)
+                                .orElseThrow(() -> new IllegalArgumentException("Request not found."));
+                if (request.getStatus() != FatOilRequestStatus.PENDING
+                                || !request.getRequester().getId().equals(userDetails.getUser().getId())) {
+                        throw new IllegalStateException("You can only edit your own pending request.");
+                }
+                model.addAttribute("request", request);
+                return "fats_oils_monitoring/request-edit-modal :: modal";
+        }
+
+        @PostMapping("/requested/{id}/edit")
+        public ResponseEntity<?> editRequest(@PathVariable Long id,
+                        @RequestParam String reason,
+                        @RequestParam Double kmForNextDestination,
+                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+                monitoringService.updateRequest(id, userDetails.getUser(), reason, kmForNextDestination);
+                return ResponseEntity.ok(Map.of("success", true, "message", "Request updated successfully."));
+        }
+
+        @PostMapping("/requested/{id}/delete")
+        public ResponseEntity<?> deleteRequest(@PathVariable Long id,
+                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+                monitoringService.deleteRequest(id, userDetails.getUser());
+                return ResponseEntity.ok(Map.of("success", true, "message", "Request deleted successfully."));
         }
 
         @PostMapping("/request-pending-and-approve/{id}/approve")

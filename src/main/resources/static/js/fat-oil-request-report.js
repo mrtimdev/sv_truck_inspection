@@ -18,7 +18,7 @@
         function showSkeleton() {
             const cell = '<td class="border border-gray-200 px-4 py-4 dark:border-gray-700"><div class="h-3 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div></td>';
             const placeholderCount = state.size === 'all' ? 8 : Math.min(Number(state.size), 8);
-            $rows.html(Array.from({ length: placeholderCount }, () => `<tr>${ cell.repeat(13) }</tr>`).join(''));
+            $rows.html(Array.from({ length: placeholderCount }, () => `<tr>${ cell.repeat(16) }</tr>`).join(''));
             $('.report-total-card [data-total]').html('<span class="inline-block h-8 w-14 animate-pulse rounded-lg bg-gray-200/70 dark:bg-gray-700"></span>');
             $('#report-range').text('Loading requests...');
         }
@@ -39,12 +39,16 @@
                 buttons += `<button type="button" data-modal-url="${ base }/action-modal?action=approve" class="request-modal-btn inline-flex items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200"><i class="fas fa-check mr-2"></i>Approve</button>`;
                 buttons += `<button type="button" data-modal-url="${ base }/action-modal?action=reject" class="request-modal-btn inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200"><i class="fas fa-times mr-2"></i>Reject</button>`;
             }
+            if (!allowActions && row.editable) {
+                buttons += `<button type="button" data-modal-url="${ base }/edit-modal" class="request-modal-btn inline-flex items-center justify-center rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100"><i class="fas fa-pen mr-2"></i>Edit</button>`;
+                buttons += `<button type="button" data-delete-url="${ base }/delete" class="request-delete-btn inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"><i class="fas fa-trash mr-2"></i>Delete</button>`;
+            }
             return `<div class="flex items-center gap-2">${ buttons }</div>`;
         }
 
         function renderRows(data) {
             if (!data.rows.length) {
-                $rows.html('<tr><td colspan="13" class="px-5 py-16 text-center"><div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-500 dark:bg-blue-950/40"><i class="fas fa-inbox text-2xl"></i></div><p class="mt-4 font-bold text-gray-700 dark:text-gray-200">No requests found</p><p class="mt-1 text-sm text-gray-400">Try changing or clearing the filters.</p></td></tr>');
+                $rows.html('<tr><td colspan="16" class="px-5 py-16 text-center"><div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-500 dark:bg-blue-950/40"><i class="fas fa-inbox text-2xl"></i></div><p class="mt-4 font-bold text-gray-700 dark:text-gray-200">No requests found</p><p class="mt-1 text-sm text-gray-400">Try changing or clearing the filters.</p></td></tr>');
                 return;
             }
             $rows.html(data.rows.map((row, index) => `
@@ -54,8 +58,11 @@
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ escapeHtml(row.typeLabel) }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ statusBadge(row.status) }</td>
                     <td class="max-w-sm border border-gray-200 px-4 py-4 text-gray-700 dark:border-gray-700 dark:text-gray-200">${ textOrDash(row.reason) }</td>
+                    <td class="border border-gray-200 px-4 py-4 text-right font-semibold dark:border-gray-700">${ row.kmForNextDestination == null ? '—' : escapeHtml(Number(row.kmForNextDestination).toLocaleString()) + ' km' }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ escapeHtml(row.requester) }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ escapeHtml(formatDate(row.createdAt)) }</td>
+                    <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ textOrDash(row.updatedBy) }</td>
+                    <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ escapeHtml(formatDate(row.updatedAt)) }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ actionButtons(row) }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ textOrDash(row.approvedBy) }</td>
                     <td class="border border-gray-200 px-4 py-4 dark:border-gray-700">${ escapeHtml(formatDate(row.approvedAt)) }</td>
@@ -137,7 +144,7 @@
                 })
                 .fail((xhr, status) => {
                     if (status === 'abort') return;
-                    $rows.html('<tr><td colspan="13" class="px-5 py-16 text-center text-red-600"><i class="fas fa-triangle-exclamation mr-2"></i>Unable to load requests. Please try again.</td></tr>');
+                    $rows.html('<tr><td colspan="16" class="px-5 py-16 text-center text-red-600"><i class="fas fa-triangle-exclamation mr-2"></i>Unable to load requests. Please try again.</td></tr>');
                 })
                 .always(() => { state.request = null; });
         }

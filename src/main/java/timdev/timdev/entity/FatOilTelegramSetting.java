@@ -36,6 +36,9 @@ public class FatOilTelegramSetting {
     @Column(name = "notify_rejected", nullable = false)
     private boolean notifyRejected = true;
 
+    @Column(name = "allow_action_buttons", nullable = false, columnDefinition = "boolean default true")
+    private boolean allowActionButtons = true;
+
     public Long getId() { return id; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -51,4 +54,6 @@ public class FatOilTelegramSetting {
     public void setNotifyApproved(boolean notifyApproved) { this.notifyApproved = notifyApproved; }
     public boolean isNotifyRejected() { return notifyRejected; }
     public void setNotifyRejected(boolean notifyRejected) { this.notifyRejected = notifyRejected; }
+    public boolean isAllowActionButtons() { return allowActionButtons; }
+    public void setAllowActionButtons(boolean allowActionButtons) { this.allowActionButtons = allowActionButtons; }
 }

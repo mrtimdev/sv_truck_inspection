@@ -36,10 +36,11 @@ public class FatOilTelegramSettingController {
             @RequestParam(defaultValue = "false") boolean notifyRequested,
             @RequestParam(defaultValue = "false") boolean notifyApproved,
             @RequestParam(defaultValue = "false") boolean notifyRejected,
+            @RequestParam(defaultValue = "false") boolean allowActionButtons,
             RedirectAttributes redirectAttributes) {
         try {
             notificationService.save(enabled, botToken, chatId, applicationBaseUrl,
-                    notifyRequested, notifyApproved, notifyRejected);
+                    notifyRequested, notifyApproved, notifyRejected, allowActionButtons);
             redirectAttributes.addFlashAttribute("success", "Telegram notification settings saved.");
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());

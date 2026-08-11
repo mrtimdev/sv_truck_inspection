@@ -43,6 +43,21 @@
                         th:text="${request.reason ?: 'No reason provided.'}"></p>
                 </div>
 
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-gray-800">
+                        <p class="text-xs font-bold uppercase tracking-wider text-gray-400">គីឡូស្នើរត្រូវរត់</p>
+                        <p class="mt-2 font-bold text-gray-900 dark:text-white"
+                            th:text="${request.kmForNextDestination != null ? #numbers.formatDecimal(request.kmForNextDestination, 1, 2) + ' km' : '—'}"></p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-4 dark:bg-gray-800">
+                        <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Last updated</p>
+                        <p class="mt-2 font-bold text-gray-900 dark:text-white"
+                            th:text="${request.updatedAt != null ? #temporals.format(request.updatedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></p>
+                        <p class="mt-1 text-xs text-gray-500" th:if="${request.updatedBy != null}"
+                            th:text="${'By ' + request.updatedBy.fullName()}"></p>
+                    </div>
+                </div>
+
                 <div>
                     <div class="mb-5 flex items-center gap-3">
                         <div class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></div>

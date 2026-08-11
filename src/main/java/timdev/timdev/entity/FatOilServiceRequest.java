@@ -57,6 +57,9 @@ public class FatOilServiceRequest {
     @Column(length = 1000)
     private String reason;
 
+    @Column(name = "km_for_next_destination")
+    private Double kmForNextDestination;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approved_by_id")
     private User approvedBy;
@@ -92,6 +95,13 @@ public class FatOilServiceRequest {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by_id")
+    private User updatedBy;
 
     // Helper methods
     public void approve(User approver, String comment) {
@@ -211,6 +221,15 @@ public class FatOilServiceRequest {
 
     public String getReason() {
         return reason;
+    }
+
+    public Double getKmForNextDestination() { return kmForNextDestination; }
+    public void setKmForNextDestination(Double kmForNextDestination) { this.kmForNextDestination = kmForNextDestination; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public User getUpdatedBy() { return updatedBy; }
+    public void setUpdatedBy(User updatedBy) {
+        this.updatedBy = updatedBy;
+        this.updatedAt = updatedBy == null ? null : LocalDateTime.now();
     }
 
     public String getRejectionReason() {

@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -45,7 +46,7 @@ public class FatOilTelegramNotificationService {
     }
 
     public FatOilTelegramSetting save(boolean enabled, String botToken, String chatId, String applicationBaseUrl,
-            boolean notifyRequested, boolean notifyApproved, boolean notifyRejected) {
+            boolean notifyRequested, boolean notifyApproved, boolean notifyRejected, boolean allowActionButtons) {
         FatOilTelegramSetting setting = getSetting();
         String normalizedToken = botToken == null ? "" : botToken.trim();
         if (!normalizedToken.isEmpty()) {
@@ -77,37 +78,119 @@ public class FatOilTelegramNotificationService {
         setting.setNotifyRequested(notifyRequested);
         setting.setNotifyApproved(notifyApproved);
         setting.setNotifyRejected(notifyRejected);
+        setting.setAllowActionButtons(allowActionButtons);
         return repository.save(setting);
     }
 
     public void notifyRequested(FatOilServiceRequest request) {
         FatOilTelegramSetting setting = activeSetting();
-        if (setting == null || !setting.isNotifyRequested()) return;
-        String baseUrl = setting.getApplicationBaseUrl() + "/admin/trucks/fats-oils/request-pending-and-approve";
-        String keyboard = keyboard(List.of(
-                Map.of("text", "✅ Approve", "url", baseUrl + "?openRequest=" + request.getId() + "&action=approve"),
-                Map.of("text", "❌ Reject", "url", baseUrl + "?openRequest=" + request.getId() + "&action=reject")));
-        queueAfterCommit(setting, "🟡 NEW FATS/OILS REQUEST\n\n" + requestSummary(request)
-                + "\nRequested by: " + request.getRequester().fullName()
-                + "\nReason: " + safe(request.getReason()), keyboard, null, request.getId());
+        if (setting == null || !setting.isNotifyRequested())
+            return;
+        queueAfterCommit(setting, requestMessage(request), actionKeyboard(setting, request, true),
+                null, request.getId());
     }
 
     public void notifyApproved(FatOilServiceRequest request) {
         FatOilTelegramSetting setting = activeSetting();
-        if (setting == null || !setting.isNotifyApproved()) return;
-        queueAfterCommit(setting, "✅ FATS/OILS REQUEST APPROVED\n\n" + requestSummary(request)
-                + "\nApproved by: " + request.getApprovedBy().fullName()
-                + "\nComment: " + safe(request.getApprovalComment()), viewKeyboard(setting, request),
+        if (setting == null || !setting.isNotifyApproved())
+            return;
+        boolean typeGreasing = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS;
+        queueAfterCommit(setting,
+                "✅ " + (typeGreasing ? "GREASING" : "ENGINE OIL CHANGE") + " REQUEST APPROVED\n\n"
+                        + requestSummary(request)
+                        + "\nApproved by: " + request.getApprovedBy().fullName()
+                        + "\nComment: " + safe(request.getApprovalComment()),
+                actionKeyboard(setting, request, false),
                 request.getTelegramMessageId(), null);
     }
 
     public void notifyRejected(FatOilServiceRequest request) {
         FatOilTelegramSetting setting = activeSetting();
-        if (setting == null || !setting.isNotifyRejected()) return;
-        queueAfterCommit(setting, "❌ FATS/OILS REQUEST REJECTED\n\n" + requestSummary(request)
-                + "\nRejected by: " + request.getRejectedBy().fullName()
-                + "\nReason: " + safe(request.getRejectionReason()), viewKeyboard(setting, request),
+        if (setting == null || !setting.isNotifyRejected())
+            return;
+        boolean typeGreasing = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS;
+        queueAfterCommit(setting,
+                "❌ " + (typeGreasing ? "GREASING" : "ENGINE OIL CHANGE") + " REQUEST REJECTED\n\n"
+                        + requestSummary(request)
+                        + "\nRejected by: " + request.getRejectedBy().fullName()
+                        + "\nReason: " + safe(request.getRejectionReason()),
+                actionKeyboard(setting, request, false),
                 request.getTelegramMessageId(), null);
+    }
+
+    public void notifyUpdated(FatOilServiceRequest request) {
+        FatOilTelegramSetting setting = activeSetting();
+        if (setting == null || !setting.isNotifyRequested())
+            return;
+        queueAfterCommit(setting, requestMessage(request), actionKeyboard(setting, request, true),
+                request.getTelegramMessageId(), null);
+    }
+
+    public void notifyDeleted(FatOilServiceRequest request, timdev.timdev.entity.User deletedBy) {
+        FatOilTelegramSetting setting = activeSetting();
+        if (setting == null || !setting.isNotifyRequested())
+            return;
+        request.setUpdatedBy(deletedBy);
+        queueAfterCommit(setting, deletedRequestMessage(request), null, request.getTelegramMessageId(), null);
+    }
+
+    private String deletedRequestMessage(FatOilServiceRequest request) {
+        boolean greasing = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS;
+        String title = greasing
+                ? "Request Deleted Greasing បាញ់ខ្លាញ់"
+                : "Request Deleted Engine Oil Change ប្តូរប្រេងម៉ាស៊ីន";
+        return "<b>" + title + "</b>\n"
+                + "━━━━━━━━━━━━━━━━━━\n"
+                + ". <b>លេខឡាន:</b> " + safe(request.getTruck().getLicensePlate()) + "\n"
+                + ". <b>ផ្នែកគ្រប់គ្រង:</b> " + safe(request.getTruck().getGroupName()) + "\n"
+                + ". <b>គីឡូដែលលើស:</b> " + number(requestRemainingKm(request)) + "\n"
+                + ". <b>គីឡូស្នើរត្រូវរត់:</b> " + number(request.getKmForNextDestination())
+                + " គីឡូម៉ែត្រ\n"
+                + ". <b>ហេតុផល:</b> " + safe(request.getReason()) + "\n"
+                + "━━━━━━━━━━━━━━━━━━\n"
+                + ". <b>លុបដោយ:</b> " + safe(request.getUpdatedBy().fullName()) + "\n"
+                + ". <b>ពេលវេលាលុប:</b> "
+                + request.getUpdatedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a"));
+    }
+
+    private String requestMessage(FatOilServiceRequest request) {
+        String serviceTitle = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS
+                ? "Greasing បាញ់ខ្លាញ់"
+                : "Greasing ប្តូរប្រេងម៉ាស៊ីន";
+        String serviceLabel = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS
+                ? "Greasing បាញ់ខ្លាញ់"
+                : "Engine Oil Change ប្តូរប្រេងម៉ាស៊ីន";
+        StringBuilder message = new StringBuilder("🔔 ").append(serviceTitle).append("\n\n")
+                .append("ស្នើរដោយ: ").append(safe(request.getRequester().fullName()))
+                .append("\nលេខឡាន: ").append(safe(request.getTruck().getLicensePlate()))
+                .append("\nប្រភេទការថែទាំ: ").append(serviceLabel)
+                .append("\nគីឡូដែលលើស: ").append(number(requestRemainingKm(request)))
+                .append("\nឡានខាងផ្នែកណាគ្រប់គ្រង: ").append(safe(request.getTruck().getGroupName()))
+                .append("\nហេតុផល: ").append(safe(request.getReason()))
+                .append("\nគីឡូស្នើរត្រូវរត់: ").append(number(request.getKmForNextDestination()))
+                .append(" គីឡូម៉ែត្រ");
+        if (request.getUpdatedBy() != null && request.getUpdatedAt() != null) {
+            message.append("\nកែប្រែដោយ: ").append(safe(request.getUpdatedBy().fullName()))
+                    .append("\nកែប្រែនៅ: ")
+                    .append(request.getUpdatedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a")));
+        }
+        return message.toString();
+    }
+
+    private String approvalKeyboard(FatOilTelegramSetting setting, FatOilServiceRequest request) {
+        String baseUrl = setting.getApplicationBaseUrl()
+                + "/admin/trucks/fats-oils/request-pending-and-approve";
+        return keyboard(List.of(
+                Map.of("text", "✅ Approve", "url", baseUrl + "?openRequest=" + request.getId() + "&action=approve"),
+                Map.of("text", "❌ Reject", "url", baseUrl + "?openRequest=" + request.getId() + "&action=reject")));
+    }
+
+    private String actionKeyboard(FatOilTelegramSetting setting, FatOilServiceRequest request,
+            boolean pendingActions) {
+        if (!setting.isAllowActionButtons()) {
+            return null;
+        }
+        return pendingActions ? approvalKeyboard(setting, request) : viewKeyboard(setting, request);
     }
 
     private FatOilTelegramSetting activeSetting() {
@@ -119,11 +202,32 @@ public class FatOilTelegramNotificationService {
     }
 
     private String requestSummary(FatOilServiceRequest request) {
-        return "Truck: " + request.getTruck().getLicensePlate() + "\nService: " + request.getType().getLabel();
+        return "Truck: " + safe(request.getTruck().getLicensePlate()) + "\nService: "
+                + safe(request.getType().getLabel());
     }
 
     private String safe(String value) {
-        return value == null || value.isBlank() ? "—" : value;
+        return html(value == null || value.isBlank() ? "—" : value);
+    }
+
+    private double requestRemainingKm(FatOilServiceRequest request) {
+        Double value = request.getType() == timdev.timdev.enums.FatOilRequestType.FATS
+                ? request.getTruck().getKmFatsBalance()
+                : request.getTruck().getKmOilsBalance();
+        return value == null ? 0 : value;
+    }
+
+    private String number(Double value) {
+        if (value == null)
+            return "0";
+        return value == Math.rint(value) ? String.format(java.util.Locale.US, "%.0f", value)
+                : String.format(java.util.Locale.US, "%.2f", value);
+    }
+
+    private String html(String value) {
+        return value == null ? ""
+                : value.replace("&", "&amp;").replace("<", "&lt;")
+                        .replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private String viewKeyboard(FatOilTelegramSetting setting, FatOilServiceRequest request) {
@@ -146,7 +250,10 @@ public class FatOilTelegramNotificationService {
                 replyMarkup, replyToMessageId, captureMessageForRequestId);
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { sender.run(); }
+                @Override
+                public void afterCommit() {
+                    sender.run();
+                }
             });
         } else {
             sender.run();
@@ -158,7 +265,9 @@ public class FatOilTelegramNotificationService {
         try {
             StringBuilder body = new StringBuilder("chat_id=").append(encode(chatId))
                     .append("&text=").append(encode(message))
-                    .append("&reply_markup=").append(encode(replyMarkup));
+                    .append("&parse_mode=HTML");
+            if (replyMarkup != null)
+                body.append("&reply_markup=").append(encode(replyMarkup));
             if (replyToMessageId != null) {
                 String replyParameters = objectMapper.writeValueAsString(Map.of("message_id", replyToMessageId));
                 body.append("&reply_parameters=").append(encode(replyParameters));

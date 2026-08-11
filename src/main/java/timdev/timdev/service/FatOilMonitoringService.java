@@ -93,6 +93,7 @@ public class FatOilMonitoringService {
             throw new IllegalStateException("This request has already been decided.");
         }
         request.approve(approver, normalizedComment);
+        request.setUpdatedBy(approver);
         requestRepository.save(request);
         telegramNotificationService.notifyApproved(request);
     }
@@ -111,18 +112,21 @@ public class FatOilMonitoringService {
             throw new IllegalStateException("This request has already been decided.");
         }
         request.reject(rejector, reason.trim());
+        request.setUpdatedBy(rejector);
         requestRepository.save(request);
         telegramNotificationService.notifyRejected(request);
     }
 
     @Transactional
-    public boolean createRequest(Long truckId, FatOilRequestType type, User requester, String reason) {
+    public boolean createRequest(Long truckId, FatOilRequestType type, User requester, String reason,
+            Double kmForNextDestination) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Reason is required.");
         }
         if (reason.trim().length() > 1000) {
             throw new IllegalArgumentException("Reason must be 1000 characters or fewer.");
         }
+        validateKmForNextDestination(kmForNextDestination);
         Truck truck = truckRepository.findById(truckId)
                 .orElseThrow(() -> new IllegalArgumentException("Truck not found."));
         FatOilMonitoringRow current = rowFor(truck, type);
@@ -139,9 +143,54 @@ public class FatOilMonitoringService {
         request.setLatestReportId(current.latestReportId());
         request.setRequester(requester);
         request.setReason(reason.trim());
+        request.setKmForNextDestination(kmForNextDestination);
         requestRepository.saveAndFlush(request);
         telegramNotificationService.notifyRequested(request);
         return true;
+    }
+
+    @Transactional
+    public void updateRequest(Long requestId, User user, String reason, Double kmForNextDestination) {
+        String normalizedReason = validateReason(reason);
+        validateKmForNextDestination(kmForNextDestination);
+        FatOilServiceRequest request = editableRequest(requestId, user);
+        request.setReason(normalizedReason);
+        request.setKmForNextDestination(kmForNextDestination);
+        request.setUpdatedBy(user);
+        requestRepository.saveAndFlush(request);
+        telegramNotificationService.notifyUpdated(request);
+    }
+
+    @Transactional
+    public void deleteRequest(Long requestId, User user) {
+        FatOilServiceRequest request = editableRequest(requestId, user);
+        telegramNotificationService.notifyDeleted(request, user);
+        requestRepository.delete(request);
+    }
+
+    private FatOilServiceRequest editableRequest(Long requestId, User user) {
+        FatOilServiceRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Request not found."));
+        if (request.getStatus() != FatOilRequestStatus.PENDING) {
+            throw new IllegalStateException("Only pending requests can be changed.");
+        }
+        if (user == null || request.getRequester() == null
+                || !request.getRequester().getId().equals(user.getId())) {
+            throw new IllegalStateException("You can only change your own request.");
+        }
+        return request;
+    }
+
+    private String validateReason(String reason) {
+        if (reason == null || reason.isBlank()) throw new IllegalArgumentException("Reason is required.");
+        if (reason.trim().length() > 1000) throw new IllegalArgumentException("Reason must be 1000 characters or fewer.");
+        return reason.trim();
+    }
+
+    private void validateKmForNextDestination(Double km) {
+        if (km == null || !Double.isFinite(km) || km <= 0) {
+            throw new IllegalArgumentException("KM for next destination must be greater than 0.");
+        }
     }
 
     private FatOilMonitoringRow rowFor(Truck truck, FatOilRequestType type) {

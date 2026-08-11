@@ -69,6 +69,7 @@ public class FatOilMonitoringController {
     public Object submitRequests(
             @RequestParam(name = "selections", required = false) List<String> selections,
             @RequestParam(name = "reason", required = false) String reason,
+            @RequestParam(name = "kmForNextDestination", required = false) Double kmForNextDestination,
             @RequestHeader(name = "X-Requested-With", required = false) String requestedWith,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             RedirectAttributes redirectAttributes) {
@@ -87,7 +88,7 @@ public class FatOilMonitoringController {
                 String[] values = selection.split(":", 2);
                 FatOilRequestType type = FatOilRequestType.valueOf(values[0]);
                 Long truckId = Long.valueOf(values[1]);
-                if (monitoringService.createRequest(truckId, type, userDetails.getUser(), reason)) {
+                if (monitoringService.createRequest(truckId, type, userDetails.getUser(), reason, kmForNextDestination)) {
                     created++;
                 } else {
                     skipped++;
