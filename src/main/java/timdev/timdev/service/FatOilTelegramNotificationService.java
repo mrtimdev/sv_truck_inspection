@@ -142,7 +142,8 @@ public class FatOilTelegramNotificationService {
         return "<b>" + title + "</b>\n"
                 + "━━━━━━━━━━━━━━━━━━\n"
                 + ". <b>លេខឡាន:</b> " + safe(request.getTruck().getLicensePlate()) + "\n"
-                + ". <b>ផ្នែកគ្រប់គ្រង:</b> " + safe(request.getTruck().getGroupName()) + "\n"
+                + ". <b>ឡានគ្រប់គ្រងដោយយានដ្ឋាន:</b> " + safe(resolveGroupLabel(request.getTruck().getGroupName()))
+                + "\n"
                 + ". <b>គីឡូដែលលើស:</b> " + number(requestRemainingKm(request)) + "\n"
                 + ". <b>គីឡូស្នើរត្រូវរត់:</b> " + number(request.getKmForNextDestination())
                 + " គីឡូម៉ែត្រ\n"
@@ -151,6 +152,16 @@ public class FatOilTelegramNotificationService {
                 + ". <b>លុបដោយ:</b> " + safe(request.getUpdatedBy().fullName()) + "\n"
                 + ". <b>ពេលវេលាលុប:</b> "
                 + request.getUpdatedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a"));
+    }
+
+    private String resolveGroupLabel(String groupName) {
+        if ("រថយន្តផ្នែកការរ៉ាស់ព្រៃស".equals(groupName)) {
+            return "យានដ្ឋានព្រៃស";
+        }
+        if ("រថយន្តផ្នែកការរ៉ាស់បាគូ".equals(groupName)) {
+            return "យានដ្ឋានបាគូ";
+        }
+        return groupName;
     }
 
     private String requestMessage(FatOilServiceRequest request) {
@@ -165,7 +176,8 @@ public class FatOilTelegramNotificationService {
                 .append("\nលេខឡាន: ").append(safe(request.getTruck().getLicensePlate()))
                 .append("\nប្រភេទការថែទាំ: ").append(serviceLabel)
                 .append("\nគីឡូដែលលើស: ").append(number(requestRemainingKm(request)))
-                .append("\nឡានខាងផ្នែកណាគ្រប់គ្រង: ").append(safe(request.getTruck().getGroupName()))
+                .append("\nឡានគ្រប់គ្រងដោយយានដ្ឋាន: ")
+                .append(safe(resolveGroupLabel(request.getTruck().getGroupName())))
                 .append("\nហេតុផល: ").append(safe(request.getReason()))
                 .append("\nគីឡូស្នើរត្រូវរត់: ").append(number(request.getKmForNextDestination()))
                 .append(" គីឡូម៉ែត្រ");
