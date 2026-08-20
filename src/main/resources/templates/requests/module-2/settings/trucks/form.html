@@ -6,7 +6,7 @@
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Request Settings')}">
     <th:block th:fragment="content">
-        <div class="mx-auto lg:px-4">
+        <div class="mx-auto">
             <div class="flex justify-start items-center gap-2 mb-6">
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200"
                     th:text="${truck.id != null} ? 'Edit Truck' : 'Add Truck'">Add Truck</h1>

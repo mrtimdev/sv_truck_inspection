@@ -32,7 +32,7 @@
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
     <th:block th:fragment="content">
         <div class="">
-            <div class="mx-auto lg:px-4"
+            <div class="mx-auto"
                 x-data="{ statusModalOpen: false, statusTruckId: '', statusTruckPlate: '', statusValue: 'OPERATE' }"
                 @keydown.escape.window="statusModalOpen = false">
 
