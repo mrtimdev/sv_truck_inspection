@@ -35,13 +35,15 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import timdev.timdev.enums.OilStatus;
 import timdev.timdev.enums.TruckSize;
+import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.listener.AuditListener;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
+
 @Entity
 @Table(name = "trucks")
-@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 @Audited
 @EntityListeners(AuditListener.class)
 public class Truck {
@@ -62,10 +64,12 @@ public class Truck {
     @Column(name = "group_name", nullable = true)
     private String groupName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "truck_status", nullable = false, length = 30, columnDefinition = "varchar(30) default 'OPERATE'")
+    private TruckStatus truckStatus = TruckStatus.OPERATE;
+
     @Column(name = "year_of_manufacture", nullable = true)
     private String yearOfManufacture;
-
-    
 
     @Column(nullable = false)
     private Double literQuantityOfFats = 0.0;
@@ -157,23 +161,31 @@ public class Truck {
     @OneToOne(mappedBy = "truck", fetch = FetchType.LAZY)
     private Driver driver;
 
-
     // ✅ Get latest inspection
     // public Optional<Inspection> getLatestInspection() {
-    //     return inspections.stream()
-    //             .sorted(Comparator.comparing(Inspection::getExpiredDate,
-    //                     Comparator.nullsLast(Comparator.reverseOrder())))
-    //             .findFirst();
+    // return inspections.stream()
+    // .sorted(Comparator.comparing(Inspection::getExpiredDate,
+    // Comparator.nullsLast(Comparator.reverseOrder())))
+    // .findFirst();
     // }
 
-
-    @Column(name = "created_at", updatable = false, nullable = false)
+    @Column(name = "created_at", updatable = false, nullable = true)
     @CreatedDate
     private LocalDateTime createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = true)
     private LocalDateTime updatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", updatable = false, nullable = true)
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+    private User createdBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by", nullable = true)
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+    private User updatedBy;
 
     // Optionally store the selected setting directly
     @ManyToOne
@@ -233,7 +245,6 @@ public class Truck {
     @JsonManagedReference
     @JsonIgnoreProperties("truck")
     private List<TruckDistance> distances = new ArrayList<>();
-    
 
     public List<TruckDistance> getDistances() {
         return distances;
@@ -264,13 +275,13 @@ public class Truck {
     private void calculateCurrentKm() {
         if (this.distances != null && !this.distances.isEmpty()) {
             this.currentKm = this.distances.stream()
-                .mapToDouble(TruckDistance::getDistance)
-                .sum();
+                    .mapToDouble(TruckDistance::getDistance)
+                    .sum();
         } else {
             this.currentKm = 0.0;
         }
     }
-    
+
     // // Alternatively, you can use a method to update when distances change
     public void addDistance(TruckDistance distance) {
         if (this.distances == null) {
@@ -280,7 +291,7 @@ public class Truck {
         this.distances.add(distance);
         calculateCurrentKm(); // Recalculate after adding
     }
-    
+
     public void removeDistance(TruckDistance distance) {
         if (this.distances != null) {
             this.distances.remove(distance);
@@ -288,7 +299,6 @@ public class Truck {
             calculateCurrentKm(); // Recalculate after removing
         }
     }
-
 
     @OneToMany(mappedBy = "truck", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @JsonManagedReference
@@ -306,8 +316,6 @@ public class Truck {
         this.truckOilsReports = truckOilsReports;
     }
 
-
-
     @Transient
     private TruckOilsReport lastOilsReport;
 
@@ -321,9 +329,6 @@ public class Truck {
     public TruckOilsReport getTruckOilsReport() {
         return lastOilsReport;
     }
-
-    
-    
 
     @Transient
     private TruckFatsReport lastFatsReport;
@@ -339,7 +344,6 @@ public class Truck {
         return lastFatsReport;
     }
 
-
     @PostLoad
     private void populateLastFatsAndOilsReport() {
         this.lastFatsReport = getLastFatsReport();
@@ -347,9 +351,8 @@ public class Truck {
     }
     // @PostLoad
     // private void populateLastOilsReport() {
-    //     this.lastOilsReport = getLastOilsReport();
+    // this.lastOilsReport = getLastOilsReport();
     // }
-
 
     public List<TruckFatsReport> getTruckFatsReports() {
         return truckFatsReports;
@@ -375,35 +378,27 @@ public class Truck {
         this.nextOilsRange = nextOilsRange;
     }
 
-
-
-
-    public Double getKmFatsBalance()
-    {
+    public Double getKmFatsBalance() {
         Double nextRange = this.lastFatsReport == null ? null : this.lastFatsReport.getNextRange();
         return getKmFatsBalance(currentKm, nextRange);
     }
 
-    public Double getKmFatsBalance(Double currentKmAtDate, Double nextRangeAtDate)
-    {
+    public Double getKmFatsBalance(Double currentKmAtDate, Double nextRangeAtDate) {
         Double targetKm = nextRangeAtDate != null ? nextRangeAtDate : this.kmForFatsShoot;
         return calculateKmBalance(targetKm, currentKmAtDate);
     }
 
-    public Double getKmOilsBalance()
-    {
+    public Double getKmOilsBalance() {
         Double nextRange = this.lastOilsReport == null ? null : this.lastOilsReport.getNextRange();
         return getKmOilsBalance(currentKm, nextRange);
     }
 
-    public Double getKmOilsBalance(Double currentKmAtDate, Double nextRangeAtDate)
-    {
+    public Double getKmOilsBalance(Double currentKmAtDate, Double nextRangeAtDate) {
         Double targetKm = nextRangeAtDate != null ? nextRangeAtDate : this.kmForOilsChange;
         return calculateKmBalance(targetKm, currentKmAtDate);
     }
 
-    private Double calculateKmBalance(Double targetKm, Double currentKmValue)
-    {
+    private Double calculateKmBalance(Double targetKm, Double currentKmValue) {
         double target = targetKm == null ? 0.0 : targetKm;
         double current = currentKmValue == null ? 0.0 : currentKmValue;
         return BigDecimal.valueOf(target - current)
@@ -431,30 +426,36 @@ public class Truck {
         this.lastFatsReport = lastFatsReport;
     }
 
-
     public boolean isExpired() {
-        if (expiredDate == null) return false;
+        if (expiredDate == null)
+            return false;
         return expiredDate.isBefore(LocalDate.now()) || expiredDate.isEqual(LocalDate.now());
     }
 
-
     public long expiredDurationDays() {
-        if (expiredDate == null) return 0;
+        if (expiredDate == null)
+            return 0;
         return ChronoUnit.DAYS.between(LocalDate.now(), expiredDate) + 1;
     }
 
     public String expiredDurationText() {
-        if (expiredDate == null) return "No expiration date";
+        if (expiredDate == null)
+            return "No expiration date";
         long days = expiredDurationDays();
-        if (days > 0) return days + " days left";
-        else if (days < 0) return Math.abs(days) + " days expired";
-        else return "Expires today";
+        if (days > 0)
+            return days + " days left";
+        else if (days < 0)
+            return Math.abs(days) + " days expired";
+        else
+            return "Expires today";
     }
 
     public String expiredColor() {
         long days = expiredDurationDays();
-        if (days <= 31) return "bg-red-500 dark:bg-red-700 text-white"; // less than or equal 31 days
-        else if (days <= 90) return "bg-yellow-500 dark:bg-yellow-600 text-white"; // 32-90 days
+        if (days <= 31)
+            return "bg-red-500 dark:bg-red-700 text-white"; // less than or equal 31 days
+        else if (days <= 90)
+            return "bg-yellow-500 dark:bg-yellow-600 text-white"; // 32-90 days
         return ""; // more than 90 days → normal
     }
 
@@ -470,7 +471,6 @@ public class Truck {
         this.lastOilsReport = lastOilsReport;
     }
 
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -485,6 +485,22 @@ public class Truck {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(User createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public User getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(User updatedBy) {
+        this.updatedBy = updatedBy;
     }
 
     public FatsOilsSetting getSetting() {
@@ -543,10 +559,9 @@ public class Truck {
         this.literQuantityOfOils = literQuantityOfOils;
     }
 
-
     @Transient
     public String getCurrentKmFormat() {
-        return String.format("%,.2f km", currentKm); 
+        return String.format("%,.2f km", currentKm);
     }
 
     public String getModelName() {
@@ -565,6 +580,14 @@ public class Truck {
         this.groupName = groupName;
     }
 
+    public TruckStatus getTruckStatus() {
+        return truckStatus == null ? TruckStatus.OPERATE : truckStatus;
+    }
+
+    public void setTruckStatus(TruckStatus truckStatus) {
+        this.truckStatus = truckStatus;
+    }
+
     public String getYearOfManufacture() {
         return yearOfManufacture;
     }
@@ -572,8 +595,5 @@ public class Truck {
     public void setYearOfManufacture(String yearOfManufacture) {
         this.yearOfManufacture = yearOfManufacture;
     }
-
-
-
 
 }

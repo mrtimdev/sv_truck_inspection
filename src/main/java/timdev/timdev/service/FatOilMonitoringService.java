@@ -45,7 +45,8 @@ public class FatOilMonitoringService {
             addOilsRow(rows, truck);
         }
         rows.sort(Comparator
-                .comparing(FatOilMonitoringRow::isRed).reversed()
+                .comparingInt(this::monitoringPriority)
+                .thenComparingDouble(FatOilMonitoringRow::remainingKm)
                 .thenComparing(row -> row.truck().getLicensePlate())
                 .thenComparing(FatOilMonitoringRow::type));
         return rows;
@@ -204,12 +205,9 @@ public class FatOilMonitoringService {
     }
 
     private void addFatsRow(List<FatOilMonitoringRow> rows, Truck truck) {
-        double balance = valueOrZero(truck.getKmFatsBalance());
-        Double threshold = fatsWarningKm(truck);
-        if (threshold == null) {
-            return;
-        }
-        if (balance > threshold) {
+        Double balance = truck.getKmFatsBalance();
+        int priority = getFatsPriority(truck);
+        if (priority > 2) {
             return;
         }
         TruckFatsReport latest = fatsReportRepository.findTopByTruckIdOrderByIdDesc(truck.getId()).orElse(null);
@@ -217,7 +215,7 @@ public class FatOilMonitoringService {
         rows.add(new FatOilMonitoringRow(
                 truck,
                 FatOilRequestType.FATS,
-                balance < threshold ? "red" : "yellow",
+                priority == 1 ? "red" : "yellow",
                 balance,
                 truck.getKmForFatsShoot(),
                 latestReportId,
@@ -226,8 +224,9 @@ public class FatOilMonitoringService {
     }
 
     private void addOilsRow(List<FatOilMonitoringRow> rows, Truck truck) {
-        double balance = valueOrZero(truck.getKmOilsBalance());
-        if (balance > 500.0) {
+        Double balance = truck.getKmOilsBalance();
+        int priority = getOilsPriority(truck);
+        if (priority > 2) {
             return;
         }
         TruckOilsReport latest = oilsReportRepository.findTopByTruckIdOrderByIdDesc(truck.getId()).orElse(null);
@@ -235,7 +234,7 @@ public class FatOilMonitoringService {
         rows.add(new FatOilMonitoringRow(
                 truck,
                 FatOilRequestType.OILS,
-                balance < 0 || Double.compare(balance, 500.0) == 0 ? "red" : "yellow",
+                priority == 1 ? "red" : "yellow",
                 balance,
                 truck.getKmForOilsChange(),
                 latestReportId,
@@ -248,18 +247,23 @@ public class FatOilMonitoringService {
                 truckId, type, latestReportId).map(FatOilServiceRequest::getStatus).orElse(null);
     }
 
-    private Double fatsWarningKm(Truck truck) {
-        double interval = valueOrZero(truck.getKmForFatsShoot());
-        if (Double.compare(interval, 4000.0) == 0) {
-            return 500.0;
-        }
-        if (Double.compare(interval, 2500.0) == 0 || Double.compare(interval, 3500.0) == 0) {
-            return 200.0;
-        }
-        return null;
+    private int getFatsPriority(Truck truck) {
+        Double balance = truck.getKmFatsBalance();
+        if (balance == null) return 4;
+        if (balance < 0) return 1;
+        if (balance <= 500) return 2;
+        return 3;
     }
 
-    private double valueOrZero(Double value) {
-        return value == null ? 0.0 : value;
+    private int getOilsPriority(Truck truck) {
+        Double balance = truck.getKmOilsBalance();
+        if (balance == null) return 4;
+        if (balance < 0) return 1;
+        if (balance <= 500) return 2;
+        return 3;
+    }
+
+    private int monitoringPriority(FatOilMonitoringRow row) {
+        return row.isRed() ? 1 : 2;
     }
 }

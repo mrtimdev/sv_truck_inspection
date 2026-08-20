@@ -33,7 +33,7 @@ public class TruckRequestDTO {
     @Nullable
     private String modelName;
 
-    @Nullable
+    @NotBlank(message = "Group name is required")
     private String groupName;
 
     @Nullable

@@ -34,7 +34,7 @@ public class FatOilMonitoringController {
     public String index(
             @RequestParam(name = "licensePlate", required = false) String licensePlate,
             @RequestParam(name = "status", defaultValue = "RED") String requestedStatus,
-            @RequestParam(name = "sort", defaultValue = "requested") String requestedSort,
+            @RequestParam(name = "sort", defaultValue = "status") String requestedSort,
             @RequestParam(name = "direction", defaultValue = "desc") String requestedDirection,
             @RequestParam(name = "ajax", defaultValue = "false") boolean ajax,
             Model model) {
@@ -114,7 +114,7 @@ public class FatOilMonitoringController {
         return Set.of("truck", "type", "status", "interval", "currentKm",
                 "remainingKm", "latestService", "requested").contains(sort)
                 ? sort
-                : "requested";
+                : "status";
     }
 
     private String normalizeStatus(String status) {
@@ -145,6 +145,7 @@ public class FatOilMonitoringController {
             comparator = comparator.reversed();
         }
         return comparator
+                .thenComparingDouble(FatOilMonitoringRow::remainingKm)
                 .thenComparing(row -> row.truck().getLicensePlate(),
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
                 .thenComparing(FatOilMonitoringRow::type);

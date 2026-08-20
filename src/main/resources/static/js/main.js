@@ -8,6 +8,50 @@ document.addEventListener("DOMContentLoaded", function () {
     const overlay = document.getElementById('sidebarOverlay');
     const mainContent = document.getElementById('main-content');
     const sidebarIcon = document.getElementById("sidebarIcon");
+    const sidebarPanel = sidebar?.querySelector('.sidebar-panel');
+
+    // Keep the page content aligned with the user-resized sidebar.
+    if (sidebarPanel) {
+        const minSidebarWidth = 220;
+        const maxSidebarWidth = 380;
+        const sidebarGap = 24;
+        let resizeFrame;
+
+        try {
+            const savedWidth = Number(localStorage.getItem('adminSidebarWidth'));
+            if (Number.isFinite(savedWidth) && savedWidth >= minSidebarWidth && savedWidth <= maxSidebarWidth) {
+                sidebarPanel.style.width = `${savedWidth}px`;
+            }
+        } catch (error) {
+            // Storage can be unavailable in private browsing; resizing still works.
+        }
+
+        const syncSidebarWidth = () => {
+            cancelAnimationFrame(resizeFrame);
+            resizeFrame = requestAnimationFrame(() => {
+                const width = Math.round(sidebarPanel.getBoundingClientRect().width);
+                document.documentElement.style.setProperty(
+                    '--sidebar-content-offset',
+                    `${width + sidebarGap}px`
+                );
+
+                try {
+                    localStorage.setItem('adminSidebarWidth', String(width));
+                } catch (error) {
+                    // Ignore storage errors without disabling the resize feature.
+                }
+            });
+        };
+
+        syncSidebarWidth();
+
+        if ('ResizeObserver' in window) {
+            const sidebarResizeObserver = new ResizeObserver(syncSidebarWidth);
+            sidebarResizeObserver.observe(sidebarPanel);
+        } else {
+            window.addEventListener('resize', syncSidebarWidth, { passive: true });
+        }
+    }
     
     if (window.innerWidth < 640) {
         localStorage.setItem("sidebarOpen", "false");

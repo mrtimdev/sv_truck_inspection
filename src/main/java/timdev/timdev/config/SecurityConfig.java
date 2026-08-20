@@ -80,8 +80,9 @@ public class SecurityConfig {
                                                 // Web page permissions
                                                 .requestMatchers("/admin/dashboard", "/dashboard/**")
                                                 .hasAuthority("DASHBOARD_FATS_OILS")
-                                                .requestMatchers("/admin/trucks/shoot/fats", "/admin/trucks/fats/shoot")
-                                                .hasAuthority("TRUCK_FATS_SHOOT")
+                                                .requestMatchers("/admin/trucks/shoot/fats", "/admin/trucks/fats/shoot",
+                                                                "/admin/trucks/status", "/admin/trucks/status/**")
+                                                .hasAnyAuthority("TRUCK_FATS_SHOOT", "TRUCK_OILS_CHANGE", "TRUCKS_MANAGE")
                                                 .requestMatchers("/admin/trucks/change/oils",
                                                                 "/admin/trucks/oils/change")
                                                 .hasAuthority("TRUCK_OILS_CHANGE")

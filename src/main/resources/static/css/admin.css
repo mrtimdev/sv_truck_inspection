@@ -108,7 +108,14 @@ body {
 }
 
 #main-content.sidebar-open {
-  margin-left: 230px; /* when sidebar open on desktop */
+  margin-left: var(--sidebar-content-offset, 276px);
+}
+
+#content-body {
+  padding-top: 20px !important;
+  padding-bottom: 20px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 @media (max-width: 640px) {

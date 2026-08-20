@@ -68,17 +68,20 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import timdev.timdev.dto.CustomUserDetails;
 import timdev.timdev.dto.TruckRequestDTO;
+import timdev.timdev.dto.TruckStatusHistoryResponse;
 import timdev.timdev.entity.Truck;
 import timdev.timdev.entity.TruckFatsReport;
 import timdev.timdev.entity.TruckOilsReport;
 import timdev.timdev.entity.User;
 import timdev.timdev.enums.OilStatus;
 import timdev.timdev.enums.TruckSize;
+import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.service.ModelService;
 import timdev.timdev.service.TruckDistanceService;
 import timdev.timdev.service.TruckFatsReportService;
 import timdev.timdev.service.TruckOilsReportService;
 import timdev.timdev.service.TruckService;
+import timdev.timdev.service.TruckStatusService;
 
 @Controller
 @RequestMapping("/admin/trucks")
@@ -86,6 +89,8 @@ public class TruckWebController {
 
     @Autowired
     private TruckService truckService;
+    @Autowired
+    private TruckStatusService truckStatusService;
     @Autowired
     private ModelService modelService;
     @Autowired
@@ -139,6 +144,7 @@ public class TruckWebController {
         model.addAttribute("pageSize", sizeParam);
         model.addAttribute("showAll", showAll);
         model.addAttribute("licensePlate", licensePlate);
+        model.addAttribute("truckStatuses", TruckStatus.values());
         return "trucks/list";
     }
 
@@ -181,7 +187,8 @@ public class TruckWebController {
     public String createOrUpdateTruck(@PathVariable(required = false) Long id,
             @Valid @ModelAttribute("truck") TruckRequestDTO truckDTO,
             BindingResult result,
-            Model model, RedirectAttributes redirectAttributes) {
+            Model model, RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         if (result.hasErrors()) {
             model.addAttribute("sizes", TruckSize.values());
@@ -194,8 +201,12 @@ public class TruckWebController {
             if (id != null) {
                 truck = truckService.findById(id).orElse(new Truck());
                 truck.setId(id);
+                truck.setUpdatedBy(userDetails == null ? null : userDetails.getUser());
             } else {
                 truck = new Truck();
+                User user = userDetails == null ? null : userDetails.getUser();
+                truck.setCreatedBy(user);
+                truck.setUpdatedBy(user);
             }
 
             truck.setLicensePlate(truckDTO.getLicensePlate());
@@ -226,7 +237,8 @@ public class TruckWebController {
     @PostMapping("/create")
     public String createTruck(@Valid @ModelAttribute("truck") TruckRequestDTO truckDTO,
             BindingResult result,
-            Model model, RedirectAttributes redirectAttributes) {
+            Model model, RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (result.hasErrors()) {
             model.addAttribute("sizes", TruckSize.values());
             model.addAttribute("models", modelService.getAll());
@@ -235,6 +247,9 @@ public class TruckWebController {
 
         try {
             Truck truck = new Truck();
+            User user = userDetails == null ? null : userDetails.getUser();
+            truck.setCreatedBy(user);
+            truck.setUpdatedBy(user);
             truck.setLicensePlate(truckDTO.getLicensePlate());
             truck.setYear(0);
             truck.setKmForFatsShoot(truckDTO.getKmForFatsShoot());
@@ -309,6 +324,9 @@ public class TruckWebController {
             @RequestParam(value = "size", defaultValue = "100") String sizeParam,
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
             @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(value = "truckStatus", required = false) TruckStatus truckStatus,
+            @RequestParam(value = "maintenanceStatus", required = false) String maintenanceStatus,
+            @RequestParam(value = "groupName", required = false) String groupName,
             @RequestParam(value = "export", required = false) String export,
             HttpServletResponse response) throws IOException {
 
@@ -319,7 +337,18 @@ public class TruckWebController {
             allTrucks = truckService.getAll();
         }
 
-        allTrucks.sort(Comparator.comparingInt(this::getFatsPriority));
+        String normalizedMaintenanceStatus = maintenanceStatus == null
+                ? ""
+                : maintenanceStatus.trim().toUpperCase();
+        String normalizedGroupName = groupName == null ? "" : groupName.trim();
+        allTrucks.removeIf(truck -> truckStatus != null && truck.getTruckStatus() != truckStatus);
+        allTrucks.removeIf(truck -> !normalizedGroupName.isEmpty()
+                && !normalizedGroupName.equals(truck.getGroupName()));
+        allTrucks.removeIf(truck -> !normalizedMaintenanceStatus.isEmpty()
+                && !matchesFatsMaintenanceStatus(truck, normalizedMaintenanceStatus));
+
+        allTrucks.sort(Comparator.comparingInt(this::getFatsPriority)
+                .thenComparing(Truck::getKmFatsBalance, Comparator.nullsLast(Double::compareTo)));
 
         List<Truck> trucks;
         int totalPages;
@@ -355,27 +384,72 @@ public class TruckWebController {
         model.addAttribute("size", size);
         model.addAttribute("showAll", showAll);
         model.addAttribute("licensePlate", licensePlate);
-
+        model.addAttribute("selectedTruckStatus", truckStatus);
+        model.addAttribute("maintenanceStatus", normalizedMaintenanceStatus);
+        model.addAttribute("groupName", normalizedGroupName);
+        model.addAttribute("filtersActive", (licensePlate != null && !licensePlate.isBlank())
+                || truckStatus != null || !normalizedMaintenanceStatus.isEmpty() || !normalizedGroupName.isEmpty());
+        model.addAttribute("truckStatuses", TruckStatus.values());
         return "fats_shoot/list";
+    }
+
+    @PostMapping("/status")
+    public String updateTruckStatus(
+            @RequestParam Long truckId,
+            @RequestParam TruckStatus truckStatus,
+            @RequestParam(defaultValue = "/admin/trucks/shoot/fats") String returnPath,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            RedirectAttributes redirectAttributes) {
+        String safeReturnPath = switch (returnPath) {
+            case "/admin/trucks", "/admin/trucks/change/oils", "/admin/trucks/shoot/fats" -> returnPath;
+            default -> "/admin/trucks/shoot/fats";
+        };
+        String truckInfo = "Truck #" + truckId;
+        try {
+            Truck truck = truckService.findById(truckId)
+                    .orElseThrow(() -> new IllegalArgumentException("Truck not found"));
+            truckInfo = "Truck [" + truck.getLicensePlate() + "]";
+            TruckStatus oldStatus = truck.getTruckStatus();
+            User user = userDetails == null ? null : userDetails.getUser();
+            boolean changed = truckStatusService.updateStatus(truckId, truckStatus, user);
+            redirectAttributes.addFlashAttribute("success",
+                    changed
+                            ? truckInfo + " status updated from " + oldStatus.getDisplayName() + " to "
+                                    + truckStatus.getDisplayName() + " successfully."
+                            : truckInfo + " is already in " + truckStatus.getDisplayName() + " status.");
+        } catch (Exception exception) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Unable to update status for " + truckInfo + ": " + exception.getMessage());
+        }
+        return "redirect:" + safeReturnPath;
+    }
+
+    @GetMapping("/status/history")
+    public ResponseEntity<List<TruckStatusHistoryResponse>> getTruckStatusHistory(@RequestParam Long truckId) {
+        return ResponseEntity.ok(truckStatusService.getHistory(truckId));
     }
 
     private int getFatsPriority(Truck truck) {
         // higher priority first (smaller number = higher priority)
-        if (truck.getKmForFatsShoot() == 4000) {
-            if (truck.getKmFatsBalance() < 500)
-                return 1; // red
-            if (truck.getKmFatsBalance() <= 500)
-                return 2; // yellow
-            return 3; // normal
-        }
-        if (truck.getKmForFatsShoot() == 3500 || truck.getKmForFatsShoot() == 2500) {
-            if (truck.getKmFatsBalance() < 200)
-                return 1; // red
-            if (truck.getKmFatsBalance() <= 200)
-                return 2; // yellow
-            return 3; // normal
-        }
-        return 4; // default
+        Double balance = truck.getKmFatsBalance();
+
+        if (balance == null)
+            return 4; // fallback
+        if (balance < 0)
+            return 1; // red
+        if (balance <= 500)
+            return 2; // yellow
+        return 3; // normal
+    }
+
+    private boolean matchesFatsMaintenanceStatus(Truck truck, String maintenanceStatus) {
+        int priority = getFatsPriority(truck);
+        return switch (maintenanceStatus) {
+            case "RED" -> priority == 1;
+            case "YELLOW" -> priority == 2;
+            case "NORMAL" -> priority == 3;
+            default -> true;
+        };
     }
 
     private double getFatsScheduledThreshold(Truck truck) {
@@ -400,13 +474,20 @@ public class TruckWebController {
         if (balance < 0) {
             return 1; // danger
         }
-        if (balance == 500) {
-            return 2; // safe
+        if (balance <= 500) {
+            return 2; // warning
         }
-        if (balance > 0 && balance < 500) {
-            return 3; // warning
-        }
-        return 4; // fallback / unknown
+        return 3; // normal
+    }
+
+    private boolean matchesOilsMaintenanceStatus(Truck truck, String maintenanceStatus) {
+        int priority = getOilsPriority(truck);
+        return switch (maintenanceStatus) {
+            case "RED" -> priority == 1;
+            case "YELLOW" -> priority == 2;
+            case "NORMAL" -> priority == 3;
+            default -> true;
+        };
     }
 
     private String getOilsColorClass(Truck truck) {
@@ -419,13 +500,10 @@ public class TruckWebController {
         if (balance < 0) {
             return "bg-[#ff0000] need-to-update text-white"; // danger
         }
-        if (balance == 500) {
-            return "bg-[#E87A7AFF] need-to-update text-white"; // safe
-        }
-        if (balance > 0 && balance < 500) {
+        if (balance <= 500) {
             return "bg-yellow-500 need-to-update text-white"; // warning
         }
-        return "insufficient final-condition"; // fallback
+        return ""; // normal
     }
 
     private void exportOilsToExcel(List<Truck> trucks, HttpServletResponse response) throws IOException {
@@ -1012,6 +1090,9 @@ public class TruckWebController {
             @RequestParam(value = "size", defaultValue = "100") String sizeParam,
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
             @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(value = "truckStatus", required = false) TruckStatus truckStatus,
+            @RequestParam(value = "maintenanceStatus", required = false) String maintenanceStatus,
+            @RequestParam(value = "groupName", required = false) String groupName,
             @RequestParam(value = "export", required = false) String export,
             HttpServletResponse response) throws IOException {
         List<Truck> allTrucks;
@@ -1021,7 +1102,18 @@ public class TruckWebController {
             allTrucks = truckService.getAll();
         }
 
-        allTrucks.sort(Comparator.comparingInt(this::getOilsPriority));
+        String normalizedMaintenanceStatus = maintenanceStatus == null
+                ? ""
+                : maintenanceStatus.trim().toUpperCase();
+        String normalizedGroupName = groupName == null ? "" : groupName.trim();
+        allTrucks.removeIf(truck -> truckStatus != null && truck.getTruckStatus() != truckStatus);
+        allTrucks.removeIf(truck -> !normalizedGroupName.isEmpty()
+                && !normalizedGroupName.equals(truck.getGroupName()));
+        allTrucks.removeIf(truck -> !normalizedMaintenanceStatus.isEmpty()
+                && !matchesOilsMaintenanceStatus(truck, normalizedMaintenanceStatus));
+
+        allTrucks.sort(Comparator.comparingInt(this::getOilsPriority)
+                .thenComparing(Truck::getKmOilsBalance, Comparator.nullsLast(Double::compareTo)));
 
         List<Truck> trucks;
         int totalPages;
@@ -1058,6 +1150,12 @@ public class TruckWebController {
         model.addAttribute("size", size);
         model.addAttribute("showAll", showAll);
         model.addAttribute("licensePlate", licensePlate);
+        model.addAttribute("selectedTruckStatus", truckStatus);
+        model.addAttribute("maintenanceStatus", normalizedMaintenanceStatus);
+        model.addAttribute("groupName", normalizedGroupName);
+        model.addAttribute("filtersActive", (licensePlate != null && !licensePlate.isBlank())
+                || truckStatus != null || !normalizedMaintenanceStatus.isEmpty() || !normalizedGroupName.isEmpty());
+        model.addAttribute("truckStatuses", TruckStatus.values());
         return "oils_change/list";
     }
 

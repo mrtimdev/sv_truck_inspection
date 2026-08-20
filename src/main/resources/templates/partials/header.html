@@ -2,40 +2,39 @@
           xmlns:th="http://www.thymeleaf.org"
           xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-    <div id="header" class="fixed top-0 left-0 right-0 z-50 bg-gray-600 dark:bg-gray-800 border-b border-gray-500 dark:border-gray-700">
+    <div id="header" class="fixed left-0 right-0 top-0 z-50 p-3">
 
-        <header class="flex items-center justify-between p-4 text-white shadow-md
-                       dark:bg-gray-800 dark:text-gray-100">
+        <header class="flex h-16 items-center justify-between rounded-2xl border border-white/15 bg-gray-600/95 px-4 text-white shadow-[0_14px_40px_rgba(15,23,42,0.22)] backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-100 sm:px-5">
             
             <div class="flex items-center gap-2 justify-between">
                 <button id="sidebarToggle"
-                    class="p-2 rounded-md text-gray-200 hover:bg-gray-800 dark:hover:bg-gray-600">
+                    class="rounded-xl border border-white/10 bg-white/10 p-2.5 text-gray-100 transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30">
                     <!-- Default hamburger icon -->
                     <svg id="sidebarIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                 </button>
-                <div class="flex items-center space-x-2">
-                    <img src="/images/logo.png" alt="Logo" class="h-8 w-[50px]">
-                    <span class="logo-text text-xl font-semibold">SV Vehicles Management</span>
+                <div class="flex items-center space-x-2 rounded-xl bg-black/10 px-3 py-2">
+                    <img src="/images/logo.png" alt="Logo" class="h-7 w-[44px] object-contain">
+                    <span class="logo-text hidden text-base font-bold tracking-wide sm:inline lg:text-lg">SV Vehicles Management</span>
                 </div>
 
             </div>
 
             <div class="flex items-center space-x-4">
-               <div class="flex gap-2">
+               <div class="hidden gap-1 rounded-xl border border-white/10 bg-black/10 p-1 sm:flex">
                     <a th:href="@{/?lang=en}"
                         th:classappend="${currentLang == 'en'} ?
-                        'bg-blue-600 text-white px-3 py-1 rounded-lg shadow' :
-                        'bg-gray-200 text-gray-800 px-3 py-1 rounded-lg hover:bg-gray-300'">
+                        'bg-white text-gray-800 px-3 py-1.5 rounded-lg shadow-sm' :
+                        'text-gray-100 px-3 py-1.5 rounded-lg hover:bg-white/10'">
                         English
                     </a>
 
                     <a th:href="@{/?lang=km}"
                         th:classappend="${currentLang == 'km'} ?
-                        'bg-blue-600 text-white px-3 py-1 rounded-lg shadow' :
-                        'bg-gray-200 text-gray-800 px-3 py-1 rounded-lg hover:bg-gray-300'">
+                        'bg-white text-gray-800 px-3 py-1.5 rounded-lg shadow-sm' :
+                        'text-gray-100 px-3 py-1.5 rounded-lg hover:bg-white/10'">
                         Khmer
                     </a>
                 </div>
@@ -43,7 +42,7 @@
                 <!-- User Menu -->
                 <div class="relative" x-data="{ open: false }" @click.away="open = false">
                     <button @click="open = !open"
-                            class="h-10 w-10 overflow-hidden flex items-center justify-center rounded-full bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:hover:bg-gray-600">
+                            class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white/10 shadow-inner transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40">
                         <img th:if="${currentUser.user.avatarPath != null and !currentUser.user.avatarPath.isEmpty()}"
                              th:src="${currentUser.user.avatarPath}" alt="Profile avatar" class="h-full w-full object-cover">
                         <svg th:unless="${currentUser.user.avatarPath != null and !currentUser.user.avatarPath.isEmpty()}"
@@ -55,7 +54,7 @@
 
                     <!-- Dropdown -->
                     <div x-show="open" x-cloak 
-                         class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-20 dark:bg-gray-700 dark:text-gray-200">
+                         class="absolute right-0 z-20 mt-3 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white py-2 shadow-2xl dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
                         <!-- User Info -->
                         <div class="flex items-center px-4 py-2 text-sm text-gray-700 border-b border-gray-200 dark:text-gray-200 dark:border-gray-600">
                             <img th:if="${currentUser.user.avatarPath != null and !currentUser.user.avatarPath.isEmpty()}"

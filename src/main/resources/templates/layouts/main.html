@@ -30,6 +30,11 @@
         [is-show="true"] {
             display: block !important;
         }
+
+        #status-history-list {
+            padding-right: 10px;
+            padding-left: 10px;
+        }
     </style>
 
     <th:block th:fragment="body-scripts"></th:block>
@@ -54,15 +59,15 @@
     <div id="sidebar-wrapper">
         <div id="sidebarOverlay" class=""></div>
 
-        <div id="sidebar" class="fixed top-0 bottom-0 left-0 z-40">
+        <div id="sidebar" class="fixed bottom-3 left-0 top-[92px] z-40">
             <div th:insert="~{partials/sidebar :: sidebar}"></div>
         </div>
     </div>
 
     <th:block th:fragment="layout(content, title)">
-        <main id="main-content">
+        <main id="main-content" class="pt-[92px]">
             <!-- Main Content -->
-            <div class="transition-[margin-left] duration-100 ease-in-out min-h-screen bg-gray-100 dark:bg-gray-900 p-4 sm:p-6 lg:p-8 !pt-[105px] font-sans ml-0"
+            <div class="mx-3 mb-3 min-h-[calc(100vh-104px)] overflow-x-hidden rounded-3xl border border-gray-200 bg-gray-50 p-4 font-sans shadow-[0_18px_55px_rgba(15,23,42,0.07)] transition-[margin-left] duration-100 ease-in-out dark:border-gray-800 dark:bg-gray-900 sm:p-6 lg:p-8 ml-0"
                 id="content-body" th:insert="${content}"></div>
         </main>
 
@@ -124,9 +129,16 @@
         const scrollToActive = async () => {
             var sidebar = $('#sidebar');
             var activeLink = sidebar.find('ul li a.active-menu');
+            var scrollContainer = sidebar.find('aside.sidebar-panel').get(0);
 
-            if (activeLink.length) {
-                activeLink.get(0).scrollIntoView({ behavior: 'smooth' });
+            if (activeLink.length && scrollContainer) {
+                const activeElement = activeLink.get(0);
+                const containerRect = scrollContainer.getBoundingClientRect();
+                const activeRect = activeElement.getBoundingClientRect();
+                const centeredTop = scrollContainer.scrollTop
+                    + (activeRect.top - containerRect.top)
+                    - ((scrollContainer.clientHeight - activeRect.height) / 2);
+                scrollContainer.scrollTo({ top: Math.max(0, centeredTop), behavior: 'smooth' });
                 await delay(150);
             }
         }
