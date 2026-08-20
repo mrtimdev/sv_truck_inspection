@@ -101,6 +101,23 @@ body {
                "Khmer OS System", "Khmer UI", "DaunPenh", sans-serif;
 }
 
+:root {
+  --admin-layout-gutter: 12px;
+  --admin-content-padding: 20px;
+}
+
+#header {
+  box-sizing: border-box;
+  padding: var(--admin-layout-gutter) !important;
+}
+
+#sidebar {
+  left: var(--admin-layout-gutter) !important;
+}
+
+.sidebar-panel {
+  margin-left: 0 !important;
+}
 
 #main-content {
   transition: margin-left 0.1s ease-in-out; /* smooth animation */
@@ -108,21 +125,37 @@ body {
 }
 
 #main-content.sidebar-open {
-  margin-left: var(--sidebar-content-offset, 276px);
+  margin-left: var(--sidebar-content-offset, 312px);
 }
 
 #content-body {
+  box-sizing: border-box;
+  width: auto;
+  margin-left: var(--admin-layout-gutter) !important;
+  margin-right: var(--admin-layout-gutter) !important;
   padding-top: 20px !important;
   padding-bottom: 20px !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  padding-left: var(--admin-content-padding) !important;
+  padding-right: var(--admin-content-padding) !important;
 }
 
 @media (max-width: 640px) {
+  :root {
+    --admin-layout-gutter: 8px;
+    --admin-content-padding: 16px;
+  }
+
   /* On mobile main content stays full width */
   #main-content,
   #main-content.sidebar-open {
     margin-left: 0;
+  }
+
+  #content-body {
+    margin-left: var(--admin-layout-gutter) !important;
+    margin-right: var(--admin-layout-gutter) !important;
+    padding-left: var(--admin-content-padding) !important;
+    padding-right: var(--admin-content-padding) !important;
   }
 }
 

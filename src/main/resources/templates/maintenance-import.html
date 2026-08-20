@@ -6,10 +6,12 @@
         .file-upload-area {
             transition: all 0.3s ease;
         }
+
         .file-upload-area.dragover {
             border-color: #3b82f6;
             background-color: rgba(59, 130, 246, 0.05);
         }
+
         .dark .file-upload-area.dragover {
             background-color: rgba(59, 130, 246, 0.1);
         }
@@ -18,17 +20,23 @@
 
 <th:block th:insert="~{layouts/main :: layout(~{::content}, ${#messages.msg('pm.import.page_title')})}">
     <th:block th:fragment="content">
-        <div class="mx-auto sm:px-6 lg:px-8">
-            <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4 dark:bg-green-900 dark:border-green-700 dark:text-green-300" role="alert">
+        <div class="mx-auto lg:px-4">
+            <div th:if="${success}"
+                class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4 dark:bg-green-900 dark:border-green-700 dark:text-green-300"
+                role="alert">
                 <span class="block sm:inline" th:text="${success}"></span>
             </div>
-            <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-300" role="alert">
+            <div th:if="${error}"
+                class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-300"
+                role="alert">
                 <span class="block sm:inline" th:text="${error}"></span>
             </div>
 
             <div class="flex justify-between items-center mb-6 gap-2">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{pm.import.title}">PM Planning Import</h1>
-                <a th:href="@{/maintenance}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{pm.import.title}">PM Planning
+                    Import</h1>
+                <a th:href="@{/maintenance}"
+                    class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600">
                     <span th:text="#{pm.import.back_list}">Back to List</span>
                 </a>
             </div>
@@ -36,23 +44,29 @@
             <div class="bg-white shadow rounded-lg overflow-hidden dark:bg-gray-800">
                 <div class="px-4 py-5 sm:p-6">
                     <div class="flex justify-between items-center mb-2 gap-2">
-                        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100" th:text="#{pm.import.upload_title}">Upload Excel File</h2>
-                        <a th:href="@{/maintenance/template}" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200">
+                        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100"
+                            th:text="#{pm.import.upload_title}">Upload Excel File</h2>
+                        <a th:href="@{/maintenance/template}"
+                            class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200">
                             <span th:text="#{pm.import.download_template}">Download Template</span>
                         </a>
                     </div>
 
-                    <form id="upload-form" th:action="@{/maintenance/import}" enctype="multipart/form-data" method="post">
-                        <div class="file-upload-area border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center mb-6 transition-colors">
+                    <form id="upload-form" th:action="@{/maintenance/import}" enctype="multipart/form-data"
+                        method="post">
+                        <div
+                            class="file-upload-area border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center mb-6 transition-colors">
                             <i class="fas fa-file-excel text-4xl text-green-500 mb-4"></i>
-                            <p class="text-gray-600 dark:text-gray-400 mb-2" th:text="#{pm.import.dragdrop}">Drag & drop your Excel file here</p>
+                            <p class="text-gray-600 dark:text-gray-400 mb-2" th:text="#{pm.import.dragdrop}">Drag & drop
+                                your Excel file here</p>
                             <p class="text-sm text-gray-500 dark:text-gray-500 mb-4" th:text="#{pm.import.or}">or</p>
                             <label class="btn-primary cursor-pointer text-green-500">
                                 <i class="fas fa-upload mr-2"></i>
                                 <span th:text="#{pm.import.browse}">Browse Files</span>
                                 <input id="file-input" type="file" name="file" accept=".xlsx" class="hidden">
                             </label>
-                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-4" th:text="#{pm.import.only_xlsx}">Only .xlsx files are accepted</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-4" th:text="#{pm.import.only_xlsx}">
+                                Only .xlsx files are accepted</p>
                         </div>
 
                         <div id="file-info" class="hidden bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
@@ -64,7 +78,8 @@
                                         <p id="file-size" class="text-sm text-gray-500 dark:text-gray-400"></p>
                                     </div>
                                 </div>
-                                <button type="button" id="remove-file" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <button type="button" id="remove-file"
+                                    class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
                                     <i class="fas fa-times"></i>
                                 </button>
                             </div>
@@ -73,7 +88,8 @@
                         <div id="preview-summary" class="hidden bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
                             <div class="flex items-center justify-between mb-3">
                                 <div class="text-sm text-gray-600 dark:text-gray-300">
-                                    <span class="font-semibold" th:text="#{pm.import.preview_title}">Preview Summary</span>
+                                    <span class="font-semibold" th:text="#{pm.import.preview_title}">Preview
+                                        Summary</span>
                                 </div>
                                 <div id="preview-counts" class="text-xs text-gray-500 dark:text-gray-400"></div>
                             </div>
@@ -82,22 +98,30 @@
                                     <thead class="text-xs uppercase bg-gray-100 dark:bg-gray-800">
                                         <tr>
                                             <th class="px-3 py-2" th:text="#{pm.import.table.truck}">Truck</th>
-                                            <th class="px-3 py-2" th:text="#{pm.import.table.plan_title}">Plan Title</th>
+                                            <th class="px-3 py-2" th:text="#{pm.import.table.plan_title}">Plan Title
+                                            </th>
                                             <th class="px-3 py-2" th:text="#{pm.import.table.plan_task}">Plan Task</th>
-                                            <th class="px-3 py-2" th:text="#{pm.import.table.planned_start}">Planned Start</th>
-                                            <th class="px-3 py-2" th:text="#{pm.import.table.planned_end}">Planned End</th>
-                                            <th class="px-3 py-2" th:text="#{pm.import.table.interval_type}">Interval Type</th>
-                                            <th class="px-3 py-2" th:text="#{pm.import.table.interval_value}">Interval Value</th>
+                                            <th class="px-3 py-2" th:text="#{pm.import.table.planned_start}">Planned
+                                                Start</th>
+                                            <th class="px-3 py-2" th:text="#{pm.import.table.planned_end}">Planned End
+                                            </th>
+                                            <th class="px-3 py-2" th:text="#{pm.import.table.interval_type}">Interval
+                                                Type</th>
+                                            <th class="px-3 py-2" th:text="#{pm.import.table.interval_value}">Interval
+                                                Value</th>
                                         </tr>
                                     </thead>
                                     <tbody id="preview-rows"></tbody>
                                 </table>
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2" th:text="#{pm.import.preview.note}">Showing first 10 rows only.</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2"
+                                th:text="#{pm.import.preview.note}">Showing first 10 rows only.</p>
                         </div>
 
                         <div class="flex justify-end">
-                            <button type="submit" id="submit-btn" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200 opacity-50 cursor-not-allowed" disabled>
+                            <button type="submit" id="submit-btn"
+                                class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200 opacity-50 cursor-not-allowed"
+                                disabled>
                                 <i class="fas fa-database mr-2"></i>
                                 <span th:text="#{pm.import.import_button}">Import Plans</span>
                             </button>
@@ -108,6 +132,7 @@
         </div>
     </th:block>
 </th:block>
+
 </html>
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
@@ -173,7 +198,7 @@
             handleFiles(files);
         }
 
-        fileInput.addEventListener('change', function() {
+        fileInput.addEventListener('change', function () {
             handleFiles(this.files);
         });
 
@@ -198,7 +223,7 @@
             }
         }
 
-        removeFileBtn.addEventListener('click', function() {
+        removeFileBtn.addEventListener('click', function () {
             fileInput.value = '';
             fileInfo.classList.add('hidden');
             submitBtn.disabled = true;
@@ -218,7 +243,7 @@
 
         function buildPreview(file) {
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function (e) {
                 const data = new Uint8Array(e.target.result);
                 const workbook = XLSX.read(data, { type: 'array' });
                 const sheetName = workbook.SheetNames[0];
@@ -277,13 +302,13 @@
                     }
                 }
                 tr.innerHTML = `
-                    <td class="px-3 py-2">${escapeHtml(truck)}</td>
-                    <td class="px-3 py-2">${escapeHtml(planTitle)}</td>
-                    <td class="px-3 py-2">${escapeHtml(planTask)}</td>
-                    <td class="px-3 py-2">${escapeHtml(plannedStart)}</td>
-                    <td class="px-3 py-2">${escapeHtml(plannedEnd)}</td>
-                    <td class="px-3 py-2">${escapeHtml(intervalType)}</td>
-                    <td class="px-3 py-2">${escapeHtml(intervalValue)}</td>
+                    <td class="px-3 py-2">${ escapeHtml(truck) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(planTitle) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(planTask) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(plannedStart) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(plannedEnd) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(intervalType) }</td>
+                    <td class="px-3 py-2">${ escapeHtml(intervalValue) }</td>
                 `;
                 previewRows.appendChild(tr);
             });
@@ -301,10 +326,10 @@
 
             if (serverCounts) {
                 previewCounts.textContent =
-                    `${i18nSummary.total}: ${serverCounts.totalRows} | ${i18nSummary.missingTruck}: ${serverCounts.missingTruck} | ${i18nSummary.truckNotFound}: ${serverCounts.truckNotFound} | ${i18nSummary.missingStart}: ${serverCounts.missingStart} | ${i18nSummary.invalidDate}: ${serverCounts.invalidDate} | ${i18nSummary.invalidInterval}: ${serverCounts.invalidIntervalType} | ${i18nSummary.duplicateActive}: ${serverCounts.duplicateActive}`;
+                    `${ i18nSummary.total }: ${ serverCounts.totalRows } | ${ i18nSummary.missingTruck }: ${ serverCounts.missingTruck } | ${ i18nSummary.truckNotFound }: ${ serverCounts.truckNotFound } | ${ i18nSummary.missingStart }: ${ serverCounts.missingStart } | ${ i18nSummary.invalidDate }: ${ serverCounts.invalidDate } | ${ i18nSummary.invalidInterval }: ${ serverCounts.invalidIntervalType } | ${ i18nSummary.duplicateActive }: ${ serverCounts.duplicateActive }`;
             } else {
                 previewCounts.textContent =
-                    `${i18nSummary.total}: ${total} | ${i18nSummary.missingTruck}: ${missingTruck} | ${i18nSummary.missingStart}: ${missingStart} | ${i18nSummary.invalidDate}: ${invalidDate} | ${i18nSummary.invalidInterval}: ${invalidIntervalType}`;
+                    `${ i18nSummary.total }: ${ total } | ${ i18nSummary.missingTruck }: ${ missingTruck } | ${ i18nSummary.missingStart }: ${ missingStart } | ${ i18nSummary.invalidDate }: ${ invalidDate } | ${ i18nSummary.invalidInterval }: ${ invalidIntervalType }`;
             }
             previewSummary.classList.remove('hidden');
         }
@@ -349,7 +374,7 @@
                 const yyyy = date.y;
                 const mm = String(date.m).padStart(2, '0');
                 const dd = String(date.d).padStart(2, '0');
-                return `${dd}-${mm}-${yyyy}`;
+                return `${ dd }-${ mm }-${ yyyy }`;
             }
             return (value || '').toString().trim();
         }

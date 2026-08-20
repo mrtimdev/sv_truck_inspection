@@ -1,29 +1,35 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Request Settings')}">
     <th:block th:fragment="content">
-        <div class="mx-auto sm:px-6 lg:px-8">
+        <div class="mx-auto lg:px-4">
             <div class="flex justify-start items-center gap-2 mb-6">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="${truck.id != null} ? 'Edit Truck' : 'Add Truck'">Add Truck</h1>
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200"
+                    th:text="${truck.id != null} ? 'Edit Truck' : 'Add Truck'">Add Truck</h1>
             </div>
 
-            <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4" th:text="${error}"></div>
+            <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4"
+                th:text="${error}"></div>
 
-            <form th:action="${truck.id != null} ? @{/requests/module-2/settings/trucks/edit/{id}(id=${truck.id})} : @{/requests/module-2/settings/trucks/create}"
-                  th:object="${truck}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow">
+            <form
+                th:action="${truck.id != null} ? @{/requests/module-2/settings/trucks/edit/{id}(id=${truck.id})} : @{/requests/module-2/settings/trucks/create}"
+                th:object="${truck}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow">
                 <div class="grid grid-cols-1 gap-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label for="truckNumber" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
+                            <label for="truckNumber"
+                                class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
                             <input id="truckNumber" type="text" th:field="*{truckNumber}" required
-                                   class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500"
-                                   placeholder="4106">
+                                class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500"
+                                placeholder="4106">
                         </div>
                         <div class="flex items-end">
-                            <label class="inline-flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
+                            <label
+                                class="inline-flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
                                 <input type="checkbox" th:field="*{active}" class="form-checkbox">
                                 Active
                             </label>
@@ -31,8 +37,10 @@
                     </div>
 
                     <div class="flex gap-2">
-                        <a th:href="@{/requests/module-2/settings/trucks}" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
-                        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        <a th:href="@{/requests/module-2/settings/trucks}"
+                            class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
+                        <button type="submit"
+                            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                             Save
                         </button>
                     </div>
@@ -41,4 +49,5 @@
         </div>
     </th:block>
 </th:block>
+
 </html>

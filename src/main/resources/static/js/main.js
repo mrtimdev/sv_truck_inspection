@@ -12,9 +12,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Keep the page content aligned with the user-resized sidebar.
     if (sidebarPanel) {
-        const minSidebarWidth = 220;
+        const minSidebarWidth = 300;
         const maxSidebarWidth = 380;
-        const sidebarGap = 24;
+        const sidebarGap = 12;
         let resizeFrame;
 
         try {

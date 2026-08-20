@@ -42,7 +42,7 @@
 
 </head>
 
-<body class="bg-gray-100 dark:bg-gray-900 h-full">
+<body class="bg-[rgb(39_49_64)] h-full" style="background-color: rgb(39,49,64);">
     <!-- Preloader -->
     <div id="preloader">
         <div class="preloader-content">
@@ -80,7 +80,7 @@
     <div id="alert-container" class="container mb-3"></div>
 
     <!-- Footer -->
-    <div th:insert="~{partials/footer :: footer}"></div>
+    <!-- <div th:insert="~{partials/footer :: footer}"></div> -->
 
     <script src="https://code.jquery.com/jquery-3.7.1.js" crossorigin="anonymous"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -95,6 +95,9 @@
     <script>
         dayjs.extend(dayjs_plugin_relativeTime);
     </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@3"></script>
+
 
     <script th:src="@{/js/main.js}"></script>
 
@@ -181,6 +184,10 @@
     <script>
         $(function () {
             $('.select').select2();
+            $('.active-menu').closest('li').css({
+                'position': 'sticky',
+                'top': '0',
+            })
         })
         // Theme toggle functionality
         document.addEventListener('DOMContentLoaded', function () {

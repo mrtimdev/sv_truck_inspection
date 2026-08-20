@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
     <style>
@@ -10,6 +11,7 @@
             display: flex;
             align-items: center;
         }
+
         .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 40px;
         }
@@ -17,81 +19,110 @@
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Request Repair')}">
     <th:block th:fragment="content">
-        <div class="mx-auto sm:px-6 lg:px-8">
+        <div class="mx-auto lg:px-4">
             <div class="flex justify-between items-center mb-6">
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Request Repair</h1>
-                <a th:href="@{/requests/module-2/repair/list}" class="inline-flex items-center justify-center gap-2 rounded-md border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50">
+                <a th:href="@{/requests/module-2/repair/list}"
+                    class="inline-flex items-center justify-center gap-2 rounded-md border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50">
                     <i class="fas fa-list"></i>
                     List
                 </a>
             </div>
 
-            <div th:if="${error}" class="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" th:text="${error}"></div>
-            <form th:action="${rqRequest.id != null} ? @{/requests/module-2/repair/edit/{id}(id=${rqRequest.id})} : @{/requests/module-2/repair/create}" th:object="${rqRequest}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div th:if="${error}"
+                class="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+                th:text="${error}"></div>
+            <form
+                th:action="${rqRequest.id != null} ? @{/requests/module-2/repair/edit/{id}(id=${rqRequest.id})} : @{/requests/module-2/repair/create}"
+                th:object="${rqRequest}" method="post" class="bg-white dark:bg-gray-800 p-6 rounded shadow space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label for="requestNumber" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខសំណើរ</label>
+                        <label for="requestNumber"
+                            class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខសំណើរ</label>
                         <div class="flex">
-                            <input id="requestNumber" type="text" th:field="*{requestNumber}" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" required class="min-w-0 flex-1 rounded-l-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="00000">
-                            <button id="generateRequestNumber" type="button" class="rounded-r-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Generate</button>
+                            <input id="requestNumber" type="text" th:field="*{requestNumber}" inputmode="numeric"
+                                pattern="[0-9]{5}" minlength="5" maxlength="5" required
+                                class="min-w-0 flex-1 rounded-l-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                placeholder="00000">
+                            <button id="generateRequestNumber" type="button"
+                                class="rounded-r-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Generate</button>
                         </div>
                     </div>
                     <div>
-                        <label for="requestDateDisplay" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Request Date</label>
+                        <label for="requestDateDisplay"
+                            class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Request Date</label>
                         <input id="requestDateDisplay" type="text" required
-                               class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                            class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                         <input id="requestDate" th:field="*{requestDate}" type="hidden">
                     </div>
                     <div>
-                        <label for="rqTruckId" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
-                        <select id="rqTruckId" name="rqTruckId" required class="truck-select w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <label for="rqTruckId"
+                            class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">លេខរថយន្ត</label>
+                        <select id="rqTruckId" name="rqTruckId" required
+                            class="truck-select w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="">Select truck</option>
-                            <option th:each="truck : ${rqTrucks}" th:value="${truck.id}" th:text="${truck.truckNumber}" th:selected="${rqRequest.rqTruck != null && rqRequest.rqTruck.id == truck.id}"></option>
+                            <option th:each="truck : ${rqTrucks}" th:value="${truck.id}" th:text="${truck.truckNumber}"
+                                th:selected="${rqRequest.rqTruck != null && rqRequest.rqTruck.id == truck.id}"></option>
                         </select>
                     </div>
                     <div>
-                        <label for="hasDriver" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">មានតៃកុង/មិនមាន</label>
-                        <select id="hasDriver" th:field="*{hasDriver}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <label for="hasDriver"
+                            class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">មានតៃកុង/មិនមាន</label>
+                        <select id="hasDriver" th:field="*{hasDriver}"
+                            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="true">មានតៃកុង</option>
                             <option value="false">មិនមាន</option>
                         </select>
                     </div>
                     <div>
-                        <label for="priority" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">ចំណុចអទិភាព</label>
-                        <select id="priority" th:field="*{priority}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <label for="priority"
+                            class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">ចំណុចអទិភាព</label>
+                        <select id="priority" th:field="*{priority}"
+                            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                             <option value="NORMAL">Normal</option>
                             <option value="URGENT">Urgent</option>
                             <option value="CRITICAL">Critical</option>
                         </select>
                     </div>
-                    </div>
+                </div>
 
-                    <div>
-                        <label for="requestTitle" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Description</label>
-                        <input id="requestTitle" type="text" th:field="*{requestTitle}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Describe the repair needed">
-                        <p th:if="${#fields.hasErrors('requestTitle')}" th:errors="*{requestTitle}" class="mt-1 text-sm text-red-600"></p>
-                    </div>
+                <div>
+                    <label for="requestTitle"
+                        class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Description</label>
+                    <input id="requestTitle" type="text" th:field="*{requestTitle}"
+                        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="Describe the repair needed">
+                    <p th:if="${#fields.hasErrors('requestTitle')}" th:errors="*{requestTitle}"
+                        class="mt-1 text-sm text-red-600"></p>
+                </div>
 
-                    <div>
-                        <label for="description" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Remark</label>
-                        <textarea id="description" th:field="*{description}" rows="5" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Add repair details, location, or symptoms"></textarea>
-                    </div>
+                <div>
+                    <label for="description"
+                        class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Remark</label>
+                    <textarea id="description" th:field="*{description}" rows="5"
+                        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="Add repair details, location, or symptoms"></textarea>
+                </div>
 
-                    <div class="flex gap-2">
-                        <a th:href="@{/requests/module-2/repair/list}" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
-                        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" th:text="${rqRequest.id != null} ? 'Update Repair Request' : 'Create Repair Request'">Create Repair Request</button>
-                    </div>
-                </form>
+                <div class="flex gap-2">
+                    <a th:href="@{/requests/module-2/repair/list}"
+                        class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                        th:text="${rqRequest.id != null} ? 'Update Repair Request' : 'Create Repair Request'">Create
+                        Repair Request</button>
+                </div>
+            </form>
         </div>
     </th:block>
 </th:block>
+
 </html>
 <script>
-    $(function() {
-        $('#generateRequestNumber').on('click', function() {
+    $(function () {
+        $('#generateRequestNumber').on('click', function () {
             $('#requestNumber').val(Math.floor(10000 + Math.random() * 90000));
         });
-        $('#requestNumber').on('input', function() {
+        $('#requestNumber').on('input', function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 5);
         });
         $('.truck-select').select2({
@@ -102,14 +133,14 @@
             dateFormat: "M d, Y",
             defaultDate: $("#requestDate").val() || new Date(),
             allowInput: true,
-            onChange: function(selectedDates) {
+            onChange: function (selectedDates) {
                 if (selectedDates.length > 0) {
                     $("#requestDate").val(flatpickr.formatDate(selectedDates[0], "Y-m-d"));
                 }
             }
         });
         $("#requestDate").val(flatpickr.formatDate(requestDatePicker.selectedDates[0], "Y-m-d"));
-        $("form").on("submit", function() {
+        $("form").on("submit", function () {
             const selectedDates = requestDatePicker.selectedDates;
             if (selectedDates.length > 0) {
                 $("#requestDate").val(flatpickr.formatDate(selectedDates[0], "Y-m-d"));

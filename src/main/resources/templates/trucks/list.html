@@ -32,7 +32,7 @@
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
     <th:block th:fragment="content">
         <div class="">
-            <div class="mx-auto sm:px-6 lg:px-8"
+            <div class="mx-auto lg:px-4"
                 x-data="{ statusModalOpen: false, statusTruckId: '', statusTruckPlate: '', statusValue: 'OPERATE' }"
                 @keydown.escape.window="statusModalOpen = false">
 
@@ -117,10 +117,18 @@
                                 <td class="py-3 px-6" th:text="${truck.licensePlate}"></td>
                                 <td class="py-3 px-6">
                                     <span th:switch="${truck.truckStatus.name()}">
-                                        <span th:case="'OPERATE'" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-inset ring-emerald-600/20"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Operate</span>
-                                        <span th:case="'ACCIDENT'" class="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800 ring-1 ring-inset ring-red-600/20"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Accident</span>
-                                        <span th:case="'REPAIR'" class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-600/20"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Repair</span>
-                                        <span th:case="'NO_DRIVER'" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-inset ring-slate-500/20"><span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>No Driver</span>
+                                        <span th:case="'OPERATE'"
+                                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-inset ring-emerald-600/20"><span
+                                                class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Operate</span>
+                                        <span th:case="'ACCIDENT'"
+                                            class="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800 ring-1 ring-inset ring-red-600/20"><span
+                                                class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Accident</span>
+                                        <span th:case="'REPAIR'"
+                                            class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-600/20"><span
+                                                class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Repair</span>
+                                        <span th:case="'NO_DRIVER'"
+                                            class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-inset ring-slate-500/20"><span
+                                                class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>No Driver</span>
                                     </span>
                                 </td>
                                 <td class="py-3 px-6" th:text="${truck.yearOfManufacture}"></td>
@@ -187,36 +195,73 @@
                         @click.self="statusModalOpen = false">
                         <div x-show="statusModalOpen" x-transition
                             class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
-                            <div class="flex items-start justify-between border-b border-gray-200 px-6 py-5 dark:border-gray-700">
+                            <div
+                                class="flex items-start justify-between border-b border-gray-200 px-6 py-5 dark:border-gray-700">
                                 <div class="flex items-center gap-3">
-                                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300"><i class="fas fa-truck-moving text-lg"></i></div>
-                                    <div><h2 class="text-lg font-bold text-gray-900 dark:text-white">Update Truck Status</h2><p class="text-sm text-gray-500 dark:text-gray-400">Truck <span class="font-semibold text-gray-700 dark:text-gray-200" x-text="statusTruckPlate"></span></p></div>
+                                    <div
+                                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300">
+                                        <i class="fas fa-truck-moving text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Update Truck Status
+                                        </h2>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">Truck <span
+                                                class="font-semibold text-gray-700 dark:text-gray-200"
+                                                x-text="statusTruckPlate"></span></p>
+                                    </div>
                                 </div>
-                                <button type="button" @click="statusModalOpen = false" class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-white"><i class="fas fa-times"></i></button>
+                                <button type="button" @click="statusModalOpen = false"
+                                    class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-white"><i
+                                        class="fas fa-times"></i></button>
                             </div>
 
                             <form th:action="@{/admin/trucks/status}" method="post" class="px-6 py-5">
                                 <input type="hidden" name="truckId" :value="statusTruckId">
                                 <input type="hidden" name="returnPath" value="/admin/trucks">
-                                <label for="truckStatus" class="mb-2 block text-sm font-bold text-gray-700 dark:text-gray-200">Select new status</label>
-                                <select id="truckStatus" name="truckStatus" x-model="statusValue" required class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
-                                    <option th:each="status : ${truckStatuses}" th:value="${status.name()}" th:text="${status.displayName}"></option>
+                                <label for="truckStatus"
+                                    class="mb-2 block text-sm font-bold text-gray-700 dark:text-gray-200">Select new
+                                    status</label>
+                                <select id="truckStatus" name="truckStatus" x-model="statusValue" required
+                                    class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                                    <option th:each="status : ${truckStatuses}" th:value="${status.name()}"
+                                        th:text="${status.displayName}"></option>
                                 </select>
 
                                 <div class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
                                     <div class="mb-3 flex items-center justify-between">
-                                        <div><h3 class="font-bold text-gray-900 dark:text-white">Status History</h3><p class="text-xs text-gray-500 dark:text-gray-400">Newest changes appear first</p></div>
-                                        <button type="button" @click="loadTruckStatusHistory(statusTruckId)" class="rounded-lg p-2 text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-gray-700" title="Refresh history"><i class="fas fa-sync-alt"></i></button>
+                                        <div>
+                                            <h3 class="font-bold text-gray-900 dark:text-white">Status History</h3>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">Newest changes appear
+                                                first</p>
+                                        </div>
+                                        <button type="button" @click="loadTruckStatusHistory(statusTruckId)"
+                                            class="rounded-lg p-2 text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-gray-700"
+                                            title="Refresh history"><i class="fas fa-sync-alt"></i></button>
                                     </div>
-                                    <div id="status-history-loading" class="flex items-center justify-center gap-2 rounded-xl bg-gray-50 py-8 text-sm text-gray-500 dark:bg-gray-900/40 dark:text-gray-400"><i class="fas fa-circle-notch fa-spin text-indigo-500"></i>Loading status history...</div>
-                                    <div id="status-history-error" class="hidden rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300"></div>
-                                    <div id="status-history-empty" class="hidden rounded-xl border border-dashed border-gray-300 py-8 text-center text-sm text-gray-500 dark:border-gray-600 dark:text-gray-400"><i class="fas fa-history mb-2 block text-2xl text-gray-300 dark:text-gray-600"></i>No status changes recorded yet.</div>
-                                    <div id="status-history-list" class="hidden max-h-64 space-y-3 overflow-y-auto pr-1"></div>
+                                    <div id="status-history-loading"
+                                        class="flex items-center justify-center gap-2 rounded-xl bg-gray-50 py-8 text-sm text-gray-500 dark:bg-gray-900/40 dark:text-gray-400">
+                                        <i class="fas fa-circle-notch fa-spin text-indigo-500"></i>Loading status
+                                        history...
+                                    </div>
+                                    <div id="status-history-error"
+                                        class="hidden rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+                                    </div>
+                                    <div id="status-history-empty"
+                                        class="hidden rounded-xl border border-dashed border-gray-300 py-8 text-center text-sm text-gray-500 dark:border-gray-600 dark:text-gray-400">
+                                        <i
+                                            class="fas fa-history mb-2 block text-2xl text-gray-300 dark:text-gray-600"></i>No
+                                        status changes recorded yet.
+                                    </div>
+                                    <div id="status-history-list"
+                                        class="hidden max-h-64 space-y-3 overflow-y-auto pr-1"></div>
                                 </div>
 
                                 <div class="mt-6 flex justify-end gap-3">
-                                    <button type="button" @click="statusModalOpen = false" class="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Cancel</button>
-                                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"><i class="fas fa-check"></i>Save Status</button>
+                                    <button type="button" @click="statusModalOpen = false"
+                                        class="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Cancel</button>
+                                    <button type="submit"
+                                        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"><i
+                                            class="fas fa-check"></i>Save Status</button>
                                 </div>
                             </form>
                         </div>
@@ -277,19 +322,19 @@
                 }
                 const cards = histories.map(function (history, index) {
                     return `<div class="relative pl-10">
-                        <div class="absolute left-0 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white text-[10px] font-black text-white shadow-md dark:border-gray-800 ${history.current ? 'bg-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-900/50' : 'bg-indigo-500 ring-2 ring-indigo-100 dark:ring-indigo-900/50'}">${history.current ? '<i class="fas fa-check"></i>' : histories.length - index}</div>
+                        <div class="absolute left-0 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white text-[10px] font-black text-white shadow-md dark:border-gray-800 ${ history.current ? 'bg-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-900/50' : 'bg-indigo-500 ring-2 ring-indigo-100 dark:ring-indigo-900/50' }">${ history.current ? '<i class="fas fa-check"></i>' : histories.length - index }</div>
                         <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-900/40">
                             <div class="flex items-center gap-2 text-sm font-bold">
-                                <span class="rounded-md bg-gray-200 px-2 py-1 text-gray-700 dark:bg-gray-700 dark:text-gray-200">${escapeStatusHistoryHtml(history.oldStatus)}</span>
+                                <span class="rounded-md bg-gray-200 px-2 py-1 text-gray-700 dark:bg-gray-700 dark:text-gray-200">${ escapeStatusHistoryHtml(history.oldStatus) }</span>
                                 <i class="fas fa-arrow-right text-xs text-gray-400"></i>
-                                <span class="rounded-md bg-indigo-100 px-2 py-1 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">${escapeStatusHistoryHtml(history.newStatus)}</span>
-                                ${history.current ? '<span class="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Current</span>' : ''}
+                                <span class="rounded-md bg-indigo-100 px-2 py-1 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">${ escapeStatusHistoryHtml(history.newStatus) }</span>
+                                ${ history.current ? '<span class="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Current</span>' : '' }
                             </div>
-                            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400"><span><i class="fas fa-user mr-1"></i>${escapeStatusHistoryHtml(history.changedBy)}</span><span><i class="fas fa-clock mr-1"></i>${escapeStatusHistoryHtml(history.changedAt)}</span></div>
+                            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400"><span><i class="fas fa-user mr-1"></i>${ escapeStatusHistoryHtml(history.changedBy) }</span><span><i class="fas fa-clock mr-1"></i>${ escapeStatusHistoryHtml(history.changedAt) }</span></div>
                         </div>
                     </div>`;
                 }).join('');
-                const html = `<div class="relative"><div class="absolute bottom-3 left-[13px] top-3 w-0.5 rounded-full" style="background: linear-gradient(to bottom, #10b981, #6366f1 35%, #c7d2fe);"></div><div class="space-y-3">${cards}</div></div>`;
+                const html = `<div class="relative"><div class="absolute bottom-3 left-[13px] top-3 w-0.5 rounded-full" style="background: linear-gradient(to bottom, #10b981, #6366f1 35%, #c7d2fe);"></div><div class="space-y-3">${ cards }</div></div>`;
                 $list.html(html).removeClass('hidden');
             }).fail(function (xhr) {
                 $loading.addClass('hidden');
