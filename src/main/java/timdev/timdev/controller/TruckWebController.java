@@ -77,6 +77,7 @@ import timdev.timdev.enums.OilStatus;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.service.ModelService;
+import timdev.timdev.service.ReportExportSelection;
 import timdev.timdev.service.TruckDistanceService;
 import timdev.timdev.service.TruckFatsReportService;
 import timdev.timdev.service.TruckOilsReportService;
@@ -1033,17 +1034,26 @@ public class TruckWebController {
             @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus) {
         List<Truck> trucks = truckService.getAll();
 
+        page = Math.max(0, page);
         int size;
         if ("all".equalsIgnoreCase(sizeParam) || showAll) {
             size = Integer.MAX_VALUE;
             page = 0; // Reset to first page when showing all
         } else {
-            size = Integer.parseInt(sizeParam);
+            size = Math.max(1, Integer.parseInt(sizeParam));
         }
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
+        Pageable pageable = PageRequest.of(page, size, ReportExportSelection.SORT);
         Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
                 toDate, createdAtStartDate, createdAtEndDate, entryStatus);
+
+        int lastPage = Math.max(0, truckPage.getTotalPages() - 1);
+        if (page > lastPage) {
+            page = lastPage;
+            pageable = PageRequest.of(page, size, ReportExportSelection.SORT);
+            truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                    toDate, createdAtStartDate, createdAtEndDate, entryStatus);
+        }
 
         List<OilStatus> trackedEntryStatuses = List.of(
                 OilStatus.OVERDUE, OilStatus.PENDING, OilStatus.NOT_CHANGED);
@@ -1065,7 +1075,7 @@ public class TruckWebController {
         model.addAttribute("reports", truckPage);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", truckPage.getTotalPages());
-        model.addAttribute("pageSize", sizeParam);
+        model.addAttribute("pageSize", size == Integer.MAX_VALUE ? "all" : String.valueOf(size));
         model.addAttribute("showAll", showAll);
 
         // preserve filters in the view
@@ -1489,17 +1499,26 @@ public class TruckWebController {
             @RequestParam(value = "entryStatus", required = false) OilStatus entryStatus) {
         List<Truck> trucks = truckService.getAll();
 
+        page = Math.max(0, page);
         int size;
         if ("all".equalsIgnoreCase(sizeParam) || showAll) {
             size = Integer.MAX_VALUE;
             page = 0; // Reset to first page when showing all
         } else {
-            size = Integer.parseInt(sizeParam);
+            size = Math.max(1, Integer.parseInt(sizeParam));
         }
-        Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
+        Pageable pageable = PageRequest.of(page, size, ReportExportSelection.SORT);
         Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
                 toDate,
                 createdAtStartDate, createdAtEndDate, entryStatus);
+
+        int lastPage = Math.max(0, truckPage.getTotalPages() - 1);
+        if (page > lastPage) {
+            page = lastPage;
+            pageable = PageRequest.of(page, size, ReportExportSelection.SORT);
+            truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
+                    toDate, createdAtStartDate, createdAtEndDate, entryStatus);
+        }
 
         List<OilStatus> trackedEntryStatuses = List.of(
                 OilStatus.OVERDUE,
@@ -1523,7 +1542,7 @@ public class TruckWebController {
         model.addAttribute("reports", truckPage);
         model.addAttribute("currentPage", truckPage.getNumber());
         model.addAttribute("totalPages", truckPage.getTotalPages());
-        model.addAttribute("pageSize", sizeParam);
+        model.addAttribute("pageSize", size == Integer.MAX_VALUE ? "all" : String.valueOf(size));
         model.addAttribute("showAll", showAll);
 
         // preserve filters in the view
@@ -1556,20 +1575,14 @@ public class TruckWebController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "selectedIds", required = false) List<Long> selectedIds,
             HttpServletResponse response) throws IOException {
 
-        int size;
-        if ("all".equalsIgnoreCase(sizeParam) || showAll) {
-            size = Integer.MAX_VALUE;
-            page = 0;
-        } else {
-            size = Integer.parseInt(sizeParam);
-        }
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckFatsReport> truckPage = fatsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
-                toDate, createdAtStartDate, createdAtEndDate, entryStatus);
-        List<TruckFatsReport> reports = truckPage.getContent();
+        List<TruckFatsReport> reports = ReportExportSelection.select(scope, page, sizeParam, showAll,
+                selectedIds, pageable -> fatsReportService.getAllWithFilteredPageable(pageable, truckId,
+                        fromDate, toDate, createdAtStartDate, createdAtEndDate, entryStatus),
+                TruckFatsReport::getId);
 
         if (excel) {
             // Export to Excel
@@ -1889,21 +1902,14 @@ public class TruckWebController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
             @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "selectedIds", required = false) List<Long> selectedIds,
             HttpServletResponse response) throws IOException {
 
-        int size;
-        if ("all".equalsIgnoreCase(sizeParam) || showAll) {
-            size = Integer.MAX_VALUE;
-            page = 0;
-        } else {
-            size = Integer.parseInt(sizeParam);
-        }
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-        Page<TruckOilsReport> truckPage = oilsReportService.getAllWithFilteredPageable(pageable, truckId, fromDate,
-                toDate,
-                createdAtStartDate, createdAtEndDate, entryStatus);
-        List<TruckOilsReport> reports = truckPage.getContent();
+        List<TruckOilsReport> reports = ReportExportSelection.select(scope, page, sizeParam, showAll,
+                selectedIds, pageable -> oilsReportService.getAllWithFilteredPageable(pageable, truckId,
+                        fromDate, toDate, createdAtStartDate, createdAtEndDate, entryStatus),
+                TruckOilsReport::getId);
 
         if (excel) {
             // Export to Excel

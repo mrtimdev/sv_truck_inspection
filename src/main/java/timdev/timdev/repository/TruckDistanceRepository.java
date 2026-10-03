@@ -19,6 +19,8 @@ import timdev.timdev.entity.TruckDistance;
 @Repository
 public interface TruckDistanceRepository extends JpaRepository<TruckDistance, Long> {
 
+    boolean existsByDateAndTruckIdAndDistance(LocalDate date, Long truckId, Double distance);
+
     List<TruckDistance> findByTruck(Truck truck);
 
     List<TruckDistance> findByDate(LocalDate date);

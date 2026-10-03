@@ -42,6 +42,11 @@
                         Delete Selected
                     </button>
 
+                    <button type="button" id="syncMileage" th:attr="data-url=@{/truck-distances/sync-mileage},data-status-url=@{/truck-distances/sync-mileage/status}"
+                        class="inline-flex items-center px-4 py-2 rounded-md text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50">
+                        <i id="syncMileageIcon" class="fas fa-sync-alt mr-2"></i><span id="syncMileageLabel">Sync Truck Mileage</span>
+                    </button>
+
                     <a th:href="@{/truck-distances/create}"
                         class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24"
@@ -76,6 +81,12 @@
                 </div>
             </div>
 
+
+            <div id="syncMileagePanel" class="hidden mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:bg-gray-800" role="status" aria-live="polite">
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-2">Syncs all trucks from all saved distance records, regardless of the filters below.</p>
+                <p id="syncMileageStatus" class="font-medium text-blue-700 dark:text-blue-300"></p>
+                <progress id="syncMileageProgress" class="w-full h-3 mt-3" max="100" value="0" aria-label="Truck mileage sync progress"></progress>
+            </div>
 
             <div
                 class="mb-5 rounded-xl border border-gray-200 bg-white shadow-md transition-colors duration-200 dark:border-gray-700 dark:bg-gray-800">
@@ -343,6 +354,58 @@
 
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                const syncButton = document.getElementById('syncMileage');
+                const syncLabel = document.getElementById('syncMileageLabel');
+                const syncIcon = document.getElementById('syncMileageIcon');
+                const syncStatus = document.getElementById('syncMileageStatus');
+                const syncProgress = document.getElementById('syncMileageProgress');
+                let syncRun = null;
+                async function syncJson(url, options = {}) {
+                    const response = await fetch(url, { credentials: 'same-origin', ...options });
+                    if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('application/json')) {
+                        throw new Error(response.status === 403 ? 'Access denied or session expired. Reload and sign in again.' : 'Request failed. Please retry; if it persists, reload and check your session.');
+                    }
+                    return response.json();
+                }
+                syncButton.addEventListener('click', async function () {
+                    syncButton.disabled = true;
+                    syncLabel.textContent = 'Syncing…';
+                    syncIcon.classList.add('fa-spin');
+                    document.getElementById('syncMileagePanel').classList.remove('hidden');
+                    syncStatus.textContent = 'Preparing truck mileage sync…';
+                    try {
+                        if (!syncRun) {
+                            const status = await syncJson(syncButton.dataset.statusUrl);
+                            syncRun = { afterId: 0, maxId: status.maxId, total: status.total, processed: 0 };
+                            syncProgress.value = 0;
+                        }
+                        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+                        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+                        const headers = { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' };
+                        if (csrfHeader && csrfToken) headers[csrfHeader] = csrfToken;
+                        let done = syncRun.total === 0;
+                        while (!done) {
+                            const body = new URLSearchParams({ afterId: syncRun.afterId, maxId: syncRun.maxId, batchSize: 50 });
+                            const batch = await syncJson(syncButton.dataset.url, { method: 'POST', headers, body });
+                            syncRun.afterId = batch.nextId;
+                            syncRun.processed += batch.processed;
+                            done = batch.done;
+                            syncProgress.value = Math.min(100, Math.round(syncRun.processed / Math.max(1, syncRun.total) * 100));
+                            syncStatus.textContent = `Synced ${syncRun.processed} of ${syncRun.total} trucks…`;
+                        }
+                        syncProgress.value = 100;
+                        syncStatus.textContent = `Mileage sync complete. ${syncRun.processed} trucks synchronized.`;
+                        syncRun = null;
+                        syncLabel.textContent = 'Sync Truck Mileage';
+                    } catch (error) {
+                        syncStatus.textContent = `${error.message} Completed batches are saved.`;
+                        syncLabel.textContent = syncRun ? 'Resume Mileage Sync' : 'Retry Mileage Sync';
+                    } finally {
+                        syncButton.disabled = false;
+                        syncIcon.classList.remove('fa-spin');
+                    }
+                });
+
                 const filterToggle = document.getElementById('filterToggle');
                 const filterContent = document.getElementById('filterContent');
                 const filterIcon = document.getElementById('filterToggleIcon');

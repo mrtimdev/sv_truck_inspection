@@ -19,6 +19,27 @@ import timdev.timdev.entity.Truck;
 @Repository
 public interface TruckRepository extends JpaRepository<Truck, Long> {
 
+    @Query("SELECT t.id FROM Truck t WHERE t.id > :afterId AND t.id <= :maxId ORDER BY t.id")
+    List<Long> findSyncIds(@Param("afterId") Long afterId, @Param("maxId") Long maxId, Pageable pageable);
+
+    @Query("SELECT COALESCE(MAX(t.id), 0) FROM Truck t")
+    Long findMaxId();
+
+    long countByIdLessThanEqual(Long id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Truck t WHERE t.id = :id")
+    Optional<Truck> lockById(@Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+        UPDATE trucks SET current_km = COALESCE(
+            (SELECT SUM(d.distance) FROM truck_distances d WHERE d.truck_id = trucks.id), 0),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id IN (:ids)
+        """, nativeQuery = true)
+    int syncCurrentKm(@Param("ids") List<Long> ids);
+
     // Check by both together
     boolean existsByLicensePlateAndCode(String licensePlate, String code);
     // (Optional) Check by either one

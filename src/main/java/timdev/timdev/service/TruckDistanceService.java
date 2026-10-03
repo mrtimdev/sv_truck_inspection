@@ -7,9 +7,14 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Locale;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -102,112 +107,110 @@ public class TruckDistanceService {
 
 
 
+    public record ImportResult(int imported, int skipped) {}
+    private record ImportKey(LocalDate date, Long truckId, Double distance) {}
+
+    @Transactional(rollbackOn = Exception.class)
+    public ImportResult importAndSaveFromExcel(MultipartFile file, TruckService truckService) throws Exception {
+        List<TruckDistance> parsed = importFromExcel(file, truckService);
+        // Serialize imports for the same trucks and use a consistent lock order.
+        Map<Long, Truck> trucks = new LinkedHashMap<>();
+        for (Long id : parsed.stream().map(td -> td.getTruck().getId()).distinct().sorted().toList()) {
+            trucks.put(id, truckService.lockById(id));
+        }
+        java.util.Set<ImportKey> seen = new java.util.HashSet<>();
+        List<TruckDistance> distances = new ArrayList<>();
+        for (TruckDistance td : parsed) {
+            Long truckId = td.getTruck().getId();
+            ImportKey key = new ImportKey(td.getDate(), truckId, td.getDistance());
+            if (seen.add(key) && !truckDistanceRepo.existsByDateAndTruckIdAndDistance(
+                    td.getDate(), truckId, td.getDistance())) {
+                td.setTruck(trucks.get(truckId));
+                distances.add(td);
+            }
+        }
+        if (!distances.isEmpty()) {
+            truckDistanceRepo.saveAllAndFlush(distances);
+        }
+        // Compute from persisted records, avoiding Truck lifecycle callbacks and loading all distances.
+        truckService.syncCurrentKm(new ArrayList<>(trucks.keySet()));
+        return new ImportResult(distances.size(), parsed.size() - distances.size());
+    }
+
     public List<TruckDistance> importFromExcel(MultipartFile file, TruckService truckService) throws Exception {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Please select a non-empty Excel file (.xlsx).");
+        }
         List<TruckDistance> distances = new ArrayList<>();
         User currentUser = userService.getCurrentUser();
+        DataFormatter formatter = new DataFormatter(Locale.ENGLISH);
         try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
+            if (workbook.getNumberOfSheets() == 0) {
+                throw new IllegalArgumentException("The workbook has no worksheets.");
+            }
             Sheet sheet = workbook.getSheetAt(0);
-
-            // Skip header row (row 0)
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
                 if (row == null) continue;
-
-                TruckDistance td = new TruckDistance();
-
-                // Date column (index 1)
-                Cell dateCell = row.getCell(1);
-                if (dateCell != null) {
-                    try {
-                        LocalDate importDate;
-                        
-                        if (dateCell.getCellType() == CellType.NUMERIC) {
-                            // Excel stores dates as numeric values
-                            importDate = dateCell.getLocalDateTimeCellValue().toLocalDate();
-                        } else {
-                            String dateStr = dateCell.getStringCellValue().trim();
-                            // Try multiple date formats
-                            DateTimeFormatter[] formatters = {
-                                DateTimeFormatter.ofPattern("dd-MMM-yy"),
-                                DateTimeFormatter.ofPattern("dd/MM/yy"),
-                                DateTimeFormatter.ofPattern("yyyy-MM-dd"),
-                                DateTimeFormatter.ofPattern("MM/dd/yyyy")
-                            };
-                            
-                            for (DateTimeFormatter formatter : formatters) {
-                                try {
-                                    importDate = LocalDate.parse(dateStr, formatter);
-                                    break;
-                                } catch (DateTimeParseException e) {
-                                    // Try next format
-                                }
-                            }
-                            throw new RuntimeException("Unsupported date format: " + dateStr);
-                        }
-                        
-                        td.setDate(importDate);
-                    } catch (RuntimeException e) {
-                        throw new RuntimeException("Error parsing date at row " + (i) + ": " + e.getMessage());
+                boolean blank = true;
+                for (Cell cell : row) {
+                    if (!formatter.formatCellValue(cell).trim().isEmpty()) {
+                        blank = false;
+                        break;
                     }
                 }
-
-                // Truck Number column (index 2)
-                Cell truckCell = row.getCell(2);
-                if (truckCell != null) {
-                    String truckNumber;
-                    if (truckCell.getCellType() == CellType.NUMERIC) {
-                        truckNumber = String.valueOf((int) truckCell.getNumericCellValue());
-                    } else {
-                        truckNumber = truckCell.getStringCellValue().trim();
-                    }
-                    Truck truck = truckService.getByLicensePlate(truckNumber).orElse(null);
-                    if (truck != null) {
-                        td.setTruck(truck);
-                    } else {
-                        throw new RuntimeException("Truck not found: " + truckNumber + " at row " + (i));
-                    }
-                }
-
-                // Distance column (index 3)
-                Cell distanceCell = row.getCell(3);
+                if (blank) continue;
                 try {
-                    double distance;
-                    
-                    if (distanceCell == null) {
-                        throw new RuntimeException("Distance cell is null at row " + (i));
-                    }
-                    
-                    if (distanceCell.getCellType() == CellType.NUMERIC) {
-                        distance = distanceCell.getNumericCellValue();
-                    } else {
-                        String distStr = distanceCell.getStringCellValue().trim();
-                        distStr = distStr.replaceAll("[^0-9.]", "");
-                        if (distStr.isEmpty()) {
-                            throw new RuntimeException("Empty distance value at row " + (i));
-                        } else {
-                            distance = Double.parseDouble(distStr);
+                    TruckDistance td = new TruckDistance();
+                    Cell dateCell = row.getCell(1);
+                    String dateText = formatter.formatCellValue(dateCell).trim();
+                    if (dateText.isEmpty()) throw new IllegalArgumentException("Date is required (column B).");
+                    if (dateCell.getCellType() == CellType.NUMERIC) {
+                        if (!DateUtil.isValidExcelDate(dateCell.getNumericCellValue())) {
+                            throw new IllegalArgumentException("Invalid Excel date (column B).");
                         }
+                        td.setDate(dateCell.getLocalDateTimeCellValue().toLocalDate());
+                    } else {
+                        td.setDate(parseImportDate(dateText));
                     }
-                    
-                    if (distance <= 0) {
-                        throw new RuntimeException(td.getTruck().getLicensePlate() + " Distance must be greater than 0 at row " + i + ": " + distance);
+                    String truckNumber = formatter.formatCellValue(row.getCell(2)).trim();
+                    if (truckNumber.isEmpty()) throw new IllegalArgumentException("Truck is required (column C).");
+                    td.setTruck(truckService.getByLicensePlate(truckNumber)
+                            .orElseThrow(() -> new IllegalArgumentException("Truck not found: " + truckNumber)));
+                    Cell distanceCell = row.getCell(3);
+                    String distanceText = formatter.formatCellValue(distanceCell).trim();
+                    if (distanceText.isEmpty()) throw new IllegalArgumentException("Distance is required (column D).");
+                    double distance = distanceCell.getCellType() == CellType.NUMERIC
+                            ? distanceCell.getNumericCellValue()
+                            : Double.parseDouble(distanceText.replace(",", "").replaceAll("(?i)\\s*km$", "").trim());
+                    if (!Double.isFinite(distance) || distance <= 0) {
+                        throw new IllegalArgumentException("Distance must be a finite number greater than 0 (column D).");
                     }
-                    
                     td.setDistance(distance);
                     td.setCreatedBy(currentUser);
-                    distances.add(td); 
-                    
+                    td.setUpdatedBy(currentUser);
+                    distances.add(td);
                 } catch (RuntimeException e) {
-                    throw new RuntimeException(td.getTruck().getLicensePlate() + " Error parsing distance at row " + (i) + ": " + e.getMessage());
+                    throw new IllegalArgumentException("Row " + (i + 1) + ": " + e.getMessage(), e);
                 }
-                
-                // td.setCreatedBy(currentUser);
-
-                // distances.add(td);
             }
         }
-
+        if (distances.isEmpty()) throw new IllegalArgumentException("The file contains no distance records.");
         return distances;
+    }
+
+    private LocalDate parseImportDate(String text) {
+        String[] patterns = {"dd-MMM-uu", "dd/MM/uu", "dd/MM/uuuu", "uuuu-MM-dd", "MM/dd/uuuu"};
+        for (String pattern : patterns) {
+            try {
+                return LocalDate.parse(text, DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)
+                        .withResolverStyle(java.time.format.ResolverStyle.STRICT)
+                        .withChronology(java.time.chrono.IsoChronology.INSTANCE));
+            } catch (DateTimeParseException ignored) {
+                // Try the next supported format.
+            }
+        }
+        throw new IllegalArgumentException("Unsupported or invalid date: " + text + " (column B).");
     }
 
 

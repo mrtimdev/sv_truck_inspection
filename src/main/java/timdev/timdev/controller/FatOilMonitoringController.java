@@ -88,7 +88,8 @@ public class FatOilMonitoringController {
                 String[] values = selection.split(":", 2);
                 FatOilRequestType type = FatOilRequestType.valueOf(values[0]);
                 Long truckId = Long.valueOf(values[1]);
-                if (monitoringService.createRequest(truckId, type, userDetails.getUser(), reason, kmForNextDestination)) {
+                if (monitoringService.createRequest(truckId, type, userDetails.getUser(), reason,
+                        kmForNextDestination)) {
                     created++;
                 } else {
                     skipped++;
@@ -113,8 +114,8 @@ public class FatOilMonitoringController {
     private String normalizeSort(String sort) {
         return Set.of("truck", "type", "status", "interval", "currentKm",
                 "remainingKm", "latestService", "requested").contains(sort)
-                ? sort
-                : "status";
+                        ? sort
+                        : "status";
     }
 
     private String normalizeStatus(String status) {

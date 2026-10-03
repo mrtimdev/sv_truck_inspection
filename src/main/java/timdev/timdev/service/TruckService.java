@@ -52,6 +52,16 @@ public class TruckService {
 
     
 
+    public Truck lockById(Long id) {
+        return truckRepo.lockById(id).orElseThrow(() -> new IllegalArgumentException("Truck not found: " + id));
+    }
+
+    public void syncCurrentKm(List<Long> ids) {
+        for (int start = 0; start < ids.size(); start += 50) {
+            truckRepo.syncCurrentKm(ids.subList(start, Math.min(start + 50, ids.size())));
+        }
+    }
+
     public Truck save(Truck truck) {
         return truckRepo.save(truck);
     }

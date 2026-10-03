@@ -32,8 +32,8 @@
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
     <th:block th:fragment="content">
-        <div class="">
-            <div class="mx-auto">
+        <div class="w-full min-w-0 max-w-full">
+            <div class="mx-auto w-full min-w-0 max-w-full">
 
                 <!-- Success Message -->
                 <div th:if="${success}"
@@ -49,38 +49,33 @@
                 </div>
 
 
-                <div class="flex justify-between items-center">
+                <div class="flex flex-wrap justify-between items-center gap-3">
                     <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">របាយការណ៍ប្ដូរប្រេង</h1>
 
-                    <div class="flex justify-end mb-4 space-x-2">
-                        <a th:href="@{/admin/trucks/oils/reports/export(
-                        excel=true, 
-                        truck_id=${selectedTruckId}, 
-                        createdAtStartDate=${createdAtStartDate}, 
-                        createdAtEndDate=${createdAtEndDate},
-                        entryStatus=${selectedEntryStatus},
-                        fromDate=${fromDate}, 
-                        toDate=${toDate}, 
-                        page=${currentPage},
-                        size=${pageSize},
-                        all=${showAll})}" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded">
-                            Export Excel
-                        </a>
-
-                        <a th:href="@{/admin/trucks/oils/reports/export(
-                        pdf=true, 
-                        truck_id=${selectedTruckId}, 
-                        createdAtStartDate=${createdAtStartDate}, 
-                        createdAtEndDate=${createdAtEndDate},
-                        entryStatus=${selectedEntryStatus},
-                        fromDate=${fromDate}, 
-                        toDate=${toDate}, 
-                        page=${currentPage},
-                        size=${pageSize},
-                        all=${showAll})}" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded">
-                            Export PDF
-                        </a>
-                    </div>
+                    <form id="report-export-form" method="get" th:action="@{/admin/trucks/oils/reports/export}"
+                        class="flex flex-wrap justify-end items-center mb-4 gap-2">
+                        <input type="hidden" name="truck_id" th:value="${selectedTruckId}" />
+                        <input type="hidden" name="entryStatus" th:value="${selectedEntryStatus}" />
+                        <input type="hidden" name="page" th:value="${currentPage}" />
+                        <input type="hidden" name="size" th:value="${pageSize}" />
+                        <input type="hidden" name="all" th:value="${showAll}" />
+                        <input type="hidden" name="fromDate" th:value="${fromDate != null ? #temporals.format(fromDate, 'MMM dd, yyyy') : ''}" />
+                        <input type="hidden" name="toDate" th:value="${toDate != null ? #temporals.format(toDate, 'MMM dd, yyyy') : ''}" />
+                        <input type="hidden" name="createdAtStartDate" th:value="${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : ''}" />
+                        <input type="hidden" name="createdAtEndDate" th:value="${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : ''}" />
+                        <label for="export-scope" class="text-gray-800 dark:text-gray-200">Export:</label>
+                        <select id="export-scope" name="scope" class="px-3 py-2 border rounded-md dark:bg-gray-700 dark:text-gray-100">
+                            <option value="selected">Selected rows on this page</option>
+                            <option value="current" selected>Current page</option>
+                            <option value="firstToCurrent">First page through current page</option>
+                            <option value="currentToLast">Current page through last page</option>
+                            <option value="all">All pages</option>
+                        </select>
+                        <span id="export-selection-count" aria-live="polite" class="text-sm text-gray-600 dark:text-gray-300">0 rows selected</span>
+                        <button type="submit" name="excel" value="true" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded disabled:opacity-50">Export Excel</button>
+                        <button type="submit" name="pdf" value="true" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded disabled:opacity-50">Export PDF</button>
+                    </form>
+                    <script th:src="@{/js/report-export.js}" defer></script>
 
                 </div>
 
@@ -201,7 +196,7 @@
 
 
 
-                <div class="bg-white dark:bg-gray-800 shadow-md">
+                <div class="w-full min-w-0 max-w-full bg-white dark:bg-gray-800 shadow-md">
                     <form method="get" class="p-4 flex items-center gap-4 text-gray-800 dark:text-gray-200">
                         <!-- Page size selector -->
                         <input type="hidden" name="fromDate"
@@ -230,9 +225,23 @@
                             </select>
                         </div>
                     </form>
+                    <div class="report-table-toolbar">
+                        <span>Scroll to view all report columns.</span>
+                        <div>
+                            <button type="button" aria-label="Scroll report table left" aria-controls="oils-report-table"
+                                onclick="document.getElementById('oils-report-table').scrollBy({left: -400, behavior: 'smooth'})">← Left</button>
+                            <button type="button" aria-label="Scroll report table right" aria-controls="oils-report-table"
+                                onclick="document.getElementById('oils-report-table').scrollBy({left: 400, behavior: 'smooth'})">Right →</button>
+                        </div>
+                    </div>
+                    <div id="oils-report-table" class="report-table-scroll w-full max-w-full overflow-auto max-h-[70vh] border-t border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        tabindex="0" role="region" aria-label="Oils report table">
                     <table class="min-w-full whitespace-nowrap divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead class="bg-gray-50 dark:bg-gray-800">
+                        <thead class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
                             <tr class="text-gray-600 dark:text-gray-300 uppercase text-sm leading-normal">
+                                <th class="py-3 px-4 text-center">
+                                    <input id="select-all-reports" type="checkbox" aria-label="Select all report rows on this page" />
+                                </th>
                                 <th class="py-3 px-6 text-center">#</th>
                                 <th class="py-3 px-6 text-center">លេខឡាន</th>
                                 <th class="py-3 px-6 text-left">ប្រភេទ/ម៉ាក</th>
@@ -258,6 +267,10 @@
                         <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-900 dark:divide-gray-700">
                             <tr th:each="report, rowStat : ${reports}"
                                 class="text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800">
+                                <td class="py-3 px-4 text-center">
+                                    <input type="checkbox" class="report-row-checkbox" name="selectedIds" form="report-export-form"
+                                        th:value="${report.id}" th:attr="aria-label=${'Select report row ' + (rowStat.index + 1)}" />
+                                </td>
                                 <td class="py-3 px-6 text-center"
                                     th:text="${rowStat.index + 1 + (reports.number * reports.size)}"></td>
                                 <td class="py-3 px-6 text-center" th:text="${report.truck.licensePlate}"></td>
@@ -351,6 +364,7 @@
                             </tr>
                         </tbody>
                     </table>
+                    </div>
 
 
 
@@ -358,67 +372,74 @@
 
                 </div>
 
-                <div class="flex justify-center mt-4 items-center gap-4">
+                <nav aria-label="Report pagination" class="flex flex-wrap justify-center mt-4 items-center gap-2"
+                    th:with="lastPage=${totalPages > 0 ? totalPages - 1 : 0}, startPage=${T(java.lang.Math).max(0, T(java.lang.Math).min(currentPage - 2, lastPage - 4))}, endPage=${T(java.lang.Math).min(lastPage, startPage + 4)}">
                     <!-- Prev button -->
                     <a th:if="${currentPage > 0}" th:href="@{/admin/trucks/oils/reports(
-                                page=${currentPage - 1}, 
-                                size=${pageSize}, 
-                                truck_id=${selectedTruckId}, 
-                                createdAtStartDate=${createdAtStartDate}, 
-                                createdAtEndDate=${createdAtEndDate},
+                                page=${currentPage - 1},
+                                size=${pageSize},
+                                truck_id=${selectedTruckId},
+                                createdAtStartDate=${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : null},
+                                createdAtEndDate=${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : null},
                                 entryStatus=${selectedEntryStatus},
-                                fromDate=${fromDate}, 
-                                toDate=${toDate})}"
+                                fromDate=${fromDate != null ? #temporals.format(fromDate, 'MMM dd, yyyy') : null},
+                                toDate=${toDate != null ? #temporals.format(toDate, 'MMM dd, yyyy') : null})}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Prev
                     </a>
 
+                    <span th:if="${currentPage == 0}" aria-disabled="true" class="px-3 py-1 border rounded-md text-gray-400">Prev</span>
+
                     <!-- Page numbers -->
-                    <ul class="inline-flex -space-x-px">
-                        <li th:if="${totalPages > 1}" th:each="i : ${#numbers.sequence(0, totalPages-1)}">
+                    <ul class="inline-flex items-center gap-1">
+                        <li th:if="${startPage > 0}"><span class="px-2" aria-label="Earlier pages">…</span></li>
+                        <li th:if="${totalPages > 0}" th:each="i : ${#numbers.sequence(startPage, endPage)}">
                             <a th:href="@{/admin/trucks/oils/reports(
-                            page=${i}, 
-                            size=${pageSize}, 
-                            truck_id=${selectedTruckId}, 
-                            createdAtStartDate=${createdAtStartDate}, 
-                            createdAtEndDate=${createdAtEndDate},
+                            page=${i},
+                            size=${pageSize},
+                            truck_id=${selectedTruckId},
+                            createdAtStartDate=${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : null},
+                            createdAtEndDate=${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : null},
                             entryStatus=${selectedEntryStatus},
-                            fromDate=${fromDate}, 
-                            toDate=${toDate})}" th:text="${i + 1}" class="px-3 py-1 border rounded-md mr-1 
-                                    text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
-                                th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
+                            fromDate=${fromDate != null ? #temporals.format(fromDate, 'MMM dd, yyyy') : null},
+                            toDate=${toDate != null ? #temporals.format(toDate, 'MMM dd, yyyy') : null})}" th:text="${i + 1}" th:attr="aria-current=${i == currentPage ? 'page' : null}"
+                                class="inline-flex px-3 py-1 border rounded-md"
+                                th:classappend="${i == currentPage} ? ' bg-blue-500 text-white' : ' text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700'">
                             </a>
                         </li>
+                        <li th:if="${endPage < lastPage}"><span class="px-2" aria-label="More pages">…</span></li>
                     </ul>
 
                     <!-- Next button -->
                     <a th:if="${currentPage + 1 < totalPages}" th:href="@{/admin/trucks/oils/reports(
-                    page=${currentPage + 1}, 
-                    size=${pageSize}, 
-                    truck_id=${selectedTruckId}, 
-                    createdAtStartDate=${createdAtStartDate}, 
-                    createdAtEndDate=${createdAtEndDate},
+                    page=${currentPage + 1},
+                    size=${pageSize},
+                    truck_id=${selectedTruckId},
+                    createdAtStartDate=${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : null},
+                    createdAtEndDate=${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : null},
                     entryStatus=${selectedEntryStatus},
-                    fromDate=${fromDate}, 
-                    toDate=${toDate})}"
+                    fromDate=${fromDate != null ? #temporals.format(fromDate, 'MMM dd, yyyy') : null},
+                    toDate=${toDate != null ? #temporals.format(toDate, 'MMM dd, yyyy') : null})}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Next
                     </a>
 
+                    <span th:if="${currentPage + 1 >= totalPages}" aria-disabled="true" class="px-3 py-1 border rounded-md text-gray-400">Next</span>
+
                     <!-- Show All button -->
                     <a th:href="@{/admin/trucks/oils/reports(
                     page=0,
-                    truck_id=${selectedTruckId}, 
-                    createdAtStartDate=${createdAtStartDate}, 
-                    createdAtEndDate=${createdAtEndDate},   
+                    truck_id=${selectedTruckId},
+                    createdAtStartDate=${createdAtStartDate != null ? #temporals.format(createdAtStartDate, 'MMM dd, yyyy') : null},
+                    createdAtEndDate=${createdAtEndDate != null ? #temporals.format(createdAtEndDate, 'MMM dd, yyyy') : null},
                     entryStatus=${selectedEntryStatus},
-                    fromDate=${fromDate}, 
-                    toDate=${toDate}, 
+                    fromDate=${fromDate != null ? #temporals.format(fromDate, 'MMM dd, yyyy') : null},
+                    toDate=${toDate != null ? #temporals.format(toDate, 'MMM dd, yyyy') : null},
                     size=all)}"
                         class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
                         Show All
                     </a>
-                </div>
+                </nav>
 
 
 

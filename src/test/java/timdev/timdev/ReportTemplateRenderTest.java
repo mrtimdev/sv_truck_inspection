@@ -1,6 +1,8 @@
 package timdev.timdev;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -118,6 +120,28 @@ class ReportTemplateRenderTest {
         assertDoesNotThrow(() -> engine.process("fats_shoot/reports", context));
         context.setVariable("reports", new PageImpl<>(List.of(oilsReport), PageRequest.of(0, 20), 1));
         assertDoesNotThrow(() -> engine.process("oils_change/reports", context));
+        for (String template : List.of("fats_shoot/reports", "oils_change/reports")) {
+            context.setVariable("reports", new PageImpl<>(List.of(), PageRequest.of(0, 20), 400));
+            context.setVariable("totalPages", 20);
+            context.setVariable("fromDate", LocalDate.of(2026, 10, 1));
+            context.setVariable("selectedTruckId", 7L);
+            for (int page : List.of(0, 9, 19)) {
+                context.setVariable("currentPage", page);
+                String rendered = engine.process(template, context);
+                String pagination = rendered.substring(rendered.indexOf("<nav aria-label=\"Report pagination\""));
+                pagination = pagination.substring(0, pagination.indexOf("</nav>"));
+                assertTrue(pagination.contains("aria-current=\"page\""), pagination);
+                assertTrue(pagination.contains("…"));
+                assertTrue(pagination.contains("truck_id=7"));
+                assertTrue(pagination.contains("fromDate=Oct%2001,%202026"));
+                assertFalse(pagination.contains("page=-1"));
+                assertFalse(pagination.contains("page=20&amp;"));
+                assertTrue(pagination.contains("aria-disabled=\"true\"" ) == (page == 0 || page == 19));
+            }
+        }
+        context.setVariable("currentPage", 0);
+        context.setVariable("totalPages", 0);
+        context.setVariable("fromDate", null);
         context.setVariable("entryStatusCounts", null);
         assertDoesNotThrow(() -> engine.process("oils_change/reports", context));
 

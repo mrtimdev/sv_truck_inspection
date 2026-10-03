@@ -62,10 +62,13 @@ import timdev.timdev.service.UserService;
 @RequestMapping("/truck-distances")
 public class TruckDistanceWebController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TruckDistanceWebController.class);
+
     private TruckDistanceService truckDistanceService;
     private TruckService truckService;
     private UserService userService;
     private TruckRepository truckRepo;
+    private timdev.timdev.service.TruckMileageSyncService truckMileageSyncService;
 
   
 
@@ -700,6 +703,21 @@ private void optimizeColumnSizes(Sheet sheet, int numColumns) {
 
 
 
+    @GetMapping("/sync-mileage/status")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public java.util.Map<String, Long> mileageSyncStatus() {
+        Long maxId = truckRepo.findMaxId();
+        return java.util.Map.of("maxId", maxId, "total", truckRepo.countByIdLessThanEqual(maxId));
+    }
+
+    @PostMapping("/sync-mileage")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public timdev.timdev.service.TruckMileageSyncService.BatchResult syncMileage(
+            @RequestParam(defaultValue = "0") long afterId, @RequestParam long maxId,
+            @RequestParam(defaultValue = "50") int batchSize) {
+        return truckMileageSyncService.syncBatch(afterId, maxId, batchSize);
+    }
+
         // upload excel file
         @GetMapping("/import")
         public String showImportForm() {
@@ -709,20 +727,11 @@ private void optimizeColumnSizes(Sheet sheet, int numColumns) {
         @PostMapping("/import")
         public String importExcel(@RequestParam("file") MultipartFile file, RedirectAttributes redirectAttributes) {
             try {
-                List<TruckDistance> distances = truckDistanceService.importFromExcel(file, truckService);
-                
-                truckDistanceService.saveAll(distances);
-                for (TruckDistance td : distances) {
-                    Truck truck = td.getTruck();          
-                    if (truck != null) {
-                        double newKm = truck.getCurrentKm() + td.getDistance();
-                        truck.setCurrentKm(newKm);
-                        truck.setUpdatedAt(LocalDateTime.now());
-                        truckService.save(truck);             
-                    }
-                }
-                redirectAttributes.addFlashAttribute("success", "File imported successfully!");
+                var result = truckDistanceService.importAndSaveFromExcel(file, truckService);
+                redirectAttributes.addFlashAttribute("success", "Imported " + result.imported()
+                        + " record(s). Skipped " + result.skipped() + " duplicate record(s). Truck mileage synchronized.");
             } catch (Exception e) {
+                log.error("Truck distance Excel import failed", e);
                 redirectAttributes.addFlashAttribute("error", "Failed to import file: " + e.getMessage());
             }
             return "redirect:/truck-distances";
