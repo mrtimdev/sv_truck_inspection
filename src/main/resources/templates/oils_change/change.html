@@ -68,8 +68,9 @@
                             </div>
                             <div>
                                 <p class="text-sm text-gray-500 dark:text-gray-400">គីឡូកំណត់ប្ដូរប្រេង</p>
-                                <p class="font-medium text-gray-800 dark:text-gray-200"
-                                    th:text="${truck.kmForOilsChange}"></p>
+                                <p id="kmForOilsChangeDisplay" class="font-medium text-gray-800 dark:text-gray-200"
+                                    th:text="${(truck.currentOilType.name() == 'DEFAULT' ? '' : truck.currentOilType.label + ' ')
+                                        + #numbers.formatInteger(truck.effectiveKmForOilsChange, 0, 'COMMA')}"></p>
                             </div>
                         </div>
 
@@ -157,7 +158,22 @@
 
                             </div>
 
-                            <div class="grid grid-cols-2 md:grid-cols-2 gap-6 py-2">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 py-2">
+
+                                <div>
+                                    <label for="oilType"
+                                        class="text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300 flex items-center">
+                                        <i class="fas fa-oil-can text-gray-700 dark:text-gray-300 mr-2"></i>
+                                        Oil Type
+                                    </label>
+                                    <select th:field="*{oilType}" id="oilType" required
+                                        class="shadow-sm border border-gray-300 dark:border-gray-600 rounded-lg w-full py-3 px-4 bg-white dark:bg-gray-700 text-gray-700 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                        <option th:each="t : ${oilTypes}" th:value="${t}"
+                                            th:attr="data-km=${t.resolveKmForOilsChange(truck.kmForOilsChange)},data-label=${t.name() == 'DEFAULT' ? '' : t.label}"
+                                            th:text="${t.label + ' (' + #numbers.formatInteger(t.resolveKmForOilsChange(truck.kmForOilsChange), 0, 'COMMA') + ' km)'}">
+                                        </option>
+                                    </select>
+                                </div>
 
                                 <div>
                                     <label for="file"
@@ -273,4 +289,14 @@
     });
 
 
+    $(function () {
+        const $oilType = $('#oilType');
+        function syncOilKm() {
+            const km = parseFloat($oilType.find('option:selected').data('km'));
+            const label = $oilType.find('option:selected').data('label') || '';
+            if (!isNaN(km)) $('#kmForOilsChangeDisplay').text((label ? label + ' ' : '') + km.toLocaleString());
+        }
+        $oilType.on('change', syncOilKm);
+        syncOilKm();
+    });
 </script>

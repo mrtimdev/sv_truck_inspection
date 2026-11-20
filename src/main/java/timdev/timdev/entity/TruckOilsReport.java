@@ -27,6 +27,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.validation.constraints.NotNull;
 import timdev.timdev.enums.OilStatus;
+import timdev.timdev.enums.OilType;
 import timdev.timdev.listener.AuditListener;
 
 @Entity
@@ -79,6 +80,11 @@ public class TruckOilsReport {
 
     @Column(name = "entry_km_balance")
     private Double entryKmBalance;
+
+    // Nullable: reports saved before this column existed are treated as DEFAULT.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "oil_type", length = 20)
+    private OilType oilType;
 
     @Column(name = "note")
     private String note;
@@ -152,6 +158,19 @@ public class TruckOilsReport {
 
     public void setEntryStatus(OilStatus entryStatus) {
         this.entryStatus = entryStatus;
+    }
+
+    public OilType getOilType() {
+        return oilType;
+    }
+
+    public void setOilType(OilType oilType) {
+        this.oilType = oilType;
+    }
+
+    @Transient
+    public OilType getOilTypeOrDefault() {
+        return OilType.orDefault(oilType);
     }
 
     public Double getEntryKmBalance() {

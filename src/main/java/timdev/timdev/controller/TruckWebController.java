@@ -74,6 +74,7 @@ import timdev.timdev.entity.TruckFatsReport;
 import timdev.timdev.entity.TruckOilsReport;
 import timdev.timdev.entity.User;
 import timdev.timdev.enums.OilStatus;
+import timdev.timdev.enums.OilType;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.service.ModelService;
@@ -552,7 +553,7 @@ public class TruckWebController {
             createCell(row, 2, truck.getModelName() != null ? truck.getModelName() : "", rowStyle);
             createCell(row, 3, truck.getYearOfManufacture() != null ? truck.getYearOfManufacture() : "", rowStyle);
             createCell(row, 4, truck.getGroupName() != null ? truck.getGroupName() : "", rowStyle);
-            createCell(row, 5, truck.getKmForOilsChange(), rowStyle);
+            createCell(row, 5, truck.getEffectiveKmForOilsChange(), rowStyle);
             createCell(row, 6, truck.getCurrentKm(), rowStyle);
 
             // Last oil change data
@@ -1181,9 +1182,11 @@ public class TruckWebController {
         report.setCurrentKm(truck.getCurrentKm());
         report.setEntryKmBalance(truck.getKmOilsBalance());
         report.setEntryStatus(OilStatus.entryStatusForBalance(report.getEntryKmBalance()));
+        report.setOilType(truck.getCurrentOilType());
 
         model.addAttribute("truck", truck);
         model.addAttribute("truckOilsReport", report);
+        model.addAttribute("oilTypes", OilType.values());
         model.addAttribute("entryStatus", report.getEntryStatus());
         model.addAttribute("entryKmBalance", report.getEntryKmBalance());
         model.addAttribute("statuses", OilStatus.values());
@@ -1222,6 +1225,7 @@ public class TruckWebController {
             model.addAttribute("currentDate", LocalDate.now());
             model.addAttribute("entryStatus", OilStatus.entryStatusForBalance(entryKmBalance));
             model.addAttribute("entryKmBalance", entryKmBalance);
+            model.addAttribute("oilTypes", OilType.values());
             return "oils_change/change";
         }
 
@@ -1253,8 +1257,11 @@ public class TruckWebController {
             }
         }
 
-        // calculate next range
-        Double nextKmForOilsChange = truck.getKmForOilsChange() + report.getDistanceKm();
+        // calculate next range using the selected oil type's interval
+        // (truck.kmForOilsChange itself is never changed, so other/old reports keep their values)
+        OilType oilType = OilType.orDefault(report.getOilType());
+        Double kmForOilsChange = oilType.resolveKmForOilsChange(truck.getKmForOilsChange());
+        Double nextKmForOilsChange = kmForOilsChange + report.getDistanceKm();
 
         User user = userDetails.getUser();
         // always set truck & timestamps
@@ -1265,7 +1272,8 @@ public class TruckWebController {
         report.setEntryStatus(OilStatus.entryStatusForBalance(report.getEntryKmBalance()));
         report.setNextRange(nextKmForOilsChange);
         report.setStatus(OilStatus.COMPLETED);
-        report.setKmForOilsChange(truck.getKmForOilsChange());
+        report.setOilType(oilType);
+        report.setKmForOilsChange(kmForOilsChange);
         report.setCreatedAt(LocalDateTime.now());
         report.setUpdatedAt(LocalDateTime.now());
 
@@ -1303,7 +1311,11 @@ public class TruckWebController {
         model.addAttribute("truck", truck);
         model.addAttribute("truckOilsReport", report);
         model.addAttribute("statuses", OilStatus.values());
+        model.addAttribute("oilTypes", OilType.values());
         model.addAttribute("currentDate", report.getDate()); // show existing date
+        if (report.getOilType() == null) {
+            report.setOilType(OilType.DEFAULT);
+        }
 
         return "oils_change/edit";
     }
@@ -1325,6 +1337,7 @@ public class TruckWebController {
         if (result.hasErrors()) {
             model.addAttribute("truck", truck);
             model.addAttribute("statuses", OilStatus.values());
+            model.addAttribute("oilTypes", OilType.values());
             return "oils_change/edit";
         }
 
@@ -1367,8 +1380,11 @@ public class TruckWebController {
             }
         }
 
-        // Calculate next range
-        Double nextKmForOilsChange = truck.getKmForOilsChange() + formReport.getDistanceKm();
+        // Calculate next range using this report's oil type
+        OilType oilType = OilType.orDefault(
+                formReport.getOilType() != null ? formReport.getOilType() : existing.getOilType());
+        Double kmForOilsChange = oilType.resolveKmForOilsChange(truck.getKmForOilsChange());
+        Double nextKmForOilsChange = kmForOilsChange + formReport.getDistanceKm();
 
         User user = userDetails.getUser();
 
@@ -1382,6 +1398,8 @@ public class TruckWebController {
 
         // Reset statuses
         existing.setNextRange(nextKmForOilsChange);
+        existing.setOilType(oilType);
+        existing.setKmForOilsChange(kmForOilsChange);
         existing.setStatus(OilStatus.COMPLETED);
 
         existing.setLocationChanged(formReport.getLocationChanged());

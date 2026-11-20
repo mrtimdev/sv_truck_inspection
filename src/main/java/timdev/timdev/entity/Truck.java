@@ -34,6 +34,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import timdev.timdev.enums.OilStatus;
+import timdev.timdev.enums.OilType;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.listener.AuditListener;
@@ -386,6 +387,16 @@ public class Truck {
     public Double getKmFatsBalance(Double currentKmAtDate, Double nextRangeAtDate) {
         Double targetKm = nextRangeAtDate != null ? nextRangeAtDate : this.kmForFatsShoot;
         return calculateKmBalance(targetKm, currentKmAtDate);
+    }
+
+    /** Oil type of the latest oil change; once a truck switches to Hipro it stays Hipro until changed again. */
+    public OilType getCurrentOilType() {
+        return this.lastOilsReport == null ? OilType.DEFAULT : this.lastOilsReport.getOilTypeOrDefault();
+    }
+
+    /** Interval for the current oil type (e.g. Hipro 15000), else the truck's own setting. */
+    public Double getEffectiveKmForOilsChange() {
+        return getCurrentOilType().resolveKmForOilsChange(this.kmForOilsChange);
     }
 
     public Double getKmOilsBalance() {

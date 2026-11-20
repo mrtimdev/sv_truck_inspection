@@ -367,8 +367,12 @@
                                     <td class="py-3 px-6" th:text="${truck.groupName}"></td>
 
                                     <td class="py-3 px-6" th:text="${truck.yearOfManufacture}"></td>
-                                    <td class="py-3 px-6"
-                                        th:text="${#numbers.formatInteger(truck.kmForOilsChange, 0, 'COMMA')}"></td>
+                                    <td class="py-3 px-6">
+                                        <span th:text="${#numbers.formatInteger(truck.effectiveKmForOilsChange, 0, 'COMMA')}"></span>
+                                        <span th:if="${truck.lastOilsReport != null and truck.lastOilsReport.oilTypeOrDefault.name() != 'DEFAULT'}"
+                                            th:text="${truck.lastOilsReport.oilTypeOrDefault.label}"
+                                            class="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-bold text-blue-800"></span>
+                                    </td>
                                     <td class="py-3 px-6" th:text="${truck.getCurrentKmFormat()}"></td>
 
                                     <td class="py-3 px-6 text-center">
