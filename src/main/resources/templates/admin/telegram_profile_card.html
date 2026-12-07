@@ -1,0 +1,5 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="card(plate)" class="driver-profile-card" data-state="loading"
+     th:data-plate="${plate}" th:data-driver-profile="@{/settings/maintenance-reminders/driver-profile}">
+    <span class="card-avatar" aria-hidden="true"><i class="fas fa-user"></i></span>
+    <div class="card-identity"><strong>Current driver</strong><small>Loading profile…</small></div>
+</div>

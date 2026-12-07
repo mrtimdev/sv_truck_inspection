@@ -178,6 +178,8 @@
                     <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">តារាងចូលបាញ់ខ្លាញ់</h1>
 
                     <div class="flex gap-2 items-center">
+                        <a sec:authorize="hasAuthority('SETTINGS_MANAGE')" th:href="@{/settings/maintenance-reminders}"
+                            class="rounded-md border px-4 py-2 font-semibold">Reminder settings</a>
                         <a href="/admin/trucks/fats-oils/monitoring"
                             class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-blue-700">
                             <i class="fas fa-tower-broadcast"></i>
@@ -349,9 +351,9 @@
                                 }"> -->
                                 <tr th:each="truck, rowStat : ${trucks}" class="border-b border-gray-200"
                                     th:classappend="${
-                                    truck.getKmFatsBalance() < 0
+                                    truck.fatsMaintenanceColor().name() == 'RED'
                                         ? 'bg-[#ff0000] need-to-update text-white'
-                                        : truck.getKmFatsBalance() <= 500
+                                        : truck.fatsMaintenanceColor().name() == 'YELLOW'
                                             ? 'bg-yellow-500 need-to-update text-white'
                                             : ''
                                 }">

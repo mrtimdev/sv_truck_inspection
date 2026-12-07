@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import timdev.timdev.dto.DriverListRow;
 import timdev.timdev.entity.Driver;
 import timdev.timdev.entity.Truck;
 import timdev.timdev.repository.DriverRepository;
@@ -15,6 +16,10 @@ import timdev.timdev.repository.DriverRepository;
 public class DriverService {
 
     private final DriverRepository driverRepository;
+
+    public List<DriverListRow> getDriverListRows() {
+        return driverRepository.findListRows();
+    }
 
     public List<Driver> getAllDrivers() {
         return driverRepository.findAll();
@@ -37,6 +42,7 @@ public class DriverService {
         existingDriver.setLastName(driverDetails.getLastName());
         existingDriver.setPhone(driverDetails.getPhone());
         existingDriver.setNativeName(driverDetails.getNativeName());
+        existingDriver.setTelegramUsername(driverDetails.getTelegramUsername());
         existingDriver.setTruck(driverDetails.getTruck());
         return driverRepository.save(existingDriver);
     }

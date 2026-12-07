@@ -60,6 +60,9 @@ public class SecurityConfig {
                                                                 "/access-denied")
                                                 .permitAll()
 
+                                                // The reminder feed validates its dedicated worker token.
+                                                .requestMatchers("/api/v1/maintenance-reminders/due", "/api/v1/maintenance-reminders/attempt").permitAll()
+
                                                 // API endpoints
                                                 .requestMatchers("/api/v1/auth/**").permitAll()
                                                 .requestMatchers("/api/v1/truck-statuses", "/api/v1/truck-statuses/**")
@@ -172,7 +175,8 @@ public class SecurityConfig {
                                                 .hasAuthority("USERS_MANAGE")
                                                 .requestMatchers("/fats-oils-settings", "/fats-oils-settings/**")
                                                 .hasAuthority("SETTINGS_MANAGE")
-                                                .requestMatchers("/settings/fats-oils-telegram",
+                                                .requestMatchers("/admin/drivers", "/admin/drivers/**").hasAuthority("USERS_MANAGE")
+                                                .requestMatchers("/settings/maintenance-reminders", "/settings/maintenance-reminders/history", "/settings/maintenance-reminders/history/**", "/settings/maintenance-reminders/monitor", "/settings/maintenance-reminders/driver-profile", "/settings/fats-oils-telegram",
                                                                 "/settings/fats-oils-telegram/**")
                                                 .hasAuthority("SETTINGS_MANAGE")
 

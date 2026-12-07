@@ -1,0 +1,14 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="detail" data-attempt-detail>
+    <h3 th:text="|${r.plate} · ${r.maintenance == 'Shoot fats' ? 'Greasing' : 'Engine Oil'}|"></h3>
+    <p th:text="|${r.localTime()} · ${r.status == 'RED' ? 'Overdue' : 'Due soon'} · ${r.outcome}|"></p>
+    <p th:if="${r.outcome == 'Sent'}" th:text="${r.receiptLabel()}"></p>
+    <p class="attempt-message" th:text="${r.detail}"></p>
+    <div class="attempt-telegram" th:data-driver-profile="@{/settings/maintenance-reminders/driver-profile}" th:data-plate="${r.plate}">
+        <h3>Current driver’s Telegram</h3>
+        <p class="profile-result" role="status">Checking Telegram…</p>
+        <footer>
+            <span th:if="${r.outcome == 'Sent'}" th:data-message-location="@{/settings/maintenance-reminders/history/attempts/{id}/telegram-message(id=${r.id})}" role="status"></span>
+            <a class="history-row-action" data-compose hidden target="_blank" rel="noopener noreferrer">New message</a>
+        </footer>
+    </div>
+</div>

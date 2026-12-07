@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: layout(~{::main}, 'Reminder history')}">
+<main class="reminder-history">
+    <link rel="stylesheet" th:href="@{/css/reminder-history.css}">
+
+    <h1 class="sr-only">Reminder history</h1>
+    <div class="history-toolbar">
+        <span id="history-status" role="status" aria-live="polite">Loading reminder history…</span>
+        <a th:href="@{/settings/maintenance-reminders}">Reminder settings</a>
+        <button type="button" id="history-refresh">Refresh</button>
+    </div>
+    <div id="history-content" aria-busy="true">
+        <div id="history-results"></div>
+    </div>
+    <template id="history-placeholder-totals">
+        <div class="history-table-scroll"><table class="truck-totals"><thead th:replace="~{admin/history_table_headers :: totals}"></thead></table></div>
+    </template>
+    <template id="history-placeholder-attempts">
+        <div class="history-table-scroll"><table class="w-full text-left"><thead th:replace="~{admin/history_table_headers :: attempts(false)}"></thead></table></div>
+    </template>
+    <template id="history-placeholder-modal">
+        <div class="history-table-scroll"><table class="w-full text-left"><thead th:replace="~{admin/history_table_headers :: attempts(true)}"></thead></table></div>
+    </template>
+    <dialog id="truck-history-dialog" aria-labelledby="truck-history-title">
+        <header><h2 id="truck-history-title">Truck reminder history</h2><form method="dialog"><button autofocus>Close</button></form></header>
+        <div class="truck-driver-header" th:data-driver-profile="@{/settings/maintenance-reminders/history/driver-header}">
+            <div><small>HR driver</small><strong data-hr-name></strong><span data-hr-contact></span></div>
+            <div class="truck-account"><img hidden alt=""><div><small data-account-label>Telegram account</small><strong data-account-name></strong><a hidden target="_blank" rel="noopener noreferrer"></a></div></div>
+        </div>
+        <div class="truck-work-tabs" role="tablist" aria-label="Maintenance type">
+            <button type="button" role="tab" id="truck-tab-greasing" aria-controls="truck-history-body" data-work="Shoot fats">Greasing</button>
+            <button type="button" role="tab" id="truck-tab-oil" aria-controls="truck-history-body" data-work="Change oils">Engine Oil</button>
+        </div>
+        <div th:replace="~{admin/history_page_size :: sizeControl('modal-page-size', 'Reminders per page', 'reminderPageSize', '10', null)}"></div>
+        <div id="truck-history-body" role="tabpanel" aria-live="polite"></div>
+    </dialog>
+    <dialog id="attempt-dialog" aria-labelledby="attempt-title">
+        <header><h2 id="attempt-title">Delivery details</h2><form method="dialog"><button autofocus>Close</button></form></header>
+        <div id="attempt-body" aria-live="polite"></div>
+    </dialog>
+    <dialog id="history-export" aria-labelledby="export-title">
+        <form th:action="@{/settings/maintenance-reminders/history/export.xlsx}">
+            <header><h2 id="export-title">Export reminder history</h2>
+                <button type="button" data-export-close aria-label="Close export options">×</button></header>
+            <label for="export-scope">Export range</label>
+            <select id="export-scope" name="scope">
+                <option value="filtered">Current filtered records</option>
+                <option value="page">Current page</option>
+                <option value="range">Choose a page range</option>
+                <option value="first">First page through current page</option>
+                <option value="last">Current page through last page</option>
+                <option value="selected">Selected rows</option>
+                <option value="all">All records (ignore filters)</option>
+            </select>
+            <div class="export-pages" hidden>
+                <label>From page <input type="number" name="firstPage" min="1" step="1" value="1"></label>
+                <label>Through page <input type="number" name="lastPage" min="1" step="1" value="1"></label>
+            </div>
+            <fieldset><legend>Worksheets</legend>
+                <label><input type="checkbox" name="totals"> Totals by truck</label>
+                <label><input type="checkbox" name="attempts"> Delivery attempts</label>
+            </fieldset>
+            <label class="export-details"><input type="checkbox" name="details"> Include message and error details</label>
+            <p class="export-status" role="status" aria-live="polite"></p>
+            <footer><button type="submit" class="history-export-button"><i class="fas fa-download" aria-hidden="true"></i> Download .xlsx</button></footer>
+        </form>
+    </dialog>
+    <noscript>Enable JavaScript to load reminder history.</noscript>
+    <script defer th:src="@{/js/driver-telegram-profile.js}"></script>
+    <script defer th:src="@{/js/history-profile-cards.js}"></script>
+    <script defer th:src="@{/js/reminder-history.js}"></script>
+    <script defer th:src="@{/js/reminder-history-export.js}"></script>
+</main>
+</html>

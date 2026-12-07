@@ -40,6 +40,12 @@ public interface TruckRepository extends JpaRepository<Truck, Long> {
         """, nativeQuery = true)
     int syncCurrentKm(@Param("ids") List<Long> ids);
 
+    @Query("select t from Truck t where not exists (select d.id from Driver d where d.truck = t and (:driverId is null or d.id <> :driverId)) order by t.licensePlate")
+    List<Truck> availableForDriver(@Param("driverId") Long driverId);
+
+    @Query("select t from Truck t join fetch t.driver")
+    List<Truck> findWithAssignedDriver();
+
     // Check by both together
     boolean existsByLicensePlateAndCode(String licensePlate, String code);
     // (Optional) Check by either one

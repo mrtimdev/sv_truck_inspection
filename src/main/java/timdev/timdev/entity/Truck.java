@@ -35,6 +35,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import timdev.timdev.enums.OilStatus;
 import timdev.timdev.enums.OilType;
+import timdev.timdev.enums.MaintenanceColor;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckStatus;
 import timdev.timdev.listener.AuditListener;
@@ -160,6 +161,7 @@ public class Truck {
     }
 
     @OneToOne(mappedBy = "truck", fetch = FetchType.LAZY)
+    @JsonIgnoreProperties("truck")
     private Driver driver;
 
     // ✅ Get latest inspection
@@ -379,9 +381,17 @@ public class Truck {
         this.nextOilsRange = nextOilsRange;
     }
 
+    public MaintenanceColor fatsMaintenanceColor() {
+        return MaintenanceColor.forBalance(getKmFatsBalance());
+    }
+
     public Double getKmFatsBalance() {
+        return calculateKmBalance(fatsDueKm(), currentKm);
+    }
+
+    public Double fatsDueKm() {
         Double nextRange = this.lastFatsReport == null ? null : this.lastFatsReport.getNextRange();
-        return getKmFatsBalance(currentKm, nextRange);
+        return nextRange != null ? nextRange : this.kmForFatsShoot;
     }
 
     public Double getKmFatsBalance(Double currentKmAtDate, Double nextRangeAtDate) {
@@ -399,9 +409,17 @@ public class Truck {
         return getCurrentOilType().resolveKmForOilsChange(this.kmForOilsChange);
     }
 
+    public MaintenanceColor oilsMaintenanceColor() {
+        return MaintenanceColor.forBalance(getKmOilsBalance());
+    }
+
     public Double getKmOilsBalance() {
+        return calculateKmBalance(oilsDueKm(), currentKm);
+    }
+
+    public Double oilsDueKm() {
         Double nextRange = this.lastOilsReport == null ? null : this.lastOilsReport.getNextRange();
-        return getKmOilsBalance(currentKm, nextRange);
+        return nextRange != null ? nextRange : this.kmForOilsChange;
     }
 
     public Double getKmOilsBalance(Double currentKmAtDate, Double nextRangeAtDate) {

@@ -65,7 +65,7 @@
     </style>
     <!-- Sidebar -->
     <aside style="resize: horizontal; min-width: 300px; max-width: 380px;"
-        class="sidebar-panel sidebar-scroll ml-3 flex h-[calc(100vh-104px)] w-64 flex-col overflow-x-hidden overflow-y-auto rounded-3xl border border-white/15 bg-gray-600/95 p-3 text-white shadow-[0_20px_55px_rgba(15,23,42,0.28)] backdrop-blur-xl transition-all duration-300 dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-200">
+        class="sidebar-panel sidebar-scroll ml-3 flex h-full w-64 flex-col overflow-x-hidden overflow-y-auto rounded-3xl border border-white/15 bg-gray-600/95 p-3 text-white shadow-[0_20px_55px_rgba(15,23,42,0.28)] backdrop-blur-xl transition-all duration-300 dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-200">
         <!-- Menu Header -->
         <div class="mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-white/10 px-3 py-3"
             id="custom-padding-top_">
@@ -376,18 +376,10 @@
                 </ul>
             </div>
 
-            <!-- Group: Users & Drivers -->
+            <!-- Group: Users -->
             <div class="mb-4" sec:authorize="hasAuthority('USERS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Users & Drivers</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Users</h3>
                 <ul>
-                    <!-- <li>
-                        <a href="/admin/drivers"
-                            th:classappend="${requestURI.startsWith('/admin/drivers')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
-                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
-                            <i class="menu-icon fas fa-users"></i>
-                            <span>Drivers</span>
-                        </a>
-                    </li> -->
                     <li sec:authorize="hasAuthority('USERS_MANAGE')">
                         <a href="/admin/users"
                             th:classappend="${requestURI == '/admin/users' || requestURI.startsWith('/admin/users/create') || requestURI.startsWith('/admin/users/edit')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -404,6 +396,26 @@
                             <span>Active Sessions</span>
                         </a>
                     </li>
+                </ul>
+            </div>
+
+            <div class="mb-4" sec:authorize="hasAnyAuthority('USERS_MANAGE', 'SETTINGS_MANAGE')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Driver's Truck Reminders</h3>
+                <ul>
+                    <li sec:authorize="hasAuthority('USERS_MANAGE')">
+                        <a href="/admin/drivers"
+                            th:classappend="${requestURI.startsWith('/admin/drivers')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-users"></i>
+                            <span>Drivers</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                           th:attr="aria-current=${requestURI == '/settings/maintenance-reminders' ? 'page' : null}"
+                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders"><i class="menu-icon fas fa-clock"></i><span>Maintenance reminders</span></a></li>
+                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders/history'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                           th:attr="aria-current=${requestURI == '/settings/maintenance-reminders/history' ? 'page' : null}"
+                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders/history"><i class="menu-icon fas fa-history"></i><span>Reminder history</span></a></li>
                 </ul>
             </div>
 

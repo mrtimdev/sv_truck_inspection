@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: layout(~{::main}, 'Maintenance reminders')}">
+<main class="reminder-history reminder-settings">
+    <link rel="stylesheet" th:href="@{/css/reminder-history.css}">
+    <header class="history-hero">
+        <div><h1>Maintenance reminders</h1>
+            <p>Greasing and Engine Oil alerts for assigned drivers · Phnom Penh time</p></div>
+        <a th:href="@{/settings/maintenance-reminders/history}">Reminder history <span aria-hidden="true">→</span></a>
+    </header>
+    <p th:if="${success}" role="status" class="schedule-success" th:text="${success}"></p>
+    <p th:if="${usesPreviousSchedules}" class="text-sm">Your previous truck schedules are active until you save a shared daily time.</p>
+    <section class="truck-monitor" th:data-monitor-url="@{/settings/maintenance-reminders/monitor}">
+        <div class="assignment-heading"><div><h2>Upcoming truck reminders</h2>
+            <p>Next daily slot per truck and maintenance type · Phnom Penh time</p></div>
+            <button type="button" id="monitor-refresh">Refresh</button></div>
+        <div class="monitor-filters" role="group" aria-label="Filter upcoming truck reminders">
+            <div class="monitor-field">
+                <label for="monitor-search">Truck or driver</label>
+                <input id="monitor-search" type="search" placeholder="Truck number or driver name">
+            </div>
+            <div class="monitor-field">
+                <label for="monitor-type">Maintenance type</label>
+                <select id="monitor-type"><option value="">All types</option><option>Greasing</option><option>Engine Oil</option></select>
+            </div>
+            <div class="monitor-field">
+                <label for="monitor-color">Maintenance status</label>
+                <select id="monitor-color"><option value="">All statuses</option><option value="RED">Overdue</option><option value="YELLOW">Due soon</option></select>
+            </div>
+            <button type="button" id="monitor-clear">Clear filters</button>
+        </div>
+        <p id="monitor-status" role="status">Loading upcoming reminders…</p>
+        <div id="monitor-results" aria-busy="true"></div>
+    </section>
+    <div class="schedule-layout">
+    <form method="post" th:action="@{/settings/maintenance-reminders}" class="schedule-card">
+        <h2 class="text-lg font-bold"><i aria-hidden="true" class="fas fa-clock"></i> Daily schedule</h2>
+        <p th:if="${error}" role="alert" class="text-red-600" th:text="${error}"></p>
+        <label for="schedule-mode">Schedule</label>
+        <select name="mode" id="schedule-mode" class="border rounded p-2 dark:bg-gray-700">
+            <option value="daily" th:selected="${!times.isEmpty()}">Daily</option>
+            <option value="paused" th:selected="${times.isEmpty()}">Paused</option>
+        </select>
+        <fieldset id="daily-options" th:disabled="${times.isEmpty()}" th:hidden="${times.isEmpty()}" class="space-y-2">
+        <label for="daily-count">Reminders per day</label>
+        <select name="count" id="daily-count" class="border rounded p-2 dark:bg-gray-700">
+            <option th:each="n : ${#numbers.sequence(1,24)}" th:value="${n}" th:selected="${times.size() == n}"
+                    th:text="${n}"></option>
+        </select>
+        <p class="text-sm">Choose one Phnom Penh time for each reminder.</p>
+        <div id="daily-slots" class="flex flex-wrap gap-3">
+            <label th:each="time, row : ${times}"><span th:text="|Reminder ${row.count} |"></span>
+                <input type="time" required name="dailyTime" th:value="${time}" class="border rounded p-2 dark:bg-gray-700">
+            </label>
+        </div>
+        </fieldset>
+        <button class="bg-blue-600 text-white rounded px-4 py-2">Save schedule</button>
+    </form>
+    <form id="manual-reminder" method="post" th:action="@{/settings/maintenance-reminders}" class="schedule-card">
+        <h2 class="text-lg font-bold"><i aria-hidden="true" class="fas fa-paper-plane"></i> On-demand reminders</h2>
+        <input type="hidden" name="sendNow" value="true">
+        <p>Queue a reminder for each due or overdue maintenance type on an assigned truck. The worker checks the queue every minute while running.</p>
+        <button>Send now</button>
+        <p id="queue-result" role="status" aria-live="polite"></p>
+    </form>
+    </div>
+    <script defer th:src="@{/js/maintenance-reminders.js}"></script>
+
+    <section>
+        <div class="assignment-heading"><h2>Verified HR assignments</h2>
+            <a th:href="@{/admin/drivers}">Driver directory <span aria-hidden="true">→</span></a></div>
+        <p th:if="${directoryError == null && drivers.isEmpty()}">No active HR drivers have a verified truck and valid phone.</p>
+        <p th:if="${directoryError}" th:text="${directoryError}" role="alert"></p>
+
+        <table th:unless="${drivers.isEmpty()}" class="w-full text-left">
+            <thead><tr><th class="py-2">Driver</th><th>Truck</th><th>Telegram phone</th><th>Telegram account</th></tr></thead>
+            <tbody><tr th:each="driver : ${drivers}" class="border-t">
+                <td class="py-2" th:text="${driver.latinName ?: driver.name}"></td><td th:text="${driver.currentTruck.licensePlate}"></td><td th:text="${driver.phone()}"></td>
+                <td><button type="button" class="profile-lookup" th:data-driver-profile="@{/settings/maintenance-reminders/driver-profile}" th:data-plate="${driver.currentTruck.licensePlate}" th:data-driver-id="${driver.id}">Check profile</button><span class="profile-result" role="status"></span></td>
+            </tr></tbody>
+        </table>
+    </section>
+    <script defer th:src="@{/js/driver-telegram-profile.js}"></script>
+</main>
+</html>

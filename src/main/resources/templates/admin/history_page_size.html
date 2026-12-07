@@ -1,0 +1,7 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="sizeControl(id, label, fieldName, selected, formId)" class="truck-page-size">
+    <label th:for="${id}" th:text="${label}">Page size</label>
+    <select th:id="${id}" th:name="${fieldName}" th:form="${formId}">
+        <option th:each="size : ${pageSizes}" th:value="${size}" th:selected="${size == selected}"
+                th:text="${size == 'all' ? 'All' : size}"></option>
+    </select>
+</div>

@@ -43,14 +43,6 @@
 </head>
 
 <body class="bg-[rgb(39_49_64)] h-full" style="background-color: rgb(39,49,64);">
-    <!-- Preloader -->
-    <div id="preloader">
-        <div class="preloader-content">
-            <img src="/images/logo.png" alt="Logo">
-            <p class="!text-white">© 2025 SV Vehicles Controller . All rights reserved.</p>
-        </div>
-    </div>
-
     <!-- Header -->
     <div th:insert="~{partials/header :: header}"></div>
 
@@ -59,13 +51,13 @@
     <div id="sidebar-wrapper">
         <div id="sidebarOverlay" class=""></div>
 
-        <div id="sidebar" class="fixed bottom-3 left-0 top-[92px] z-40">
-            <div th:insert="~{partials/sidebar :: sidebar}"></div>
+        <div id="sidebar" class="fixed left-0 z-40">
+            <div class="h-full" th:insert="~{partials/sidebar :: sidebar}"></div>
         </div>
     </div>
 
     <th:block th:fragment="layout(content, title)">
-        <main id="main-content" class="pt-[92px]">
+        <main id="main-content">
             <!-- Main Content -->
             <div class="mx-3 mb-3 min-h-[calc(100vh-104px)] overflow-x-hidden rounded-3xl border border-gray-200 bg-gray-50 p-4 font-sans shadow-[0_18px_55px_rgba(15,23,42,0.07)] transition-[margin-left] duration-100 ease-in-out dark:border-gray-800 dark:bg-gray-900 sm:p-6 lg:p-8 ml-0"
                 id="content-body" th:insert="${content}"></div>
@@ -168,7 +160,7 @@
                 maxDate: "today"
             });
             if ($.fn.select2) {
-                $('.select2').each(function () {
+                $('select.select2:not(.select2-hidden-accessible)').each(function () {
                     const $el = $(this);
                     $el.select2({
                         placeholder: $el.data('placeholder') || 'Select...',
@@ -183,7 +175,7 @@
 
     <script>
         $(function () {
-            $('.select').select2();
+            $('select.select:not(.select2-hidden-accessible)').select2();
             $('.active-menu').closest('li').css({
                 'position': 'sticky',
                 'top': '0',

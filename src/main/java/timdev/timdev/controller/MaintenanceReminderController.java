@@ -1,0 +1,93 @@
+package timdev.timdev.controller;
+
+import java.time.LocalTime;
+import java.util.*;
+import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import timdev.timdev.entity.DriverReminderSchedule;
+import timdev.timdev.repository.DriverReminderScheduleRepository;
+import timdev.timdev.service.HrDriverDirectory;
+import timdev.timdev.repository.MaintenanceReminderRepository;
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/settings/maintenance-reminders")
+public class MaintenanceReminderController {
+    private final DriverReminderScheduleRepository schedules;
+    private final HrDriverDirectory drivers;
+    private final MaintenanceReminderRepository previousSchedules;
+
+    private final timdev.timdev.controller.api.v1.MaintenanceReminderFeed feed;
+
+    @PostMapping(params = "sendNow", headers = "X-Requested-With!=XMLHttpRequest")
+    public String sendNow(RedirectAttributes flash) {
+        int count = feed.queueManualRun();
+        flash.addFlashAttribute("success", count == 0 ? "No reminders queued. Check Reminder history for assignment or phone warnings."
+                : "Reminders queued: " + count + ". The worker will send them when Telegram allows.");
+        return "redirect:/settings/maintenance-reminders";
+    }
+
+    public record QueueResult(int queued) {}
+
+    @PostMapping(params = "sendNow", headers = "X-Requested-With=XMLHttpRequest", produces = "application/json")
+    @ResponseBody
+    public QueueResult sendNowAjax() {
+        return new QueueResult(feed.queueManualRun());
+    }
+
+    @GetMapping("/monitor")
+    public String monitor(Model model) {
+        var now = java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Phnom_Penh"));
+        var rows = feed.upcoming(now);
+        model.addAttribute("checked", now);
+        model.addAttribute("scheduled", rows.stream().filter(r -> r.warning().isEmpty()).toList());
+        model.addAttribute("blocked", rows.stream().filter(r -> !r.warning().isEmpty()).toList());
+        return "admin/reminder_monitor :: monitor";
+    }
+
+    @GetMapping
+    public String index(Model model) {
+        var schedule = schedules.findById(DriverReminderSchedule.SHARED_ID);
+        model.addAttribute("times", schedule.map(s -> List.copyOf(s.slots().keySet())).orElse(List.of()));
+        model.addAttribute("usesPreviousSchedules", schedule.isEmpty() && previousSchedules.count() > 0);
+        try {
+            var all = drivers.all();
+            model.addAttribute("drivers", all.stream().filter(d -> d.warning().isEmpty()
+                    && HrDriverDirectory.match(all, d.licensePlate()).warning().isEmpty()).toList());
+        } catch (org.springframework.web.server.ResponseStatusException unavailable) {
+            model.addAttribute("directoryError", unavailable.getReason());
+            model.addAttribute("drivers", List.of());
+        }
+        return "admin/maintenance_reminders";
+    }
+
+    @PostMapping(params = "!sendNow")
+    @Transactional
+    public String save(@RequestParam(name="dailyTime", required=false) List<String> entries,
+                       @RequestParam(required=false) Integer count, @RequestParam(required=false) String mode,
+                       RedirectAttributes flash) {
+        try {
+            var raw = entries == null ? List.<String>of() : entries;
+            var times = raw.stream().filter(s -> !s.isBlank()).map(LocalTime::parse).sorted().toList();
+            boolean paused = "paused".equals(mode);
+            if ((paused && !times.isEmpty()) || ("daily".equals(mode) && times.isEmpty())
+                    || (!paused && count == null && entries == null) || (count != null && count != times.size())
+                    || times.size() > 24 || new HashSet<>(times).size() != times.size()
+                    || times.stream().anyMatch(t -> t.getSecond() != 0 || t.getNano() != 0)) {
+                throw new IllegalArgumentException();
+            }
+            var schedule = schedules.findById(DriverReminderSchedule.SHARED_ID).orElseGet(DriverReminderSchedule::new);
+            schedule.replaceTimes(times);
+            schedules.save(schedule);
+            flash.addFlashAttribute("success", times.isEmpty() ? "Daily reminders paused." : "Daily reminder times saved.");
+        } catch (java.time.format.DateTimeParseException | IllegalArgumentException invalid) {
+            flash.addFlashAttribute("error", "Choose a different time for each daily reminder.");
+        }
+        return "redirect:/settings/maintenance-reminders";
+    }
+}

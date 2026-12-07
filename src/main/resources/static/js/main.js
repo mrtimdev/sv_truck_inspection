@@ -1,6 +1,3 @@
-window.addEventListener('load', function () {
-    document.getElementById('preloader').classList.add('hidden');
-});
 document.addEventListener("DOMContentLoaded", function () {
 
     const sidebar = document.getElementById("sidebar");
@@ -9,6 +6,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const mainContent = document.getElementById('main-content');
     const sidebarIcon = document.getElementById("sidebarIcon");
     const sidebarPanel = sidebar?.querySelector('.sidebar-panel');
+
+    const header = document.getElementById('header');
+    if (header && sidebar) {
+        const alignSidebar = () => {
+            const bottom = Math.max(0, header.getBoundingClientRect().bottom);
+            sidebar.style.setProperty('--header-bottom', bottom + 'px');
+        };
+        alignSidebar();
+        window.addEventListener('scroll', alignSidebar, { passive: true });
+        window.addEventListener('resize', alignSidebar);
+    }
 
     // Keep the page content aligned with the user-resized sidebar.
     if (sidebarPanel) {

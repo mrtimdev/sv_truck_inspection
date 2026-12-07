@@ -1,0 +1,15 @@
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="pager(entries, byTruck)" th:aria-label="${byTruck ? 'Truck pages' : 'History pages'}"
+     th:with="last=${entries.totalPages - 1},startPage=${T(java.lang.Math).max(0,T(java.lang.Math).min(entries.number - 1,last - 2))},endPage=${T(java.lang.Math).min(last,startPage + 2)}" class="history-pagination" th:if="${entries.totalPages > 1}">
+    <span th:unless="${entries.hasPrevious()}" aria-disabled="true">Previous</span>
+    <a data-history-link th:if="${entries.hasPrevious()}" th:href="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to},page=${byTruck ? results.number : entries.number - 1},reminderPageSize=${reminderPageSize},truckPageSize=${truckPageSize},truckPage=${byTruck ? entries.number - 1 : truckPage})}">Previous</a>
+    <a data-history-link th:if="${startPage > 0}" aria-label="Page 1" th:href="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to},page=${byTruck ? results.number : 0},reminderPageSize=${reminderPageSize},truckPageSize=${truckPageSize},truckPage=${byTruck ? 0 : truckPage})}">1</a>
+    <span th:if="${startPage > 1}" aria-hidden="true">…</span>
+    <th:block th:each="n : ${#numbers.sequence(startPage,endPage)}">
+        <span th:if="${n == entries.number}" aria-current="page" tabindex="-1" th:text="${n + 1}"></span>
+        <a data-history-link th:unless="${n == entries.number}" th:aria-label="|Page ${n + 1}|" th:href="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to},page=${byTruck ? results.number : n},reminderPageSize=${reminderPageSize},truckPageSize=${truckPageSize},truckPage=${byTruck ? n : truckPage})}" th:text="${n + 1}"></a>
+    </th:block>
+    <span th:if="${endPage < last - 1}" aria-hidden="true">…</span>
+    <a data-history-link th:if="${endPage < last}" th:aria-label="|Page ${last + 1}|" th:href="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to},page=${byTruck ? results.number : last},reminderPageSize=${reminderPageSize},truckPageSize=${truckPageSize},truckPage=${byTruck ? last : truckPage})}" th:text="${last + 1}"></a>
+    <a data-history-link th:if="${entries.hasNext()}" th:href="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to},page=${byTruck ? results.number : entries.number + 1},reminderPageSize=${reminderPageSize},truckPageSize=${truckPageSize},truckPage=${byTruck ? entries.number + 1 : truckPage})}">Next</a>
+    <span th:unless="${entries.hasNext()}" aria-disabled="true">Next</span>
+</nav>

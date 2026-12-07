@@ -1,0 +1,9 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="driver(info)" class="history-driver">
+    <th:block th:if="${info != null}">
+        <strong th:if="${!#strings.isEmpty(info.name)}" th:text="${info.name}"></strong>
+        <small th:if="${!#strings.isEmpty(info.code)}" th:text="${info.code}"></small>
+        <a th:if="${!#strings.isEmpty(info.phone)}" th:href="|tel:${info.phone}|" th:text="${info.phone}"></a>
+        <span th:if="${!#strings.isEmpty(info.warning)}" th:text="${info.warning}"></span>
+    </th:block>
+    <span th:if="${info == null}" th:text="${hrUnavailable == true ? 'HR directory unavailable' : 'No current HR assignment'}"></span>
+</div>

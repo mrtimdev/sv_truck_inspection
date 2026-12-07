@@ -1,0 +1,28 @@
+package timdev.timdev.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Getter
+@NoArgsConstructor
+public class ManualReminder {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private Instant requestedAt;
+    private Long truckId;
+    private Long driverId; // Previous local assignment, retained for existing rows.
+    private Long hrDriverId;
+    private String maintenance;
+    private String maintenanceStatus;
+
+    public ManualReminder(Instant requestedAt, Truck truck, Long hrDriverId, String maintenance, String status) {
+        this.requestedAt = requestedAt;
+        this.truckId = truck.getId();
+        this.hrDriverId = hrDriverId;
+        this.maintenance = maintenance;
+        this.maintenanceStatus = status;
+    }
+}

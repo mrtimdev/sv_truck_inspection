@@ -37,7 +37,8 @@ public class Driver {
 
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "truck_id", referencedColumnName = "id", nullable = true)
+    @JoinColumn(name = "truck_id", referencedColumnName = "id", nullable = true, unique = true)
+    @JsonIgnoreProperties("driver")
     private Truck truck;
 
 
@@ -58,6 +59,12 @@ public class Driver {
     @Column(nullable = false, unique = true)
     private String phone;
 
+
+    @jakarta.validation.constraints.Pattern(regexp = "@?[A-Za-z][A-Za-z0-9_]{0,31}|", message = "Enter a valid Telegram username")
+    private String telegramUsername;
+
+    public String getTelegramUsername() { return telegramUsername; }
+    public void setTelegramUsername(String username) { this.telegramUsername = username; }
 
     // Getters and Setters
     public Long getId() { return id; }

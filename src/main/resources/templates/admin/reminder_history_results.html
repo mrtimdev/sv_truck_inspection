@@ -1,0 +1,125 @@
+<div xmlns:th="http://www.thymeleaf.org" id="history-results" th:fragment="results"
+     th:with="labels=${ {'Shoot fats':'Greasing','Change oils':'Engine Oil'} }">
+    <details class="history-filter-panel"
+             th:with="active=${!#strings.isEmpty(plate) or !#strings.isEmpty(maintenance) or !#strings.isEmpty(status) or !#strings.isEmpty(outcome) or from != null or to != null}"
+             th:open="${active}">
+        <summary>
+            <span class="history-filter-icon" aria-hidden="true"><i class="fas fa-sliders-h"></i></span>
+            <strong>Advanced filters</strong>
+            <span class="history-filter-active" th:if="${active}">Active</span>
+            <i class="fas fa-chevron-down history-filter-chevron" aria-hidden="true"></i>
+        </summary>
+        <form id="history-filters" method="get">
+        <div class="history-select-field"><label for="history-plate">Truck</label>
+            <select id="history-plate" data-minimum-results-for-search="0" name="plate"><option value="">All trucks</option>
+            <option th:each="p : ${plates}" th:value="${p}" th:text="${p}" th:selected="${p == plate}"></option></select></div>
+        <div class="history-select-field"><label for="history-maintenance">Maintenance type</label>
+            <select id="history-maintenance" name="maintenance"><option value="">All types</option>
+            <option th:each="type : ${labels}" th:value="${type.key}" th:selected="${maintenance == type.key}" th:text="${type.value}"></option></select></div>
+        <div class="history-select-field"><label for="history-status">Status</label>
+            <select id="history-status" name="status"><option value="">All statuses</option>
+            <option value="RED" th:selected="${status == 'RED'}">Overdue</option><option value="YELLOW" th:selected="${status == 'YELLOW'}">Due soon</option></select></div>
+        <div class="history-select-field"><label for="history-outcome">Delivery</label>
+            <select id="history-outcome" name="outcome"><option value="">All outcomes</option>
+            <option th:selected="${outcome == 'Sent'}">Sent</option><option th:selected="${outcome == 'Failed'}">Failed</option><option th:selected="${outcome == 'Warning'}">Warning</option></select></div>
+        <label>From<input type="date" data-history-date placeholder="DD-MMM-YYYY" name="from" th:value="${from}"></label>
+        <label>Through<input type="date" data-history-date placeholder="DD-MMM-YYYY" name="to" th:value="${to}"></label>
+            <div class="history-filter-actions">
+                <a data-history-link th:href="@{/settings/maintenance-reminders/history(truckPageSize=${truckPageSize},reminderPageSize=${reminderPageSize})}">Reset</a>
+                <button type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Apply filters</button>
+            </div>
+        </form>
+    </details>
+    <div class="history-view-tabs" role="tablist" aria-label="History view">
+        <button type="button" role="tab" id="totals-tab" aria-selected="true" aria-controls="totals-panel"
+                th:aria-label="|Totals by truck (${groups.totalElements})|">
+            <i class="fas fa-truck" aria-hidden="true"></i> Totals by truck
+            <span class="history-tab-count" th:text="${groups.totalElements}">0</span>
+        </button>
+        <button type="button" role="tab" id="attempts-tab" aria-selected="false" tabindex="-1" aria-controls="attempts-panel"
+                th:aria-label="|Delivery attempts (${results.totalElements})|">
+            <i class="fas fa-paper-plane" aria-hidden="true"></i> Delivery attempts
+            <span class="history-tab-count" th:text="${results.totalElements}">0</span>
+        </button>
+    </div>
+    <div class="history-table-panel" id="attempts-panel" role="tabpanel" aria-labelledby="attempts-tab" tabindex="0" hidden>
+        <div class="delivery-summary">
+            <h2><i class="fas fa-history" aria-hidden="true"></i> Telegram delivery log</h2>
+            <div th:replace="~{admin/history_page_size :: sizeControl('attempt-page-size', 'Reminders per page', 'reminderPageSize', ${reminderPageSize}, 'history-filters')}"></div>
+            <ul th:fragment="outcomeBadges" aria-label="Filtered delivery outcomes">
+                <li class="history-chip sent" th:text="|${sentCount} Sent|">0 Sent</li>
+                <li class="history-chip overdue" th:text="|${failedCount} Failed|">0 Failed</li>
+                <li class="history-chip soon" th:text="|${warningCount} Warning|">0 Warning</li>
+            </ul>
+            <div class="history-selection-actions">
+                <button type="button" class="history-export-button" data-export-sheet="attempts" aria-haspopup="dialog" aria-controls="history-export"><i class="fas fa-file-excel" aria-hidden="true"></i> Export Excel</button>
+                <span th:fragment="selectionControls(listId)" class="history-selection-controls">
+                    <span data-selection-count aria-live="polite" aria-atomic="true">0 selected</span>
+                    <button type="button" data-clear-selection th:aria-controls="${listId ?: 'main-deliveries'}" disabled>Clear selection</button>
+                </span>
+            </div>
+        </div>
+        <div data-deliveries th:id="${truckView ? 'modal-deliveries' : 'main-deliveries'}" data-row-list="attempts" th:data-selection-context="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to})}" th:data-page="${results.number}" th:data-size="${results.size}" th:data-count="${results.totalElements}" th:fragment="deliveries" th:with="labels=${ {'Shoot fats':'Greasing','Change oils':'Engine Oil'} }">
+        <div th:if="${truckView}" class="history-selection-actions">
+            <button type="button" class="history-export-button" data-export-sheet="attempts"
+                aria-haspopup="dialog" aria-controls="history-export" th:data-export-count="${results.totalElements}"
+                th:data-export-source="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to})}">
+            <i class="fas fa-file-excel" aria-hidden="true"></i> Export Excel
+            </button>
+            <span th:replace="~{admin/reminder_history_results :: selectionControls('modal-deliveries')}"></span>
+        </div>
+        <div class="history-table-scroll" role="region" aria-label="Delivery attempts" tabindex="0">
+        <table class="w-full text-left"><thead th:replace="~{admin/history_table_headers :: attempts(${truckView})}"></thead>
+        <tbody><tr class="border-t" th:each="r : ${results.content}">
+            <td class="history-check"><input type="checkbox" data-check-row th:value="${r.id}" th:aria-label="|Select ${r.plate} reminder at ${r.localTime()}|"></td><td class="history-truck-cell" th:text="${r.plate}"></td><td class="py-2" th:text="${r.localTime()}"></td>
+            <td th:unless="${truckView}"><div th:replace="~{admin/history_hr_driver :: driver(${hrDrivers[r.plate]})}"></div></td>
+            <td th:unless="${truckView}"><div th:replace="~{admin/telegram_profile_card :: card(${r.plate})}"></div></td><td th:text="${labels[r.maintenance] ?: r.maintenance}"></td>
+            <td><span class="history-chip" th:classappend="${r.status == 'RED' ? 'overdue' : 'soon'}" th:text="${r.status == 'RED' ? 'Overdue' : 'Due soon'}"></span></td><td><span class="history-chip" th:classappend="${r.outcome == 'Sent' ? 'sent' : (r.outcome == 'Warning' ? 'soon' : 'overdue')}" th:text="${r.outcome}"></span><small class="block" th:if="${r.outcome == 'Sent'}" th:data-pending-receipt="${r.receiptTracked == true and r.seenConfirmedAt == null ? r.id : null}" th:text="${r.receiptLabel()}"></small></td>
+            <td class="history-action-cell">
+                <button type="button" class="history-row-action" aria-haspopup="dialog" aria-controls="attempt-dialog" th:data-attempt-url="@{/settings/maintenance-reminders/history/attempts/{id}(id=${r.id})}">View details</button>
+            </td></tr></tbody>
+        <tbody th:if="${results.empty}"><tr><td th:colspan="${truckView ? 7 : 9}">No deliveries match these filters.</td></tr></tbody></table>
+        <nav th:replace="~{admin/reminder_history_pager :: pager(${results}, false)}"></nav>
+        </div>
+        </div>
+    </div>
+    <div data-row-list="totals" th:data-selection-context="@{/settings/maintenance-reminders/history(plate=${plate},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to})}" th:data-page="${groups.number}" th:data-size="${groups.size}" th:data-count="${groups.totalElements}" class="history-table-panel" id="totals-panel" role="tabpanel" aria-labelledby="totals-tab" tabindex="0">
+        <div class="delivery-summary">
+            <h2><i class="fas fa-truck" aria-hidden="true"></i> Reminder totals by truck</h2>
+            <div th:replace="~{admin/history_page_size :: sizeControl('truck-page-size', 'Trucks per page', 'truckPageSize', ${truckPageSize}, 'history-filters')}"></div>
+            <ul th:replace="~{admin/reminder_history_results :: outcomeBadges}"></ul>
+            <div class="history-selection-actions">
+                <button type="button" class="history-export-button" data-export-sheet="totals" aria-haspopup="dialog" aria-controls="history-export"><i class="fas fa-file-excel" aria-hidden="true"></i> Export Excel</button>
+                <span th:replace="~{admin/reminder_history_results :: selectionControls('totals-panel')}"></span>
+            </div>
+        </div>
+        <div class="history-table-scroll" role="region" aria-label="Totals by truck" tabindex="0">
+        <table class="truck-totals"><thead th:replace="~{admin/history_table_headers :: totals}"></thead>
+        <tbody th:each="group : ${groups.content}">
+            <tr th:each="r, row : ${group.value}" th:data-total-row="|${group.key}/${r.maintenance}/${r.status}|">
+                <td class="history-check" th:if="${row.first}" th:rowspan="${row.size + 1}">
+                    <input type="checkbox" data-check-row th:value="${group.key}" th:aria-label="|Select truck ${group.key}|">
+                </td>
+                <th class="history-truck-cell" th:if="${row.first}" scope="rowgroup" th:rowspan="${row.size + 1}" th:text="${group.key}"></th>
+                <td th:if="${row.first}" th:rowspan="${row.size + 1}"><div th:replace="~{admin/history_hr_driver :: driver(${hrDrivers[group.key]})}"></div></td>
+                <td th:if="${row.first}" th:rowspan="${row.size + 1}"><div th:replace="~{admin/telegram_profile_card :: card(${group.key})}"></div></td>
+                <td th:text="${labels[r.maintenance] ?: r.maintenance}"></td>
+                <td><span class="history-chip" th:classappend="${r.status == 'RED' ? 'overdue' : 'soon'}" th:text="${r.status == 'RED' ? 'Overdue' : 'Due soon'}"></span></td>
+                <td class="history-count" th:text="${r.reminders}"></td><td class="history-count" th:text="${r.sent}"></td><td class="history-count" th:text="${r.failed}"></td><td class="history-count" th:text="${r.warnings}"></td>
+                <td class="history-action-cell" th:if="${row.first}" th:rowspan="${row.size + 1}">
+                    <button type="button" class="history-row-action" aria-haspopup="dialog" aria-controls="truck-history-dialog" th:data-initial-work="${r.maintenance}" th:data-plate="${group.key}"
+                       th:data-truck-history="@{/settings/maintenance-reminders/history(truckView=true,plate=${group.key},maintenance=${maintenance},status=${status},outcome=${outcome},from=${from},to=${to})}">View history</button>
+                </td>
+            </tr>
+            <tr class="truck-subtotal"><th colspan="2" scope="row">Truck total</th>
+                <td class="history-count" th:text="${#aggregates.sum(group.value.![reminders])}"></td>
+                <td class="history-count" th:text="${#aggregates.sum(group.value.![sent])}"></td>
+                <td class="history-count" th:text="${#aggregates.sum(group.value.![failed])}"></td>
+                <td class="history-count" th:text="${#aggregates.sum(group.value.![warnings])}"></td>
+            </tr>
+        </tbody>
+        <tbody th:if="${groups.isEmpty()}"><tr><td colspan="11">No reminders match these filters.</td></tr></tbody></table>
+        <nav th:replace="~{admin/reminder_history_pager :: pager(${groups}, true)}"></nav>
+        </div>
+    </div>
+</div>

@@ -74,6 +74,7 @@ import timdev.timdev.entity.TruckFatsReport;
 import timdev.timdev.entity.TruckOilsReport;
 import timdev.timdev.entity.User;
 import timdev.timdev.enums.OilStatus;
+import timdev.timdev.enums.MaintenanceColor;
 import timdev.timdev.enums.OilType;
 import timdev.timdev.enums.TruckSize;
 import timdev.timdev.enums.TruckStatus;
@@ -347,9 +348,9 @@ public class TruckWebController {
         allTrucks.removeIf(truck -> !normalizedGroupName.isEmpty()
                 && !normalizedGroupName.equals(truck.getGroupName()));
         allTrucks.removeIf(truck -> !normalizedMaintenanceStatus.isEmpty()
-                && !matchesFatsMaintenanceStatus(truck, normalizedMaintenanceStatus));
+                && !truck.fatsMaintenanceColor().matchesFilter(normalizedMaintenanceStatus));
 
-        allTrucks.sort(Comparator.comparingInt(this::getFatsPriority)
+        allTrucks.sort(Comparator.comparing(Truck::fatsMaintenanceColor)
                 .thenComparing(Truck::getKmFatsBalance, Comparator.nullsLast(Double::compareTo)));
 
         List<Truck> trucks;
@@ -431,29 +432,6 @@ public class TruckWebController {
         return ResponseEntity.ok(truckStatusService.getHistory(truckId));
     }
 
-    private int getFatsPriority(Truck truck) {
-        // higher priority first (smaller number = higher priority)
-        Double balance = truck.getKmFatsBalance();
-
-        if (balance == null)
-            return 4; // fallback
-        if (balance < 0)
-            return 1; // red
-        if (balance <= 500)
-            return 2; // yellow
-        return 3; // normal
-    }
-
-    private boolean matchesFatsMaintenanceStatus(Truck truck, String maintenanceStatus) {
-        int priority = getFatsPriority(truck);
-        return switch (maintenanceStatus) {
-            case "RED" -> priority == 1;
-            case "YELLOW" -> priority == 2;
-            case "NORMAL" -> priority == 3;
-            default -> true;
-        };
-    }
-
     private double getFatsScheduledThreshold(Truck truck) {
         Double serviceKm = truck.getKmForFatsShoot();
         if (serviceKm != null && (Double.compare(serviceKm, 3500.0) == 0
@@ -465,31 +443,6 @@ public class TruckWebController {
 
     private OilStatus getFatsEntryStatus(Truck truck) {
         return OilStatus.entryStatusForBalance(truck.getKmFatsBalance(), getFatsScheduledThreshold(truck));
-    }
-
-    private int getOilsPriority(Truck truck) {
-        Double balance = truck.getKmOilsBalance();
-
-        if (balance == null) {
-            return 4; // fallback
-        }
-        if (balance < 0) {
-            return 1; // danger
-        }
-        if (balance <= 500) {
-            return 2; // warning
-        }
-        return 3; // normal
-    }
-
-    private boolean matchesOilsMaintenanceStatus(Truck truck, String maintenanceStatus) {
-        int priority = getOilsPriority(truck);
-        return switch (maintenanceStatus) {
-            case "RED" -> priority == 1;
-            case "YELLOW" -> priority == 2;
-            case "NORMAL" -> priority == 3;
-            default -> true;
-        };
     }
 
     private String getOilsColorClass(Truck truck) {
@@ -673,27 +626,24 @@ public class TruckWebController {
         font.setColor(IndexedColors.BLACK.getIndex());
 
         // Get priority
-        int priority = getFatsPriority(truck);
+        MaintenanceColor color = truck.fatsMaintenanceColor();
 
-        switch (priority) {
-            case 1 -> {
+        switch (color) {
+            case RED -> {
                 // 🔴 Danger (red)
                 style.setFillForegroundColor(IndexedColors.RED.getIndex());
                 style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
                 font.setColor(IndexedColors.WHITE.getIndex());
             }
 
-            case 2 -> {
+            case YELLOW -> {
                 // 🟡 Warning (yellow)
                 style.setFillForegroundColor(IndexedColors.YELLOW.getIndex());
                 style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
                 font.setColor(IndexedColors.BLACK.getIndex());
             }
 
-            case 3 -> {
-            }
-
-            case 4 -> {
+            case NORMAL, UNKNOWN -> {
             }
         }
 
@@ -1121,9 +1071,9 @@ public class TruckWebController {
         allTrucks.removeIf(truck -> !normalizedGroupName.isEmpty()
                 && !normalizedGroupName.equals(truck.getGroupName()));
         allTrucks.removeIf(truck -> !normalizedMaintenanceStatus.isEmpty()
-                && !matchesOilsMaintenanceStatus(truck, normalizedMaintenanceStatus));
+                && !truck.oilsMaintenanceColor().matchesFilter(normalizedMaintenanceStatus));
 
-        allTrucks.sort(Comparator.comparingInt(this::getOilsPriority)
+        allTrucks.sort(Comparator.comparing(Truck::oilsMaintenanceColor)
                 .thenComparing(Truck::getKmOilsBalance, Comparator.nullsLast(Double::compareTo)));
 
         List<Truck> trucks;

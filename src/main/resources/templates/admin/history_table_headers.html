@@ -1,0 +1,20 @@
+<thead th:fragment="attempts(truckView)"><tr><th data-placeholder="check" class="history-check"><input type="checkbox" data-check-page aria-label="Select all rows on this page"></th>
+    <th data-placeholder="plate" class="history-truck-cell">Truck</th>
+    <th data-placeholder="time">Time</th>
+    <th data-placeholder="person" th:unless="${truckView}">Current HR driver</th>
+    <th data-placeholder="profile" th:unless="${truckView}" title="Current driver’s Telegram profile">Telegram profile</th>
+    <th data-placeholder="text">Maintenance</th>
+    <th data-placeholder="chip">Status</th>
+    <th data-placeholder="delivery">Delivery</th>
+    <th data-placeholder="action" class="history-action-cell">Details</th></tr></thead>
+<thead th:fragment="totals"><tr><th data-placeholder="check" class="history-check"><input type="checkbox" data-check-page aria-label="Select all trucks on this page"></th>
+    <th data-placeholder="plate" class="history-truck-cell">Truck</th>
+    <th data-placeholder="person">Current HR driver</th>
+    <th data-placeholder="profile" title="Current driver’s Telegram profile">Telegram profile</th>
+    <th data-placeholder="text">Maintenance</th>
+    <th data-placeholder="chip">Status</th>
+    <th data-placeholder="number" class="history-count">Distinct reminders</th>
+    <th data-placeholder="number" class="history-count">Sent attempts</th>
+    <th data-placeholder="number" class="history-count">Failed attempts</th>
+    <th data-placeholder="number" class="history-count">Warnings</th>
+    <th data-placeholder="action" class="history-action-cell">Actions</th></tr></thead>

@@ -25,6 +25,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sv_service_checker?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: password
+      MAINTENANCE_REMINDER_TOKEN: ${MAINTENANCE_REMINDER_TOKEN:-}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
     command: ["./mvnw", "spring-boot:run"]
 
