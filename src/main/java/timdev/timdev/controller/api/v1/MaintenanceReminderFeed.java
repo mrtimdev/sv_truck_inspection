@@ -12,6 +12,7 @@ import timdev.timdev.service.HrDriverDirectory;
 import timdev.timdev.service.HrDriverDirectory.Assignment;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import timdev.timdev.repository.DriverReminderPhoneRepository;
 import timdev.timdev.repository.ManualReminderRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -32,24 +33,26 @@ public class MaintenanceReminderFeed {
     private final ManualReminderRepository manual;
     private final timdev.timdev.repository.ReminderAttemptRepository attempts;
     private final HrDriverDirectory directory;
+    private final DriverReminderPhoneRepository phones;
     private final String token;
 
     public MaintenanceReminderFeed(MaintenanceReminderRepository reminders,
                                    DriverReminderScheduleRepository schedules, TruckRepository trucks, ManualReminderRepository manual,
                                    timdev.timdev.repository.ReminderAttemptRepository attempts,
-                                   HrDriverDirectory directory,
+                                   HrDriverDirectory directory, DriverReminderPhoneRepository phones,
                                    @Value("${maintenance.reminder.token:}") String token) throws IOException {
         this.reminders = reminders;
         this.schedules = schedules;
         this.trucks = trucks;
         this.manual = manual;
         this.directory = directory;
+        this.phones = phones;
         this.attempts = attempts;
         this.token = ReminderToken.load(token);
     }
 
     public record Due(String key, String plate, String maintenance, MaintenanceColor status, double balance,
-                      String phone, String username, String driverName, String driverNativeName,
+                      String phone, List<String> phoneNumbers, boolean allRegistered, String username, String driverName, String driverNativeName,
                       Double currentKm, Double dueKm) {}
 
     private enum Work {
@@ -198,6 +201,7 @@ public class MaintenanceReminderFeed {
         var shared = schedules.findById(DriverReminderSchedule.SHARED_ID);
         if (requests.isEmpty() && shared.isPresent()
                 && shared.get().slots().keySet().stream().noneMatch(t -> !t.isAfter(now.toLocalTime()))) return ResponseEntity.ok(result);
+        var preferences = phones.preferredNumbers();
         var drivers = directory.all();
         var fleet = trucks.findAll();
         if (!requests.isEmpty()) {
@@ -217,7 +221,7 @@ public class MaintenanceReminderFeed {
                             blocked(truck, work, status, "Queued driver assignment changed. Request a new reminder.");
                             continue;
                         }
-                        result.add(message("manual/" + request.getId(), truck, work, status, assignment.driver()));
+                        result.add(message("manual/" + request.getId(), truck, work, status, assignment.driver(), preferences));
                     }
                 }
             }
@@ -230,8 +234,8 @@ public class MaintenanceReminderFeed {
                 var assignment = HrDriverDirectory.match(drivers, truck.getLicensePlate());
                 for (var slot : elapsed) {
                     LocalTime time = slot.getKey();
-                    addDue(result, now, truck, Work.GREASING, time, time, slot.getValue(), assignment);
-                    addDue(result, now, truck, Work.ENGINE_OIL, time, time, slot.getValue(), assignment);
+                    addDue(result, now, truck, Work.GREASING, time, time, slot.getValue(), assignment, preferences);
+                    addDue(result, now, truck, Work.ENGINE_OIL, time, time, slot.getValue(), assignment, preferences);
                 }
             }
             return ResponseEntity.ok(result);
@@ -240,14 +244,14 @@ public class MaintenanceReminderFeed {
         for (MaintenanceReminder schedule : reminders.findAll()) {
             Truck truck = schedule.getTruck();
             var assignment = HrDriverDirectory.match(drivers, truck.getLicensePlate());
-            addDue(result, now, truck, Work.GREASING, schedule.getFatsRed(), schedule.getFatsYellow(), null, assignment);
-            addDue(result, now, truck, Work.ENGINE_OIL, schedule.getOilsRed(), schedule.getOilsYellow(), null, assignment);
+            addDue(result, now, truck, Work.GREASING, schedule.getFatsRed(), schedule.getFatsYellow(), null, assignment, preferences);
+            addDue(result, now, truck, Work.ENGINE_OIL, schedule.getOilsRed(), schedule.getOilsYellow(), null, assignment, preferences);
         }
         return ResponseEntity.ok(result);
     }
 
     private void addDue(List<Due> result, LocalDateTime now, Truck truck, Work work,
-                       LocalTime red, LocalTime yellow, String deliveryRevision, Assignment assignment) {
+                       LocalTime red, LocalTime yellow, String deliveryRevision, Assignment assignment, Map<Long, String> preferences) {
         MaintenanceColor status = work.color.apply(truck);
         LocalTime time = slotFor(status, red, yellow);
         if (time == null || now.toLocalTime().isBefore(time)) return;
@@ -255,11 +259,14 @@ public class MaintenanceReminderFeed {
         String key = String.join("/", now.toLocalDate().toString(), truck.getId().toString(),
                 "hr-" + assignment.driver().id(), work.label, status.name());
         if (deliveryRevision != null && !deliveryRevision.isEmpty()) key += "/" + deliveryRevision;
-        result.add(message(key, truck, work, status, assignment.driver()));
+        result.add(message(key, truck, work, status, assignment.driver(), preferences));
     }
 
-    private static Due message(String key, Truck truck, Work work, MaintenanceColor status, HrDriverDirectory.Entry driver) {
-        return new Due(key, truck.getLicensePlate(), work.label, status, work.balance.apply(truck), driver.phone(), null,
+    private static Due message(String key, Truck truck, Work work, MaintenanceColor status, HrDriverDirectory.Entry driver, Map<Long, String> preferences) {
+        String preferred = preferences.get(driver.id());
+        boolean allRegistered = preferred == null || !driver.phones().contains(preferred);
+        driver = driver.withPreferredPhone(preferred);
+        return new Due(key, truck.getLicensePlate(), work.label, status, work.balance.apply(truck), driver.phone(), driver.phones(), allRegistered, null,
                 driver.latinName(), driver.name(), truck.getCurrentKm(),
                 work.target.apply(truck));
     }

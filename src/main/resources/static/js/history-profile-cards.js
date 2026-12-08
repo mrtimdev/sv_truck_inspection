@@ -5,12 +5,13 @@ const observeProfileCards = (() => {
     let nextLookup = 0;
 
     function render(card, profile) {
-        const found = profile.status === 'Telegram account found';
+        const found = profile.status === 'Telegram account found' || profile.status === 'Saved Telegram profile';
         card.dataset.state = found ? 'found' : 'unavailable';
         const name = card.querySelector('strong');
         name.textContent = found ? profile.name || 'Telegram account' : 'Current driver';
         const caption = card.querySelector('small');
         caption.textContent = found ? (profile.username ? '@' + profile.username : 'Open chat') : profile.status;
+        if (profile.status === 'Saved Telegram profile') caption.textContent += ' · Saved';
         if (found && profile.chatUrl?.startsWith('https://t.me/')) {
             const link = document.createElement('a');
             link.href = profile.chatUrl;

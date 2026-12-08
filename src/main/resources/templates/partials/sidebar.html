@@ -1,77 +1,12 @@
 <th:block th:fragment="sidebar">
-    <style>
-        .sidebar-panel nav>div {
-            margin-bottom: .65rem;
-            padding: .55rem;
-            border: 1px solid rgba(255, 255, 255, .10);
-            border-radius: 1rem;
-            background: rgba(17, 24, 39, .13);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
-        }
-
-        .sidebar-panel nav>div>h3 {
-            margin-bottom: .4rem;
-            padding: 0 .5rem;
-            color: rgba(255, 255, 255, .58);
-            font-weight: 700;
-            letter-spacing: .09em;
-        }
-
-        .sidebar-panel nav a {
-            margin-top: .15rem;
-            border: 1px solid transparent;
-        }
-
-        .sidebar-panel nav a:hover {
-            border-color: rgba(255, 255, 255, .08);
-            background: rgba(17, 24, 39, .28) !important;
-            transform: translateX(2px);
-        }
-
-        .sidebar-panel nav a.active-menu {
-            border-color: rgba(255, 255, 255, .18);
-            background: linear-gradient(135deg, #374151, #1f2937) !important;
-            box-shadow: 0 8px 18px rgba(17, 24, 39, .28), inset 3px 0 #60a5fa;
-        }
-
-        .sidebar-panel nav a.active-menu .menu-icon {
-            color: #93c5fd;
-        }
-
-        .sidebar-scroll {
-            min-height: 0;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255, 255, 255, .32) transparent;
-            overscroll-behavior: contain;
-        }
-
-        .sidebar-scroll::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .sidebar-scroll::-webkit-scrollbar-track {
-            margin: 8px 0;
-            background: transparent;
-        }
-
-        .sidebar-scroll::-webkit-scrollbar-thumb {
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .28);
-        }
-
-        .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, .48);
-        }
-    </style>
     <!-- Sidebar -->
-    <aside style="resize: horizontal; min-width: 300px; max-width: 380px;"
-        class="sidebar-panel sidebar-scroll ml-3 flex h-full w-64 flex-col overflow-x-hidden overflow-y-auto rounded-3xl border border-white/15 bg-gray-600/95 p-3 text-white shadow-[0_20px_55px_rgba(15,23,42,0.28)] backdrop-blur-xl transition-all duration-300 dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-200">
+    <aside
+        class="sidebar-panel rounded-3xl sidebar-scroll ml-3 flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border p-3">
         <!-- Menu Header -->
         <div class="mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-white/10 px-3 py-3"
             id="custom-padding-top_">
             <div>
-                <h2 class="text-sm font-black uppercase tracking-widest text-white">Menu</h2>
-                <p class="mt-0.5 text-[10px] text-gray-300">Vehicle operations</p>
+                <h2 class="text-sm font-black uppercase tracking-widest text-white" th:text="#{nav.brand}">SV Vehicles Management</h2>
             </div>
             <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-blue-200"><i
                     class="fas fa-border-all"></i></span>
@@ -80,14 +15,14 @@
         <nav class="flex-none pr-1 text-sm">
             <!-- Group: Dashboard -->
             <div class="mb-4" sec:authorize="hasAuthority('DASHBOARD_FATS_OILS')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Dashboard</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.dashboard}">Dashboard</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('DASHBOARD_FATS_OILS')">
                         <a href="/dashboard/maintenance"
-                            th:classappend="${requestURI == '/dashboard/maintenance'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/dashboard/maintenance'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-pie"></i>
-                            <span>Dashboard <span class="text-purple-500">Fats/Oils</span></span>
+                            <span th:text="#{nav.maintenanceDashboard}">Fats/Oils Dashboard</span>
                         </a>
                     </li>
                 </ul>
@@ -96,47 +31,47 @@
             <!-- Group: Trucks Management -->
             <div class="mb-4"
                 sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','FAT_OIL_REQUESTED','TRUCK_DISTANCES','TRUCKS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks Fats/Oils</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.truckMaintenance}">Trucks Fats/Oils</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('TRUCK_FATS_SHOOT')">
                         <a href="/admin/trucks/shoot/fats"
-                            th:classappend="${requestURI == '/admin/trucks/shoot/fats' || requestURI == '/admin/trucks/fats/shoot'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/shoot/fats' || requestURI == '/admin/trucks/fats/shoot'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-bolt"></i>
-                            <span>បាញ់ខ្លាញ់</span>
+                            <span th:text="#{nav.greasing}">Greasing</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('TRUCK_OILS_CHANGE')">
                         <a href="/admin/trucks/change/oils"
-                            th:classappend="${requestURI == '/admin/trucks/change/oils' || requestURI == '/admin/trucks/oils/change'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/change/oils' || requestURI == '/admin/trucks/oils/change'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-refresh"></i>
-                            <span>ប្តូរប្រេង</span>
+                            <span th:text="#{nav.oil}">Engine Oil Change</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('FAT_OIL_MONITOR')">
                         <a href="/admin/trucks/fats-oils/monitoring"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/monitoring')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/monitoring')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-tower-broadcast"></i>
-                            <span>Fats/Oils Monitor</span>
+                            <span th:text="#{nav.monitor}">Fats/Oils Monitor</span>
                         </a>
                     </li>
 
                     <li sec:authorize="hasAuthority('TRUCK_DISTANCES')">
                         <a href="/truck-distances"
-                            th:classappend="${requestURI.startsWith('/truck-distances')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/truck-distances')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fa fa-arrows"></i>
-                            <span>Truck Distances</span>
+                            <span th:text="#{nav.distances}">Truck Distances</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('TRUCKS_MANAGE')">
                         <a href="/admin/trucks"
-                            th:classappend="${requestURI == '/admin/trucks' || requestURI == '/admin/trucks/form' || requestURI.startsWith('/admin/trucks/edit')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks' || requestURI == '/admin/trucks/form' || requestURI.startsWith('/admin/trucks/edit')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-truck"></i>
-                            <span>All Trucks</span>
+                            <span th:text="#{nav.allTrucks}">All Trucks</span>
                         </a>
                     </li>
                 </ul>
@@ -145,23 +80,23 @@
             <!-- trucks pending requests -->
             <div class="mb-4"
                 sec:authorize="hasAnyAuthority('TRUCK_FATS_SHOOT','TRUCK_OILS_CHANGE','FAT_OIL_MONITOR','FAT_OIL_REQUESTED','FAT_OIL_REQUEST_REPORT','TRUCK_DISTANCES','TRUCKS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks Pending Requests</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.pendingRequests}">Trucks Pending Requests</h3>
                 <ul>
                     <li sec:authorize="hasAnyAuthority('FAT_OIL_REQUESTED')">
                         <a href="/admin/trucks/fats-oils/requested"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/requested')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/requested')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-clipboard-list"></i>
-                            <span>Fats/Oils Requested</span>
+                            <span th:text="#{nav.requested}">Fats/Oils Requested</span>
                         </a>
                     </li>
 
                     <li sec:authorize="hasAuthority('FAT_OIL_REQUEST_REPORT')">
                         <a href="/admin/trucks/fats-oils/request-pending-and-approve"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/request-pending-and-approve')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-oils/request-pending-and-approve')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-file-lines"></i>
-                            <span>Fats/Oils Pending &amp; Approve</span>
+                            <span th:text="#{nav.approvals}">Fats/Oils Pending &amp; Approve</span>
                         </a>
                     </li>
                 </ul>
@@ -169,19 +104,19 @@
 
             <!-- Group: Inspections Management -->
             <div class="mb-4" sec:authorize="hasAnyAuthority('INSPECTIONS_MANAGE','TRUCKS_FOR_INSPECTIONS')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Inspections</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.inspections}">Inspections</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('INSPECTIONS_MANAGE')">
                         <a href="/inspections/dashboard"
-                            th:classappend="${requestURI == '/inspections/dashboard'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/inspections/dashboard'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-line"></i>
-                            <span>Inspection Dashboard</span>
+                            <span th:text="#{nav.inspectionDashboard}">Inspection Dashboard</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('INSPECTIONS_MANAGE')">
                         <a href="/inspections"
-                            th:classappend="${requestURI == '/inspections' || requestURI == '/inspections/create' || requestURI == '/inspections/import'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/inspections' || requestURI == '/inspections/create' || requestURI == '/inspections/import'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-gears"></i>
                             <span th:text="#{trucks_inspections}">Truck Inspections</span>
@@ -189,18 +124,18 @@
                     </li>
                     <li sec:authorize="hasAuthority('TRUCKS_FOR_INSPECTIONS')">
                         <a href="/admin/trucks-inspection"
-                            th:classappend="${requestURI != null && requestURI.startsWith('/admin/trucks-inspection')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI != null && requestURI.startsWith('/admin/trucks-inspection')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-truck"></i>
-                            <span>Trucks For Inspections</span>
+                            <span th:text="#{nav.inspectionTrucks}">Trucks For Inspections</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('TRUCKS_FOR_INSPECTIONS')">
                         <a href="/inspection/models"
-                            th:classappend="${requestURI != null && requestURI.startsWith('/inspection/models')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI != null && requestURI.startsWith('/inspection/models')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-car-side"></i>
-                            <span>Inspection Models</span>
+                            <span th:text="#{nav.inspectionModels}">Inspection Models</span>
                         </a>
                     </li>
                 </ul>
@@ -209,60 +144,60 @@
             <!-- Group: Reports -->
             <div class="mb-4"
                 sec:authorize="hasAnyAuthority('FATS_REPORTS','FATS_STATUS_REPORT','OILS_REPORTS','OILS_STATUS_REPORT','INSPECTIONS_REPORTS')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.reports}">Reports</h3>
                 <ul>
                     <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
                         <a href="/admin/trucks/fat-oil/status-report"
-                            th:classappend="${requestURI == '/admin/trucks/fat-oil/status-report'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/fat-oil/status-report'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-pie"></i>
-                            <span>Fats &amp; Oils Status</span>
+                            <span th:text="#{nav.oilStatus}">Fats &amp; Oils Status</span>
                         </a>
                     </li>
                     <!-- <li sec:authorize="hasAnyAuthority('FATS_REPORTS','OILS_REPORTS')">
                         <a href="/admin/trucks/fat-oil/distance-status-report"
-                            th:classappend="${requestURI == '/admin/trucks/fat-oil/distance-status-report'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/fat-oil/distance-status-report'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-gauge-high"></i>
-                            <span>Fat/Oil KM Status</span>
+                            <span th:text="#{nav.kmStatus}">Fat/Oil KM Status</span>
                         </a>
                     </li> -->
                     <li sec:authorize="hasAuthority('FATS_REPORTS')">
                         <a href="/admin/trucks/fats/reports"
-                            th:classappend="${requestURI == '/admin/trucks/fats/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/fats/reports'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fa fa-arrows-rotate"></i>
-                            <span>របាយការណ៍បាញ់ខ្លាញ់</span>
+                            <span th:text="#{nav.greasingReports}">Greasing Reports</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('FATS_STATUS_REPORT')">
                         <a href="/admin/trucks/fats-status-report"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-status-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/fats-status-report')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-line"></i>
-                            <span>ស្ថានភាពបាញ់ខ្លាញ់ ប្រចាំខែ</span>
+                            <span th:text="#{nav.monthlyGreasing}">Monthly Greasing Status</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('OILS_REPORTS')">
                         <a href="/admin/trucks/oils/reports"
-                            th:classappend="${requestURI == '/admin/trucks/oils/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/trucks/oils/reports'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fa fa-arrows-rotate"></i>
-                            <span>របាយការណ៍ប្ដូរប្រេង</span>
+                            <span th:text="#{nav.oilReports}">Engine Oil Reports</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('OILS_STATUS_REPORT')">
                         <a href="/admin/trucks/oils-status-report"
-                            th:classappend="${requestURI.startsWith('/admin/trucks/oils-status-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/trucks/oils-status-report')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-line"></i>
-                            <span>ស្ថានភាពប្ដូរប្រេង ប្រចាំខែ</span>
+                            <span th:text="#{nav.monthlyOil}">Monthly Engine Oil Status</span>
                         </a>
                     </li>
 
                     <li sec:authorize="hasAuthority('INSPECTIONS_REPORTS')">
                         <a href="/inspections/reports"
-                            th:classappend="${requestURI == '/inspections/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/inspections/reports'} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-gears"></i>
                             <span th:text="#{inspections_reports}">Inspections Report</span>
@@ -278,7 +213,7 @@
                 <ul>
                     <li sec:authorize="hasAuthority('PM_PLANNING')">
                         <a href="/maintenance"
-                            th:classappend="${requestURI == '/maintenance' || requestURI.startsWith('/maintenance/edit')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/maintenance' || requestURI.startsWith('/maintenance/edit')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-clipboard-list"></i>
                             <span th:text="#{pm.menu.planning}">PM Planning</span>
@@ -286,7 +221,7 @@
                     </li>
                     <li sec:authorize="hasAuthority('PM_REPORT')">
                         <a href="/maintenance/history"
-                            th:classappend="${requestURI.startsWith('/maintenance/history')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/maintenance/history')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-clock-rotate-left"></i>
                             <span th:text="#{pm.menu.report}">PM Report</span>
@@ -294,7 +229,7 @@
                     </li>
                     <li sec:authorize="hasAuthority('PM_BULK_CREATE')">
                         <a href="/maintenance/bulk"
-                            th:classappend="${requestURI.startsWith('/maintenance/bulk')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/maintenance/bulk')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-layer-group"></i>
                             <span th:text="#{pm.menu.bulk}">Bulk Create PM</span>
@@ -302,7 +237,7 @@
                     </li>
                     <li sec:authorize="hasAuthority('PM_IMPORT')">
                         <a href="/maintenance/import"
-                            th:classappend="${requestURI.startsWith('/maintenance/import')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/maintenance/import')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-file-import"></i>
                             <span th:text="#{pm.menu.import}">PM Import</span>
@@ -321,56 +256,56 @@
             <!-- Group: Requests -->
             <div class="mb-4"
                 sec:authorize="hasAnyAuthority('REQUEST_DASHBOARD','REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE','REQUEST_REPORTS','REQUEST_SETTINGS')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Requests</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.requests}">Requests</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('REQUEST_DASHBOARD')">
                         <a href="/requests/module-2/dashboard"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/dashboard')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/dashboard')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-pie"></i>
-                            <span>Request Dashboard</span>
+                            <span th:text="#{nav.requestDashboard}">Request Dashboard</span>
                         </a>
                     </li>
                     <li
                         sec:authorize="hasAnyAuthority('REQUEST_REPAIR','REQUEST_REPAIR_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/repair/list"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/repair') or (activeRequestType != null and activeRequestType.name() == 'REPAIR')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/repair') or (activeRequestType != null and activeRequestType.name() == 'REPAIR')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-screwdriver-wrench"></i>
-                            <span>Request Repair List</span>
+                            <span th:text="#{nav.repairs}">Request Repair List</span>
                         </a>
                     </li>
                     <li
                         sec:authorize="hasAnyAuthority('REQUEST_SPARE_PART','REQUEST_SPARE_PART_MANAGE','REQUEST_EXPECTED_DATE')">
                         <a href="/requests/module-2/spare-part/list"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/spare-part') or (activeRequestType != null and activeRequestType.name() == 'SPARE_PART')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/spare-part') or (activeRequestType != null and activeRequestType.name() == 'SPARE_PART')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-gears"></i>
-                            <span>Request Spare Part List</span>
+                            <span th:text="#{nav.spares}">Request Spare Part List</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('REQUEST_REPORTS')">
                         <a href="/requests/module-2/reports"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/reports')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/reports')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-chart-column"></i>
-                            <span>Request Reports</span>
+                            <span th:text="#{nav.requestReports}">Request Reports</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('REQUEST_SETTINGS')">
                         <a href="/requests/module-2/settings/trucks"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/settings/trucks')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/settings/trucks')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-sliders"></i>
-                            <span>Trucks List</span>
+                            <span th:text="#{nav.trucks}">Trucks List</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('REQUEST_SETTINGS')">
                         <a href="/requests/module-2/settings/request-period"
-                            th:classappend="${requestURI.startsWith('/requests/module-2/settings/request-period')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/requests/module-2/settings/request-period')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-clock"></i>
-                            <span>Edit/Delete Period</span>
+                            <span th:text="#{nav.editPeriod}">Edit/Delete Period</span>
                         </a>
                     </li>
                 </ul>
@@ -378,54 +313,54 @@
 
             <!-- Group: Users -->
             <div class="mb-4" sec:authorize="hasAuthority('USERS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Users</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.users}">Users</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('USERS_MANAGE')">
                         <a href="/admin/users"
-                            th:classappend="${requestURI == '/admin/users' || requestURI.startsWith('/admin/users/create') || requestURI.startsWith('/admin/users/edit')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI == '/admin/users' || requestURI.startsWith('/admin/users/create') || requestURI.startsWith('/admin/users/edit')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-users"></i>
-                            <span>Users</span>
+                            <span th:text="#{nav.users}">Users</span>
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('USERS_MANAGE')">
                         <a href="/admin/users/sessions"
-                            th:classappend="${requestURI.startsWith('/admin/users/sessions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/users/sessions')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-desktop"></i>
-                            <span>Active Sessions</span>
+                            <span th:text="#{nav.sessions}">Active Sessions</span>
                         </a>
                     </li>
                 </ul>
             </div>
 
             <div class="mb-4" sec:authorize="hasAnyAuthority('USERS_MANAGE', 'SETTINGS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Driver's Truck Reminders</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.driverReminders}">Driver's Truck Reminders</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('USERS_MANAGE')">
                         <a href="/admin/drivers"
-                            th:classappend="${requestURI.startsWith('/admin/drivers')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/admin/drivers')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-users"></i>
-                            <span>Drivers</span>
+                            <span th:text="#{nav.drivers}">Drivers</span>
                         </a>
                     </li>
-                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders'} ? 'active-menu' : ''"
                            th:attr="aria-current=${requestURI == '/settings/maintenance-reminders' ? 'page' : null}"
-                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders"><i class="menu-icon fas fa-clock"></i><span>Maintenance reminders</span></a></li>
-                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders/history'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders"><i class="menu-icon fas fa-clock"></i><span th:text="#{nav.reminders}">Maintenance reminders</span></a></li>
+                    <li sec:authorize="hasAuthority('SETTINGS_MANAGE')"><a th:classappend="${requestURI == '/settings/maintenance-reminders/history'} ? 'active-menu' : ''"
                            th:attr="aria-current=${requestURI == '/settings/maintenance-reminders/history' ? 'page' : null}"
-                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders/history"><i class="menu-icon fas fa-history"></i><span>Reminder history</span></a></li>
+                           class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200" href="/settings/maintenance-reminders/history"><i class="menu-icon fas fa-history"></i><span th:text="#{nav.history}">Reminder history</span></a></li>
                 </ul>
             </div>
 
             <!-- Group: Settings -->
             <div class="mb-4" sec:authorize="hasAuthority('SETTINGS_MANAGE')">
-                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Settings</h3>
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{nav.settings}">Settings</h3>
                 <ul>
                     <li>
                         <a href="/fats-oils-settings"
-                            th:classappend="${requestURI.startsWith('/fats-oils-settings')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/fats-oils-settings')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <svg xmlns="http://www.w3.org/2000/svg" class="menu-icon h-5 w-5" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -434,15 +369,15 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
-                            <span>Settings</span>
+                            <span th:text="#{nav.settings}">Settings</span>
                         </a>
                     </li>
                     <li>
                         <a href="/settings/fats-oils-telegram"
-                            th:classappend="${requestURI.startsWith('/settings/fats-oils-telegram')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            th:classappend="${requestURI.startsWith('/settings/fats-oils-telegram')} ? 'active-menu' : ''"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fab fa-telegram-plane"></i>
-                            <span>Fats/Oils Telegram</span>
+                            <span th:text="#{nav.telegram}">Fats/Oils Telegram</span>
                         </a>
                     </li>
                 </ul>
@@ -461,7 +396,7 @@
                         d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z">
                     </path>
                 </svg>
-                <span id="theme-toggle-text" class="text-sm">Toggle theme</span>
+                <span id="theme-toggle-text" class="text-sm" th:text="#{nav.theme}">Toggle theme</span>
             </button>
         </div>
     </aside>

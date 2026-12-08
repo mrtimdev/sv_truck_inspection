@@ -1,0 +1,81 @@
+/* Screenshot palette and layout are local to the reminder settings route. */
+body:has(.reminder-settings) {
+    --dashboard-badge:#dbeafe;font-family:Inter,system-ui,"Noto Sans Khmer",sans-serif;
+}
+.dark body:has(.reminder-settings) {
+    --dashboard-badge:#243b5f;
+}
+body:has(.reminder-settings) #content-body {box-shadow:none}
+.dashboard-clock {display:flex;align-items:center;gap:.6rem;margin-right:auto;margin-left:1rem;color:var(--editorial-muted);font-size:.82rem}
+.dashboard-clock strong,.plate-tag,.dashboard-blocked h2 span {background:var(--dashboard-badge);color:var(--editorial-primary)}
+.dashboard-clock strong {border-radius:1rem;padding:.25rem .7rem;text-transform:uppercase}
+.reminder-settings .history-hero {align-items:end;padding:0 0 1rem;border-radius:0;border-bottom:1px solid var(--line)}
+.reminder-settings .history-hero h1 {line-height:1.2;font-family:inherit;font-size:clamp(1.6rem,2.3vw,2.25rem);font-weight:700}
+.dashboard-actions {display:flex;align-items:center;gap:.55rem}
+.dashboard-actions :is(a,button),.truck-monitor #monitor-clear {border:1px solid var(--line);border-radius:.3rem;padding:.5rem .85rem;font-weight:600}
+.dashboard-actions button,.truck-monitor #monitor-clear {background:var(--panel);color:var(--violet)}
+.reminder-settings .history-hero a:hover,.reminder-settings .schedule-card button:hover {background:#1e40af;color:white}
+.dashboard-metrics,.dashboard-board {display:grid;gap:1rem}
+.dashboard-metrics {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1rem}
+.metric,.dashboard-blocked,.reminder-settings :is(.dashboard-scheduled,.schedule-card) {border:1px solid var(--line);background:var(--panel);border-radius:.5rem;min-width:0}
+.metric {position:relative;padding:1rem 3.7rem 1rem 1rem}
+.metric>span,.monitor-field label {color:var(--muted);text-transform:uppercase;font-size:.72rem;font-weight:650;letter-spacing:.035em}
+.metric strong {display:block;font-size:1.6rem;line-height:1.25}
+.metric i {position:absolute;right:1rem;top:50%;transform:translateY(-50%);padding:.65rem;background:var(--dashboard-badge);color:var(--violet);border-radius:.3rem}
+.metric-overdue strong,.slot-mileage small {color:#b91c1c}
+.metric-overdue i {background:#fee2e2;color:#991b1b}
+.metric-blocked i {background:#ffedd5;color:#9a3412}
+.dashboard-board {grid-template-columns:minmax(0,2fr) minmax(16rem,1fr);align-items:start}
+.reminder-settings .dashboard-scheduled {padding:0;overflow:hidden}
+.dashboard-scheduled .assignment-heading,.dashboard-scheduled .monitor-summary,.dashboard-scheduled .monitor-filters,.dashboard-blocked h2,.schedule-card h2 {padding:1rem 1.25rem;margin:0}
+.reminder-settings .schedule-card h2 {background:var(--wash);border-bottom:1px solid var(--line);font-size:1rem}
+.schedule-body {display:grid;justify-items:start;gap:.65rem;padding:1rem 1.25rem}
+.schedule-body > label {margin-bottom:-.35rem}
+.schedule-body input[type=time] {width:100%;min-width:0}
+.schedule-body #queue-result:empty {margin:0;height:0;position:absolute}
+.dashboard-scheduled .monitor-summary {padding-top:0;font-weight:400}
+.dashboard-scheduled .monitor-filters,.dashboard-blocked h2 {background:var(--wash);border-block:1px solid var(--line)}
+.dashboard-scheduled .monitor-field {flex-basis:8rem}
+.dashboard-scheduled [data-monitor-part=scheduled],.blocked-list,.dashboard-blocked>p {padding:1rem}
+#monitor-status:not(:empty),[data-monitor-part=scheduled]>p {padding:.75rem 1rem}
+.slot-list article {display:grid;grid-template-columns:auto minmax(7rem,1fr) auto auto;gap:.85rem;align-items:center;padding:1rem;border:1px solid var(--line);border-radius:.45rem}
+.slot-list article+article {margin-top:.5rem}
+.monitor-scroll .plate-tag {font-weight:700;text-decoration:none;color:var(--violet);border:1px solid var(--line);border-radius:.25rem;padding:.35rem}
+.slot-mileage {font-variant-numeric:tabular-nums;text-align:right}
+.dashboard-blocked h2 {display:flex;align-items:center;gap:.6rem;font-size:1rem;border-top:0}
+.dashboard-blocked h2 span {margin-left:auto;border-radius:1rem;padding:.1rem .65rem;font-size:.8rem}
+.blocked-list article {display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .65rem;padding:.7rem;border:1px solid var(--line)}
+.blocked-list article+article {border-top:0}
+.blocked-list a {font-weight:700;color:var(--ink);text-decoration:none}
+.blocked-list article span {margin-left:auto}
+.blocked-list :is(p,small) {width:100%;color:var(--muted)}
+.reminder-settings .history-chip.overdue {background:#fee2e2;color:#991b1b}
+.reminder-settings .history-chip.soon {background:#ffedd5;color:#9a3412}
+@media (width > 1150px) {
+    .truck-monitor .dashboard-board {align-items:stretch;grid-auto-rows:clamp(30rem,68vh,42rem)}
+    .truck-monitor :is(.dashboard-scheduled,.dashboard-blocked) {display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .dashboard-scheduled [data-monitor-part=scheduled] {display:flex;flex-direction:column;flex:1;min-height:0}
+    .truck-monitor .monitor-scroll {flex:1;min-height:0;max-height:none;overscroll-behavior-y:contain}
+
+    .dashboard-board > .schedule-card {align-self:stretch;display:flex;flex-direction:column}
+    .schedule-card > .schedule-body {flex:1;display:flex;flex-direction:column;align-items:flex-start}
+    .schedule-body > button {order:1;margin-top:auto}
+}
+@media(max-width:1150px){.dashboard-board {grid-template-columns:1fr}}
+@media(max-width:760px){.dashboard-metrics {grid-template-columns:1fr}.dashboard-clock span {display:none}.slot-list article {grid-template-columns:auto 1fr}.slot-mileage {text-align:left}}
+@media(max-width:480px){.dashboard-clock {margin-left:.3rem}.dashboard-clock strong {font-size:.65rem}}
+.dashboard-scheduled .select2-container .select2-selection--single {height:2.35rem;border-radius:.3rem}
+.dashboard-scheduled .select2-container .select2-selection__rendered {line-height:2.25rem}
+.dashboard-scheduled .select2-container .select2-selection__arrow {height:2.2rem}
+
+.reminder-settings .assignment-scroll {overflow-x:auto}
+.reminder-settings .assignment-table {width:100%;border-collapse:collapse;font-size:.78rem;line-height:1.35;text-align:left}
+.reminder-settings .assignment-table :is(th,td) {padding:.32rem .55rem;border:1px solid var(--line,#d7e0ec);vertical-align:middle}
+.reminder-settings .assignment-table th {font-size:inherit}
+.reminder-settings .assignment-table td {white-space:nowrap}
+.reminder-settings .assignment-table .profile-lookup {padding:.12rem .45rem;font-size:.74rem;line-height:1.4}
+.assignment-table fieldset {border:0;padding:0;margin:0}
+.assignment-table label {display:block;font-size:inherit}
+.assignment-table .registration-status {display:inline-block;border-radius:.4rem;padding:.12rem .4rem;background:#edf2f7;color:#394b60;white-space:normal}
+.assignment-table .registration-status[data-found="true"] {background:#daf3e6;color:#17613e}
+.assignment-table .assignment-profile img {display:inline-block;width:1.3rem;height:1.3rem;object-fit:cover;border-radius:50%;vertical-align:middle;margin-inline-end:.3rem}

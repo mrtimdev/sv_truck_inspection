@@ -1,26 +1,38 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="monitor" data-truck-monitor>
-    <p class="monitor-summary"><span data-monitor-count th:text="|${scheduled.size()} scheduled · ${blocked.size()} blocked|"></span> · Checked <span th:text="${#temporals.format(checked,'HH:mm:ss')}"></span></p>
-    <p data-monitor-no-match hidden>No reminders match these filters.</p>
-    <p th:if="${scheduled.empty}">No eligible truck reminders are scheduled in the next 24 hours.</p>
-    <div class="monitor-scroll" data-monitor-scheduled th:unless="${scheduled.empty}">
-        <table><thead><tr><th>Next reminder</th><th>Truck log</th><th>Driver</th><th>Maintenance</th><th>Status</th><th>Current km</th><th>Due km</th></tr></thead>
-            <tbody><tr th:each="r : ${scheduled}" data-group="scheduled" th:data-plate="${r.plate}" th:data-driver="${r.driver}" th:data-type="${r.maintenance}" th:data-color="${r.status.name()}">
-                <td><span th:text="${#temporals.format(r.nextTime,'dd MMM · HH:mm')}"></span>
-                    <small class="slot-countdown" th:data-slot="|${r.nextTime}+07:00|"></small></td>
-                <td><a th:href="@{/settings/maintenance-reminders/history(plate=${r.plate})}" th:text="${r.plate}"></a></td>
-                <td th:text="${r.driver ?: '—'}"></td><td th:text="${r.maintenance}"></td>
-                <td><span class="history-chip" th:classappend="${r.status.name() == 'RED' ? 'overdue' : 'soon'}" th:text="${r.status.name() == 'RED' ? 'Overdue' : 'Due soon'}"></span></td>
-                <td th:text="${r.currentKm ?: '—'}"></td><td th:text="${r.dueKm ?: '—'}"></td>
-            </tr></tbody>
-        </table>
+    <div data-monitor-part="metrics" th:with="overdue=${scheduled.?[status.name() == 'RED']}">
+        <div class="metric"><span>Scheduled slots</span><strong th:text="${scheduled.size()}"></strong>
+            <small th:text="${scheduled.empty ? 'No upcoming dispatch' : 'Next dispatch ' + #temporals.format(scheduled[0].nextTime,'dd MMM · HH:mm')}"></small>
+            <i class="fas fa-calendar-alt" aria-hidden="true"></i></div>
+        <div class="metric metric-overdue"><span>Overdue alerts</span><strong th:text="${overdue.size()}"></strong>
+            <small th:text="${overdue.empty ? 'No scheduled overdue alerts' : 'Truck ' + overdue[0].plate + ' · ' + overdue[0].maintenance}"></small>
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i></div>
+        <div class="metric metric-blocked"><span>Blocked reminders</span><strong th:text="${blocked.size()}"></strong>
+            <small th:text="${blocked.empty ? 'No blocked reminders' : 'Driver assignment or contact issue'}"></small>
+            <i class="fas fa-ban" aria-hidden="true"></i></div>
     </div>
-    <details id="blocked-reminders" th:unless="${blocked.empty}">
-        <summary th:text="|Blocked reminders (${blocked.size()})|"></summary>
-        <div class="monitor-scroll"><table><thead><tr><th>Scheduled slot</th><th>Truck log</th><th>Driver</th><th>Maintenance</th><th>Status</th><th>Reason</th></tr></thead>
-            <tbody><tr th:each="r : ${blocked}" data-group="blocked" th:data-plate="${r.plate}" th:data-driver="${r.driver}" th:data-type="${r.maintenance}" th:data-color="${r.status.name()}"><td><span th:text="${#temporals.format(r.nextTime,'dd MMM · HH:mm')}"></span>
-                    <small class="slot-countdown" th:data-slot="|${r.nextTime}+07:00|"></small></td>
-                <td><a th:href="@{/settings/maintenance-reminders/history(plate=${r.plate})}" th:text="${r.plate}"></a></td>
-                <td th:text="${r.driver ?: '—'}"></td><td th:text="${r.maintenance}"></td><td th:text="${r.status.name() == 'RED' ? 'Overdue' : 'Due soon'}"></td><td th:text="${r.warning}"></td></tr></tbody>
-        </table></div>
-    </details>
+    <div data-monitor-part="summary"><p class="monitor-summary"><span data-monitor-count th:text="|${scheduled.size()} scheduled · ${blocked.size()} blocked|"></span> · Checked <time data-checked th:text="${#temporals.format(checked,'HH:mm:ss')}"></time></p></div>
+    <div data-monitor-part="scheduled">
+        <p data-monitor-no-match hidden>No reminders match these filters.</p>
+        <p th:if="${scheduled.empty}">No eligible truck reminders are scheduled in the next 24 hours.</p>
+        <div class="monitor-scroll slot-list" data-monitor-scheduled th:unless="${scheduled.empty}">
+            <article th:each="r : ${scheduled}" data-group="scheduled" th:data-plate="${r.plate}" th:data-driver="${r.driver}" th:data-type="${r.maintenance}" th:data-color="${r.status.name()}">
+                <a class="plate-tag" th:href="@{/settings/maintenance-reminders/history(plate=${r.plate})}" th:text="${r.plate}"></a>
+                <div><strong th:text="|${r.driver ?: '—'} · ${r.maintenance}|"></strong>
+                    <small><time th:text="${#temporals.format(r.nextTime,'dd MMM · HH:mm')}"></time> · <span th:data-slot="|${r.nextTime}+07:00|"></span></small></div>
+                <div class="slot-mileage"><strong aria-label="Current and due kilometres" th:text="|${r.currentKm == null ? '—' : #numbers.formatDecimal(r.currentKm,1,'COMMA',1,'POINT')} / ${r.dueKm == null ? '—' : #numbers.formatDecimal(r.dueKm,1,'COMMA',1,'POINT')}|"></strong>
+                    <small th:if="${r.currentKm != null and r.dueKm != null}" th:text="|${#numbers.formatDecimal((r.currentKm > r.dueKm ? r.currentKm - r.dueKm : r.dueKm - r.currentKm),1,'COMMA',0,'POINT')} km ${r.currentKm > r.dueKm ? 'over' : 'left'}|"></small></div>
+                <span class="history-chip" th:classappend="${r.status.name() == 'RED' ? 'overdue' : 'soon'}" th:text="${r.status.name() == 'RED' ? '● Overdue' : '● Due soon'}"></span>
+            </article>
+        </div>
+    </div>
+    <div data-monitor-part="blocked"><h2><i class="fas fa-ban" aria-hidden="true"></i> Blocked reminders <span data-blocked-count th:text="${blocked.size()}"></span></h2>
+        <p data-blocked-empty>No blocked reminders match.</p>
+        <div class="monitor-scroll blocked-list" th:unless="${blocked.empty}">
+            <article th:each="r : ${blocked}" data-group="blocked" th:data-plate="${r.plate}" th:data-driver="${r.driver}" th:data-type="${r.maintenance}" th:data-color="${r.status.name()}">
+                <a th:href="@{/settings/maintenance-reminders/history(plate=${r.plate})}" th:text="${r.plate}"></a>
+                <span th:text="${r.maintenance}"></span><p th:text="${r.warning}"></p>
+                <small th:text="|${#temporals.format(r.nextTime,'dd MMM · HH:mm')} · ${r.status.name() == 'RED' ? 'Overdue' : 'Due soon'}|"></small>
+            </article>
+        </div>
+    </div>
 </div>

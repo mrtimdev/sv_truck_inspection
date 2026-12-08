@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: layout(~{::main}, 'Drivers')}">
 <main class="driver-directory" id="drivers" th:data-url="@{/admin/drivers/data}">
     <link rel="stylesheet" th:href="@{/css/driver-directory.css}">
+    <input type="hidden" sec:authorize="hasAuthority('SETTINGS_MANAGE')" id="directory-profile-url" th:value="@{/settings/maintenance-reminders/driver-profile}">
     <header class="directory-heading">
         <h1>HR driver directory</h1>
         <button id="driver-refresh" type="button">Refresh</button>
@@ -23,13 +24,13 @@
             <button type="button" id="driver-clear">Clear filters</button>
         </fieldset>
         <div id="driver-viewport" aria-busy="true">
-            <table id="driver-table">
-                <colgroup><col class="employee"><col class="name"><col class="employment"><col class="truck"><col class="phone"><col class="eligibility"></colgroup>
+            <table id="driver-table" class="assignment-table">
+                <colgroup><col class="employee"><col class="name"><col class="employment"><col class="truck"><col class="phone"><col class="registration"><col class="profile"><col class="recipients"><col class="eligibility"></colgroup>
                 <thead><tr><th scope="col">Employee</th><th scope="col">Driver</th><th scope="col">Employment</th>
-                    <th scope="col">Current truck</th><th scope="col">Phone</th><th scope="col">Reminder eligibility</th></tr></thead>
+                    <th scope="col">Current truck</th><th scope="col">HR phone</th><th scope="col">Telegram registration</th><th scope="col">Telegram profile</th><th scope="col">Reminder recipients</th><th scope="col">Reminder eligibility</th></tr></thead>
                 <tbody></tbody>
                 <tbody id="driver-skeleton" aria-hidden="true" hidden>
-                    <tr th:each="row : ${#numbers.sequence(1,8)}"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr th:each="row : ${#numbers.sequence(1,8)}"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
                 </tbody>
             </table>
         </div>
@@ -37,6 +38,7 @@
             <nav id="driver-pages" aria-label="Driver directory pages"></nav></footer>
     </section>
     <noscript>Enable JavaScript to load the HR driver directory.</noscript>
+    <script defer th:src="@{/js/driver-telegram-profile.js}"></script>
     <script defer th:src="@{/js/driver-directory.js}"></script>
 </main>
 </html>

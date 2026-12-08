@@ -103,6 +103,7 @@ body {
 
 :root {
   --admin-layout-gutter: 12px;
+  --sidebar-rail-width: 64px;
   --admin-content-padding: 20px;
 }
 
@@ -112,25 +113,74 @@ body {
 }
 
 #sidebar {
+  box-sizing:border-box;
+  width:var(--admin-sidebar-width, 300px);
+  min-width:300px;
+  max-width:380px;
+  resize:horizontal;
+  overflow:hidden;
   top: max(var(--admin-layout-gutter), var(--header-bottom, calc(4rem + 2 * var(--admin-layout-gutter))));
   bottom: var(--admin-layout-gutter);
   left: var(--admin-layout-gutter) !important;
 }
 
 .sidebar-panel {
+  overflow-anchor: none;
   margin-left: 0 !important;
 }
 
 #main-content {
-  transition: margin-left 0.1s ease-in-out; /* smooth animation */
   margin-left: 0; /* default closed */
 }
 
-#main-content.sidebar-open {
-  margin-left: var(--sidebar-content-offset, 312px);
+#sidebarIcon .expanded-icon {display:none}
+
+@media (min-width:640px) {
+  .sidebar-expanded #main-content {
+    margin-left:calc(var(--admin-sidebar-width, 300px) + var(--admin-layout-gutter));
+  }
+  .sidebar-expanded #sidebarIcon .expanded-icon {display:block}
+  .sidebar-expanded #sidebarIcon .collapsed-icon {display:none}
+  :root:not(.sidebar-expanded) #sidebar {
+    transform:none;
+    min-width:0;
+    width:var(--sidebar-rail-width) !important; /* Overrides the user-resized expanded width. */
+    resize:none;
+  }
+  #sidebar {min-width:0}
+  :root:not(.sidebar-expanded) #main-content {
+    margin-left:calc(var(--sidebar-rail-width) + var(--admin-layout-gutter));
+  }
+  :root:not(.sidebar-expanded) #sidebar .sidebar-panel {padding-inline:.35rem}
+  :root:not(.sidebar-expanded) #sidebar :is(h2,h3,#custom-padding-top_ > div) {display:none}
+  :root:not(.sidebar-expanded) #sidebar nav {padding:0}
+  :root:not(.sidebar-expanded) #sidebar nav > div {padding:0;margin-bottom:.45rem}
+  :root:not(.sidebar-expanded) #sidebar :is(nav a,#theme-toggle,#custom-padding-top_) {justify-content:center}
+  :root:not(.sidebar-expanded) #sidebar nav a:hover {transform:none}
+  :root:not(.sidebar-expanded) #sidebar :is(nav a > span,#theme-toggle-text) {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+}
+.sidebar-menu-tip {
+  position:fixed;z-index:100;pointer-events:none;max-width:45vw;padding:.35rem .65rem;
+  border-radius:.4rem;background:var(--editorial-ink);color:var(--editorial-paper);
+  transform:translateY(-50%);font-size:.85rem;
 }
 
+/* Animate the desktop rail width and content offset on the same easing curve. */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-motion :is(#sidebar, #main-content) {
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(.4, 0, .2, 1);
+  }
+  .sidebar-motion #sidebar {transition-property: width, transform}
+  .sidebar-motion #main-content {transition-property: margin-left}
+}
+
+.admin-shell {background-color:var(--editorial-canvas)}
 #content-body {
+  background-color:var(--editorial-canvas);
+  border-color:var(--editorial-line);
   box-sizing: border-box;
   width: auto;
   margin-left: var(--admin-layout-gutter) !important;
@@ -141,15 +191,17 @@ body {
   padding-right: var(--admin-content-padding) !important;
 }
 
-@media (max-width: 640px) {
+@media (width < 640px) {
   :root {
     --admin-layout-gutter: 8px;
     --admin-content-padding: 16px;
   }
 
   /* On mobile main content stays full width */
-  #main-content,
-  #main-content.sidebar-open {
+  body:not(.mobile-sidebar-open) #sidebar {transform:translateX(calc(-100% - var(--admin-layout-gutter)))}
+  .mobile-sidebar-open #sidebarIcon .expanded-icon {display:block}
+  .mobile-sidebar-open #sidebarIcon .collapsed-icon {display:none}
+  #main-content {
     margin-left: 0;
   }
 
@@ -301,3 +353,126 @@ body {
     border-color: #2563eb;
 }
 .dark .report-table-toolbar { color: #cbd5e1; }
+
+/* Editorial palette shared by the sidebar and maintenance reminder settings. */
+:root {
+  --editorial-canvas:#eff6ff; --editorial-paper:#fff; --editorial-tint:#f8fafc;
+  --editorial-ink:#0f172a; --editorial-muted:#475569; --editorial-line:#bfdbfe;
+  --editorial-primary:#1d4ed8; --editorial-on-primary:#fff;
+  --editorial-secondary:var(--editorial-primary); --editorial-on-secondary:#fff;
+}
+.dark {
+  --editorial-canvas:#101b2c; --editorial-paper:#191c1c; --editorial-tint:#202f45;
+  --editorial-ink:#eff6ff; --editorial-muted:#b6c6dd; --editorial-line:#354969;
+  --editorial-primary:#93baff; --editorial-on-primary:#102345;
+  --editorial-secondary:var(--editorial-primary); --editorial-on-secondary:#102345;
+}
+
+/* Navigation shared by all admin pages. */
+#sidebar .sidebar-panel {
+    color: var(--editorial-ink);
+    background: var(--editorial-paper);
+    border-color: var(--editorial-line);
+}
+.sidebar-panel > div {
+    background: var(--editorial-paper);
+    border-color: var(--editorial-line);
+}
+.sidebar-panel h2 {color: var(--editorial-ink)}
+.sidebar-panel p, .sidebar-panel #theme-toggle {color: var(--editorial-muted)}
+.sidebar-panel #theme-toggle:hover {background-color: var(--editorial-tint)}
+.sidebar-panel #custom-padding-top_ > span {
+    background: var(--editorial-primary);
+    color: var(--editorial-on-primary);
+}
+.sidebar-panel nav .text-purple-500 {color: inherit}
+.sidebar-panel nav>div {
+    margin-bottom: .65rem;
+    padding: .55rem;
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    background: var(--editorial-paper);
+}
+
+.sidebar-panel nav>div>h3 {
+    margin-bottom: .4rem;
+    padding: 0 .5rem;
+    color: var(--editorial-muted);
+    font-weight: 700;
+    letter-spacing: .09em;
+}
+
+.sidebar-panel nav a {
+    color: var(--editorial-muted);
+    margin-top: .15rem;
+    border: 1px solid transparent;
+}
+
+.sidebar-panel nav a:hover {
+    border-color: var(--editorial-line);
+    background: var(--editorial-tint) !important;
+    transform: translateX(2px);
+}
+
+.sidebar-panel nav li:has(> a.active-menu) {position:sticky;top:0}
+
+.sidebar-panel nav a.active-menu {
+    border-color: var(--editorial-primary);
+    background: var(--editorial-primary) !important;
+    color: var(--editorial-on-primary);
+}
+
+.sidebar-panel nav a.active-menu .menu-icon {
+    color: var(--editorial-on-primary);
+}
+
+.sidebar-scroll {
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--editorial-line) transparent;
+    overscroll-behavior: contain;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+    margin: 8px 0;
+    background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--editorial-line);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--editorial-muted);
+}
+.sidebar-panel #custom-padding-top_ {
+    flex-direction:row-reverse;
+    justify-content:flex-end;
+    gap:.65rem;
+    border-width:0 0 1px;
+    border-radius:0;
+}
+.sidebar-panel #custom-padding-top_ h2 {font-size:.95rem;text-transform:none;letter-spacing:normal}
+
+/* Shared application header */
+#header header,#header-user-menu {
+    background:var(--editorial-paper);color:var(--editorial-ink);border-color:var(--editorial-line);
+}
+#header .header-control,#header .header-languages,#header .header-brand {
+    background:var(--editorial-tint);color:var(--editorial-ink);border-color:var(--editorial-line);
+}
+#header .header-languages a {color:var(--editorial-muted)}
+#header .header-languages a[aria-current=true] {background:var(--editorial-paper);color:var(--editorial-primary)}
+#header .header-control:hover,#header .header-languages a:hover {border-color:var(--editorial-primary);color:var(--editorial-primary)}
+#header .header-account {gap:.5rem;padding-inline:.65rem;border-radius:2rem}
+#header .header-account img {width:1.75rem;height:1.75rem;border-radius:50%}
+#header .header-account-name {max-width:12rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#header-user-menu > div {border-color:var(--editorial-line)}
+#header-user-menu :is(a,button):hover {background:var(--editorial-tint);color:var(--editorial-primary)}
+#header :focus-visible {outline:2px solid var(--editorial-primary);outline-offset:2px}
+@media(max-width:760px){#header .header-account-name {display:none}}

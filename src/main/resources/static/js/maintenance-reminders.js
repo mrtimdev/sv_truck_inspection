@@ -63,12 +63,12 @@ const monitorType = document.getElementById('monitor-type');
 const monitorColor = document.getElementById('monitor-color');
 
 function filterMonitor() {
-    const fragment = monitorResults.querySelector('[data-truck-monitor]');
-    if (!fragment) return;
+    const fragment = monitorResults;
+    if (!fragment.querySelector('[data-monitor-count]')) return;
     const query = monitorSearch.value.trim().toLowerCase();
     const plateQuery = query.replace(/[\s-]/g, '');
     const counts = {scheduled: 0, blocked: 0};
-    const rows = fragment.querySelectorAll('tr[data-group]');
+    const rows = fragment.querySelectorAll('[data-group]');
     for (const row of rows) {
         const {plate, driver, type, color, group} = row.dataset;
         const nameMatches = (driver || '').toLowerCase().includes(query);
@@ -80,11 +80,8 @@ function filterMonitor() {
     fragment.querySelector('[data-monitor-count]').textContent = counts.scheduled + ' scheduled · ' + counts.blocked + ' blocked';
     const scheduled = fragment.querySelector('[data-monitor-scheduled]');
     if (scheduled) scheduled.hidden = !counts.scheduled;
-    const blocked = fragment.querySelector('details');
-    if (blocked) {
-        blocked.hidden = !counts.blocked;
-        blocked.querySelector('summary').textContent = 'Blocked reminders (' + counts.blocked + ')';
-    }
+    fragment.querySelector('[data-blocked-count]').textContent = counts.blocked;
+    fragment.querySelector('[data-blocked-empty]').hidden = counts.blocked > 0;
     fragment.querySelector('[data-monitor-no-match]').hidden = !rows.length || Boolean(counts.scheduled + counts.blocked);
     updateCountdowns();
 }
@@ -92,7 +89,7 @@ function filterMonitor() {
 function updateCountdowns() {
     if (document.hidden) return;
     const now = Date.now();
-    for (const label of monitorResults.querySelectorAll('tr:not([hidden]) [data-slot]')) {
+    for (const label of monitorResults.querySelectorAll('[data-group]:not([hidden]) [data-slot]')) {
         const remaining = Math.ceil((Date.parse(label.dataset.slot) - now) / 1000);
         if (!Number.isFinite(remaining)) continue;
         const hours = Math.floor(remaining / 3600);
@@ -130,15 +127,23 @@ async function refreshMonitor() {
         if (!response.ok || response.redirected) throw new Error();
         const fragment = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-truck-monitor]');
         if (!fragment) throw new Error();
-        const details = fragment.querySelector('details');
-        if (details) details.open = Boolean(monitorResults.querySelector('details[open]'));
-        const previousScroll = Array.from(monitorResults.querySelectorAll('.monitor-scroll'), el => [el.scrollTop, el.scrollLeft]);
-        monitorResults.replaceChildren(fragment);
+        const positions = new Map();
+        for (const list of monitorResults.querySelectorAll('.monitor-scroll')) {
+            const part = list.closest('[data-monitor-part]').dataset.monitorPart;
+            positions.set(part, {top: list.scrollTop, left: list.scrollLeft, behavior: 'instant'});
+        }
+        for (const part of fragment.querySelectorAll('[data-monitor-part]')) {
+            const target = monitorResults.querySelector('[data-monitor-part="' + part.dataset.monitorPart + '"]');
+            target.replaceChildren(...part.childNodes);
+        }
+        const checked = document.querySelector('#header [data-dashboard-checked]');
+        if (checked) checked.textContent = checked.dataset.label + ' ' + monitorResults.querySelector('[data-checked]').textContent;
         filterMonitor();
-        fragment.querySelectorAll('.monitor-scroll').forEach((el, i) => {
-            if (previousScroll[i]) el.scrollTo(previousScroll[i][1], previousScroll[i][0]);
-        });
         status.textContent = '';
+        for (const list of monitorResults.querySelectorAll('.monitor-scroll')) {
+            const position = positions.get(list.closest('[data-monitor-part]').dataset.monitorPart);
+            if (position) list.scrollTo(position);
+        }
     } catch {
         status.textContent = 'Could not refresh upcoming reminders. Check your session or HR connection and retry.';
     } finally {
@@ -149,3 +154,31 @@ async function refreshMonitor() {
 monitorRefresh.addEventListener('click', refreshMonitor);
 setInterval(() => { if (!document.hidden) refreshMonitor(); }, 60000);
 refreshMonitor();
+
+document.querySelectorAll('form.preferred-phone').forEach(form => {
+    const result = form.querySelector('[role="status"]');
+    form.addEventListener('change', () => { result.textContent = 'Unsaved preference'; });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        if (button.disabled) return;
+        const fields = form.querySelector('fieldset');
+        const body = new URLSearchParams(new FormData(form));
+        button.disabled = fields.disabled = true;
+        result.textContent = 'Saving…';
+        try {
+            const response = await fetch(form.action, {method: 'POST', body});
+            if (response.status === 409) {
+                result.textContent = 'The HR assignment or phone numbers changed. Refresh this page.';
+            } else if (response.status === 204) {
+                result.textContent = 'Preference saved.';
+            } else {
+                throw new Error();
+            }
+        } catch {
+            result.textContent = 'Could not confirm the preference. Refresh to check.';
+        } finally {
+            button.disabled = fields.disabled = false;
+        }
+    });
+});

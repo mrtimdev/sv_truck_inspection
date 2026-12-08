@@ -1,6 +1,7 @@
-async function fetchDriverTelegramProfile(source, signal) {
-    const body = new URLSearchParams({plate: source.dataset.plate});
+async function fetchDriverTelegramProfile(source, signal, cachedOnly = true) {
+    const body = new URLSearchParams({plate: source.dataset.plate, cachedOnly});
     if (source.dataset.driverId) body.set('driverId', source.dataset.driverId);
+    if (source.dataset.phone) body.set('phone', source.dataset.phone);
     const headers = {Accept: 'application/json'};
     const csrf = document.querySelector('meta[name="_csrf"]');
     if (csrf) headers[document.querySelector('meta[name="_csrf_header"]').content] = csrf.content;
@@ -9,10 +10,10 @@ async function fetchDriverTelegramProfile(source, signal) {
     return response.json();
 }
 
-async function loadDriverTelegramProfile(source, output, signal) {
+async function loadDriverTelegramProfile(source, output, signal, cachedOnly = true) {
     output.textContent = 'Checking Telegram…';
     try {
-        const profile = await fetchDriverTelegramProfile(source, signal);
+        const profile = await fetchDriverTelegramProfile(source, signal, cachedOnly);
         output.textContent = [profile.status, profile.name, profile.username && '@' + profile.username]
             .filter(Boolean).join(' · ');
         const compose = source.querySelector('[data-compose]');
@@ -32,12 +33,69 @@ async function loadDriverTelegramProfile(source, output, signal) {
     }
 }
 
+async function checkAssignmentPhone(button, cachedOnly = false) {
+    if (button.disabled) return;
+    const row = button.closest('tr');
+    const status = row.querySelector('.registration-status');
+    const account = row.querySelector('.assignment-profile');
+    button.disabled = true;
+    status.textContent = 'Checking…';
+    delete status.dataset.found;
+    try {
+        const profile = await fetchDriverTelegramProfile(button, undefined, cachedOnly);
+        const found = profile.status === 'Telegram account found';
+        status.dataset.found = String(found);
+        status.textContent = found ? 'Registered' : profile.status === 'Saved Telegram profile' ? 'Previously registered' : profile.status === 'No discoverable Telegram account'
+            ? 'Not discoverable' : profile.status || 'Unknown';
+        account.textContent = [profile.name, profile.username && '@' + profile.username].filter(Boolean).join(' · ');
+        if (profile.photo) {
+            const image = document.createElement('img');
+            image.src = 'data:image/jpeg;base64,' + profile.photo;
+            image.alt = '';
+            account.prepend(image);
+        }
+    } catch {
+        status.textContent = 'Lookup unavailable';
+        account.replaceChildren();
+    } finally {
+        button.disabled = false;
+    }
+}
+
+const observeAssignmentPhones = (() => {
+    const pending = new Set();
+    let checking = false;
+    const observer = new IntersectionObserver(async entries => {
+        for (const entry of entries) {
+            if (entry.isIntersecting && entry.target.isConnected) pending.add(entry.target);
+            else pending.delete(entry.target);
+        }
+        if (checking) return;
+        checking = true;
+        while (pending.size) {
+            const [button] = pending;
+            pending.delete(button);
+            observer.unobserve(button);
+            if (!button.isConnected) continue;
+            await checkAssignmentPhone(button, true);
+        }
+        checking = false;
+    });
+    return table => {
+        observer.disconnect();
+        pending.clear();
+        table.querySelectorAll('button[data-driver-profile]').forEach(button => observer.observe(button));
+    };
+})();
+document.querySelectorAll('.assignment-table').forEach(observeAssignmentPhones);
+
 document.addEventListener('click', async event => {
     const button = event.target.closest('button[data-driver-profile]');
     if (!button || button.disabled) return;
+    if (button.closest('.assignment-table')) return checkAssignmentPhone(button);
     button.disabled = true;
     try {
-        await loadDriverTelegramProfile(button, button.nextElementSibling);
+        await loadDriverTelegramProfile(button, button.nextElementSibling, undefined, false);
     } finally {
         button.disabled = false;
     }

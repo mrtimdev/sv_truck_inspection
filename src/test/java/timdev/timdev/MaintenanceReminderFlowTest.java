@@ -36,6 +36,29 @@ class MaintenanceReminderFlowTest {
     timdev.timdev.service.ReminderWorkerProfiles telegram;
 
     @Test
+    void headerLanguageLinksRetainTheCurrentQuery() throws Exception {
+        var admin = user(new CustomUserDetails(new User("tester", "tester@example.com", "test", RoleType.ADMIN)));
+        mvc.perform(get(java.net.URI.create("/admin/drivers?search=Tim%20Dev&page=3&tag=a&tag=b&lang=en")).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"?search=Tim%20Dev&amp;page=3&amp;tag=a&amp;tag=b&amp;lang=km\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"?search=Tim%20Dev&amp;page=3&amp;tag=a&amp;tag=b&amp;lang=en\"")));
+    }
+
+    @Test
+    void sharedNavigationFollowsSelectedLanguage() throws Exception {
+        var admin = user(new CustomUserDetails(new User("tester", "tester@example.com", "test", RoleType.ADMIN)));
+        for (String lang : java.util.List.of("km", "en")) {
+            boolean khmer = lang.equals("km");
+            mvc.perform(get("/admin/drivers").param("lang", lang).with(admin))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("lang=\"" + lang + "\"")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(khmer ? "ប្រព័ន្ធគ្រប់គ្រងយានយន្ត SV" : "SV Vehicles Management")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(khmer ? "ចាកចេញ" : "Logout")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(khmer ? "ប្ដូររបៀបបង្ហាញ" : "Toggle theme")));
+        }
+    }
+
+    @Test
     @org.springframework.transaction.annotation.Transactional
     void numberedHistoryPagesRetainTruckAndStatus() throws Exception {
         jdbc.update("""
@@ -207,7 +230,8 @@ class MaintenanceReminderFlowTest {
     void verifyHrContactAndCurrentTruck() {
         var linked = new timdev.timdev.service.HrDriverDirectory.CurrentTruck(7L, "SV-1");
         var active = new timdev.timdev.service.HrDriverDirectory.Entry(9L, "", "", "", "ACTIVE",
-                java.util.List.of("bad", "+855 93 486 001"), "sv-1", linked);
+                java.util.List.of("bad", "+855 93 486 001", "093486001", "012 345 678"), "sv-1", linked);
+        assertThat(active.phones()).containsExactly("+85593486001", "+85512345678");
         assertThat(active.phone()).isEqualTo("+85593486001");
         assertThat(active.warning()).isEmpty();
         assertThat(timdev.timdev.service.HrDriverDirectory.match(java.util.List.of(active,active),"SV-1").warning())
@@ -245,7 +269,7 @@ class MaintenanceReminderFlowTest {
 
         var linked = new timdev.timdev.service.HrDriverDirectory.CurrentTruck(7L, "TEST-1");
         var hr = new timdev.timdev.service.HrDriverDirectory.Entry(42L, "D42", "A", "A Driver", "ACTIVE",
-                java.util.List.of("+855 93 486 001"), "TEST-1", linked);
+                java.util.List.of("+855 93 486 001", "012 345 678"), "TEST-1", linked);
         org.mockito.Mockito.when(directory.all()).thenReturn(java.util.List.of(hr));
         mvc.perform(get("/admin/drivers").with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("driver-skeleton")));
@@ -256,6 +280,8 @@ class MaintenanceReminderFlowTest {
         mvc.perform(get("/admin/drivers/data").param("search","Driver").param("status","ACTIVE")
                 .param("licensePlate","TEST-1").param("departmentId","2").param("positionId","3").param("costCenterId","4").with(admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].phone").value("+85593486001"))
+                .andExpect(jsonPath("$[0].phoneNumbers[1]").value("+85512345678"))
+                .andExpect(jsonPath("$[0].driverId").value(42))
                 .andExpect(jsonPath("$[0].warning").value(""));
         String settings = "/settings/maintenance-reminders";
         mvc.perform(post(settings + "/driver-profile").with(admin).with(csrf())
@@ -265,7 +291,8 @@ class MaintenanceReminderFlowTest {
         mvc.perform(get(feed)).andExpect(status().isUnauthorized());
         mvc.perform(post(settings).with(admin).with(csrf()).param("dailyTime","00:00")).andExpect(status().is3xxRedirection());
         mvc.perform(get(settings).param("truckId",id).with(admin)).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("A Driver")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("A Driver")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-phone=\"+85512345678\"")));
         mvc.perform(get(settings + "/monitor").with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("2 scheduled · 0 blocked")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("history?plate=TEST-1")))
@@ -278,11 +305,25 @@ class MaintenanceReminderFlowTest {
         org.mockito.Mockito.when(directory.all()).thenReturn(java.util.List.of(hr));
         mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].phone").value("+85593486001"))
+                .andExpect(jsonPath("$[0].allRegistered").value(true))
+                .andExpect(jsonPath("$[0].phoneNumbers[1]").value("+85512345678"))
                 .andExpect(jsonPath("$[0].driverName").value("A Driver"))
                 .andExpect(jsonPath("$[0].currentKm").value(1000.0)).andExpect(jsonPath("$[0].dueKm").value(999.0))
                 .andExpect(jsonPath("$[1].dueKm").value(1500.0))
                 .andExpect(jsonPath("$[0].status").value("RED")).andExpect(jsonPath("$[1].status").value("YELLOW"));
+        mvc.perform(post(settings + "/preferred-phone").with(admin).with(csrf())
+                        .param("driverId","42").param("plate","TEST-1").param("phone","+85511111111"))
+                .andExpect(status().isConflict());
+        mvc.perform(post(settings + "/preferred-phone").with(admin).with(csrf())
+                        .param("driverId","42").param("plate","TEST-1").param("phone","+85512345678"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(settings).with(admin)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                        .attribute("preferredPhones", org.hamcrest.Matchers.hasEntry(42L, "+85512345678")));
         String before = mvc.perform(get(feed).header("X-Reminder-Token","test-secret"))
+                .andExpect(jsonPath("$[0].phone").value("+85512345678"))
+                .andExpect(jsonPath("$[0].allRegistered").value(false))
+                .andExpect(jsonPath("$[0].phoneNumbers[1]").value("+85593486001"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(post(settings).with(admin).with(csrf()).param("dailyTime","00:00")).andExpect(status().is3xxRedirection());
         mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(content().json(before));
@@ -302,8 +343,14 @@ class MaintenanceReminderFlowTest {
         String firstRun = mvc.perform(get(feed).header("X-Reminder-Token","test-secret"))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].key", org.hamcrest.Matchers.startsWith("manual/")))
+                .andExpect(jsonPath("$[0].phoneNumbers[0]").value("+85512345678"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(content().json(firstRun));
+        mvc.perform(post(settings + "/preferred-phone").with(admin).with(csrf())
+                        .param("driverId","42").param("plate","TEST-1").param("phone","all"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(feed).header("X-Reminder-Token","test-secret"))
+                .andExpect(jsonPath("$[0].allRegistered").value(true));
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true")
                 .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(2));

@@ -23,16 +23,50 @@
         const offset = (page - 1) * size;
         const visible = matches.slice(offset, offset + size);
         table.tBodies[0].replaceChildren();
+        const profileUrl = document.querySelector('#directory-profile-url')?.value;
         visible.forEach(driver => {
-            const row = table.tBodies[0].insertRow();
-            for (const value of [driver.employee, driver.name, driver.status, driver.plate, driver.phone]) {
-                row.insertCell().textContent = value || '—';
-            }
-            const badge = document.createElement('span');
-            badge.className = driver.warning ? 'driver-warning' : 'driver-eligible';
-            badge.textContent = driver.warning || 'Eligible';
-            row.insertCell().append(badge);
+            const numbers = driver.phoneNumbers.length ? driver.phoneNumbers : [null];
+            numbers.forEach((phone, index) => {
+                const row = table.tBodies[0].insertRow();
+                function groupedCell(text) {
+                    const cell = row.insertCell();
+                    cell.rowSpan = numbers.length;
+                    cell.textContent = text || '—';
+                    return cell;
+                }
+                if (index === 0) {
+                    for (const value of [driver.employee, driver.name, driver.status, driver.plate]) groupedCell(value);
+                }
+                row.insertCell().textContent = phone || '—';
+                const registration = document.createElement('span');
+                registration.className = 'registration-status';
+                const canCheck = phone && !driver.warning && profileUrl;
+                registration.textContent = canCheck ? 'Unchecked' : '—';
+                row.insertCell().append(registration);
+                const profileCell = row.insertCell();
+                if (canCheck) {
+                    const account = document.createElement('span');
+                    account.className = 'assignment-profile';
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = 'Check profile';
+                    Object.assign(button.dataset, {driverProfile: profileUrl, plate: driver.plate, driverId: driver.driverId, phone});
+                    profileCell.append(account, button);
+                } else {
+                    profileCell.textContent = '—';
+                }
+                if (index === 0) {
+                    groupedCell(driver.warning ? '—' : driver.preferredPhone ? 'Try ' + driver.preferredPhone + ' first' : 'All registered phones');
+                    const badge = document.createElement('span');
+                    badge.className = driver.warning ? 'driver-warning' : 'driver-eligible';
+                    badge.textContent = driver.warning || 'Eligible';
+                    const cell = row.insertCell();
+                    cell.rowSpan = numbers.length;
+                    cell.append(badge);
+                }
+            });
         });
+        observeAssignmentPhones(table);
         status.textContent = total ? `Showing ${offset + 1}–${offset + visible.length} of ${matches.length} drivers`
             : controls.some(input => input.value) ? 'No drivers match these filters.' : 'No drivers in the HR directory.';
         pages.replaceChildren();

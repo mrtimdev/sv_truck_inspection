@@ -151,10 +151,8 @@
 .history-hero a:hover {background:rgb(255 255 255 / 13%)}
 .reminder-history tbody tr:hover td {background:var(--wash)}
 .reminder-history small {display:block;margin-top:.4rem;color:var(--muted)}
-.schedule-layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(15rem,1fr);gap:1rem;align-items:start}
 .schedule-card {
-    display:grid;justify-items:start;gap:.85rem;min-width:0;padding:clamp(1rem,2vw,2rem);
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    min-width:0;overflow:hidden;
 }
 .schedule-card h2,.assignment-heading h2 {font-weight:700;margin:0}
 .schedule-card h2 i {color:var(--violet);margin-right:.35rem}
@@ -173,7 +171,6 @@
 .schedule-success {border-inline-start:4px solid #279670;background:var(--panel);padding:.7rem 1rem}
 .assignment-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
 .assignment-heading a {color:var(--violet);font-weight:600}
-@media (max-width:850px) {.schedule-layout {grid-template-columns:minmax(0,1fr)}}
 .truck-monitor .assignment-heading p,.monitor-summary {font-size:.87rem;color:var(--muted)}
 .truck-monitor button {padding:.45rem .85rem;border:1px solid var(--line);border-radius:8px;color:var(--violet)}
 .truck-monitor button:disabled {opacity:.55}
@@ -335,3 +332,28 @@ html:has(#truck-history-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
 .history-selection-controls {font:500 .8rem/1.4 system-ui,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
 .history-selection-controls button {color:var(--violet);text-decoration:underline;text-underline-offset:.15em}
 .history-selection-controls button:disabled {color:var(--muted);opacity:.6;text-decoration:none}
+
+#content-body:has(.reminder-settings) {background-color:var(--editorial-canvas);border-color:var(--editorial-line)}
+.reminder-history.reminder-settings {
+    --ink:var(--editorial-ink);--panel:var(--editorial-paper);--line:var(--editorial-line);
+    --muted:var(--editorial-muted);--wash:var(--editorial-tint);--violet:var(--editorial-primary);
+}
+.reminder-settings .history-hero {color:var(--ink);background:var(--editorial-canvas);box-shadow:none}
+.reminder-settings .history-hero p {color:var(--muted)}
+.reminder-settings .history-hero a {background:var(--editorial-secondary);border-color:var(--editorial-secondary);color:var(--editorial-on-secondary)}
+.reminder-settings .history-hero a:hover {background:#7d452f;color:#fff}
+.reminder-settings .schedule-card button {background:var(--violet);color:var(--editorial-on-primary)}
+.reminder-settings .schedule-card button:hover {background:#115e59;color:#fff}
+.reminder-settings .monitor-filters {background-color:var(--wash)}
+.reminder-settings :is(.truck-monitor button,.profile-lookup,.schedule-card select,.schedule-card input) {background-color:var(--panel)}
+.reminder-settings :focus-visible {outline-color:var(--violet)}
+.reminder-settings :is(.history-chip.soon,#blocked-reminders > summary) {color:#78350f;background-color:#fef3c7}
+.reminder-settings .history-chip.overdue {color:#93000a;background-color:#ffdad6}
+.reminder-settings .schedule-success {border-color:#15803d;color:#14532d;background-color:#dcfce7}
+.reminder-settings [role=alert] {color:#ba1a1a}
+.dark .reminder-settings [role=alert] {color:#ffb4ab}
+.reminder-settings .select2-selection--single {background-color:var(--panel);border-color:var(--line)}
+.reminder-settings .select2-selection--single .select2-selection__rendered {color:var(--ink)}
+body:has(.reminder-settings) .select2-dropdown {background-color:var(--editorial-paper);color:var(--editorial-ink);border-color:var(--editorial-line)}
+body:has(.reminder-settings) .select2-results__option[aria-selected=true] {background-color:var(--editorial-tint)}
+body:has(.reminder-settings) .select2-results__option--highlighted[aria-selected] {background-color:var(--editorial-primary);color:var(--editorial-on-primary)}

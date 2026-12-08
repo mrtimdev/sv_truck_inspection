@@ -1,8 +1,19 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en" th:fragment="layout(content, pageTitle)">
+<html xmlns:th="http://www.thymeleaf.org" lang="en" th:lang="${currentLang}" th:fragment="layout(content, pageTitle)">
 
 <head th:fragment="head">
     <meta charset="UTF-8">
+    <script>
+        // Restore geometry before the browser lays out the shared header, sidebar and content.
+        try {
+            const root = document.documentElement;
+            root.classList.toggle('sidebar-expanded', localStorage.getItem('sidebarOpen') === 'true');
+            const width = Number(localStorage.getItem('adminSidebarWidth'));
+            if (width >= 300 && width <= 380) root.style.setProperty('--admin-sidebar-width', width + 'px');
+        } catch {
+            // The default desktop layout is the icon rail.
+        }
+    </script>
     <meta name="_csrf" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:content="${_csrf.headerName}" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,7 +53,7 @@
 
 </head>
 
-<body class="bg-[rgb(39_49_64)] h-full" style="background-color: rgb(39,49,64);">
+<body class="admin-shell h-full">
     <!-- Header -->
     <div th:insert="~{partials/header :: header}"></div>
 
@@ -59,7 +70,7 @@
     <th:block th:fragment="layout(content, title)">
         <main id="main-content">
             <!-- Main Content -->
-            <div class="mx-3 mb-3 min-h-[calc(100vh-104px)] overflow-x-hidden rounded-3xl border border-gray-200 bg-gray-50 p-4 font-sans shadow-[0_18px_55px_rgba(15,23,42,0.07)] transition-[margin-left] duration-100 ease-in-out dark:border-gray-800 dark:bg-gray-900 sm:p-6 lg:p-8 ml-0"
+            <div class="mx-3 mb-3 min-h-[calc(100vh-104px)] overflow-x-hidden rounded-3xl border p-4 font-sans shadow-[0_18px_55px_rgba(15,23,42,0.07)] sm:p-6 lg:p-8 ml-0"
                 id="content-body" th:insert="${content}"></div>
         </main>
 
@@ -117,29 +128,7 @@
             }
         });
 
-        const delay = (ms) => {
-            return new Promise(resolve => setTimeout(resolve, ms));
-        }
-
-        const scrollToActive = async () => {
-            var sidebar = $('#sidebar');
-            var activeLink = sidebar.find('ul li a.active-menu');
-            var scrollContainer = sidebar.find('aside.sidebar-panel').get(0);
-
-            if (activeLink.length && scrollContainer) {
-                const activeElement = activeLink.get(0);
-                const containerRect = scrollContainer.getBoundingClientRect();
-                const activeRect = activeElement.getBoundingClientRect();
-                const centeredTop = scrollContainer.scrollTop
-                    + (activeRect.top - containerRect.top)
-                    - ((scrollContainer.clientHeight - activeRect.height) / 2);
-                scrollContainer.scrollTo({ top: Math.max(0, centeredTop), behavior: 'smooth' });
-                await delay(150);
-            }
-        }
-
         $(function () {
-            scrollToActive();
             $(".datepicker-iso").flatpickr({
                 dateFormat: "Y-m-d",
                 altInput: true,
@@ -176,17 +165,12 @@
     <script>
         $(function () {
             $('select.select:not(.select2-hidden-accessible)').select2();
-            $('.active-menu').closest('li').css({
-                'position': 'sticky',
-                'top': '0',
-            })
         })
         // Theme toggle functionality
         document.addEventListener('DOMContentLoaded', function () {
             const themeToggleBtn = document.getElementById('theme-toggle');
             const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
             const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
-            const themeToggleText = document.getElementById('theme-toggle-text');
 
             // Check for saved theme preference or use system preference
             if (localStorage.getItem('color-theme') === 'dark' ||
@@ -207,11 +191,9 @@
                 if (document.documentElement.classList.contains('dark')) {
                     document.documentElement.classList.remove('dark');
                     localStorage.setItem('color-theme', 'light');
-                    themeToggleText.textContent = 'Toggle theme';
                 } else {
                     document.documentElement.classList.add('dark');
                     localStorage.setItem('color-theme', 'dark');
-                    themeToggleText.textContent = 'Toggle theme';
                 }
             });
 

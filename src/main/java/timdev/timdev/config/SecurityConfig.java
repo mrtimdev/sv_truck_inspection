@@ -176,7 +176,7 @@ public class SecurityConfig {
                                                 .requestMatchers("/fats-oils-settings", "/fats-oils-settings/**")
                                                 .hasAuthority("SETTINGS_MANAGE")
                                                 .requestMatchers("/admin/drivers", "/admin/drivers/**").hasAuthority("USERS_MANAGE")
-                                                .requestMatchers("/settings/maintenance-reminders", "/settings/maintenance-reminders/history", "/settings/maintenance-reminders/history/**", "/settings/maintenance-reminders/monitor", "/settings/maintenance-reminders/driver-profile", "/settings/fats-oils-telegram",
+                                                .requestMatchers("/settings/maintenance-reminders", "/settings/maintenance-reminders/history", "/settings/maintenance-reminders/history/**", "/settings/maintenance-reminders/monitor", "/settings/maintenance-reminders/driver-profile", "/settings/maintenance-reminders/preferred-phone", "/settings/fats-oils-telegram",
                                                                 "/settings/fats-oils-telegram/**")
                                                 .hasAuthority("SETTINGS_MANAGE")
 

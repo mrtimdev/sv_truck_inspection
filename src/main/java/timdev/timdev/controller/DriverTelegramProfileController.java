@@ -28,26 +28,31 @@ public class DriverTelegramProfileController {
     }
 
     @PostMapping("/driver-profile")
-    public ResponseEntity<Profile> lookup(@RequestParam String plate, @RequestParam(required=false) Long driverId) {
+    public ResponseEntity<Profile> lookup(@RequestParam String plate, @RequestParam(required=false) Long driverId,
+                                          @RequestParam(required=false) String phone,
+                                          @RequestParam(defaultValue="false") boolean cachedOnly) {
         var assignment = HrDriverDirectory.match(directory.all(), plate);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profileFor(assignment, driverId));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profileFor(assignment, driverId, phone, cachedOnly));
     }
 
-    private Profile profileFor(HrDriverDirectory.Assignment assignment, Long driverId) {
+    private Profile profileFor(HrDriverDirectory.Assignment assignment, Long driverId, String requestedPhone, boolean cachedOnly) {
         var driver = assignment.driver();
         Profile profile;
         if (!assignment.warning().isEmpty()) {
             profile = Profile.message(assignment.warning());
         } else if (driverId != null && !driverId.equals(driver.id())) {
             profile = Profile.message("Truck assignment changed. Refresh the page.");
+        } else if (requestedPhone != null && !driver.phones().contains(requestedPhone)) {
+            profile = Profile.message("Driver phone numbers changed. Refresh the page.");
         } else {
+            String phone = requestedPhone == null ? driver.phone() : requestedPhone;
             try {
                 profile = worker.post().uri("/internal/driver-profile")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .body(Map.of("phone", driver.phone())).retrieve().body(Profile.class);
-                if (profile != null && "Telegram account found".equals(profile.status())) {
+                        .body(Map.of("phone", phone, "cachedOnly", cachedOnly)).retrieve().body(Profile.class);
+                if (profile != null && ("Telegram account found".equals(profile.status()) || "Saved Telegram profile".equals(profile.status()))) {
                     String username = profile.username();
-                    String address = username != null && username.matches("[A-Za-z0-9_]+") ? username : driver.phone();
+                    String address = username != null && username.matches("[A-Za-z0-9_]+") ? username : phone;
                     profile = new Profile(profile.status(), profile.name(), username, profile.photo(), "https://t.me/" + address);
                 }
             } catch (RestClientException e) {
@@ -70,7 +75,7 @@ public class DriverTelegramProfileController {
         }
         var driver = assignment.driver();
         boolean current = driver != null && driver.isCurrentFor(plate);
-        var profile = profileFor(assignment, null);
+        var profile = profileFor(assignment, null, null, true);
         Long peer = null;
         String time = null;
         if (profile == null || profile.chatUrl() == null) {

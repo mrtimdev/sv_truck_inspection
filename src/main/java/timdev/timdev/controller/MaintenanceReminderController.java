@@ -9,6 +9,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import timdev.timdev.entity.DriverReminderPhone;
+import timdev.timdev.repository.DriverReminderPhoneRepository;
 import timdev.timdev.entity.DriverReminderSchedule;
 import timdev.timdev.repository.DriverReminderScheduleRepository;
 import timdev.timdev.service.HrDriverDirectory;
@@ -20,6 +22,7 @@ import timdev.timdev.repository.MaintenanceReminderRepository;
 public class MaintenanceReminderController {
     private final DriverReminderScheduleRepository schedules;
     private final HrDriverDirectory drivers;
+    private final DriverReminderPhoneRepository phones;
     private final MaintenanceReminderRepository previousSchedules;
 
     private final timdev.timdev.controller.api.v1.MaintenanceReminderFeed feed;
@@ -57,6 +60,7 @@ public class MaintenanceReminderController {
         model.addAttribute("usesPreviousSchedules", schedule.isEmpty() && previousSchedules.count() > 0);
         try {
             var all = drivers.all();
+            model.addAttribute("preferredPhones", phones.preferredNumbers());
             model.addAttribute("drivers", all.stream().filter(d -> d.warning().isEmpty()
                     && HrDriverDirectory.match(all, d.licensePlate()).warning().isEmpty()).toList());
         } catch (org.springframework.web.server.ResponseStatusException unavailable) {
@@ -64,6 +68,19 @@ public class MaintenanceReminderController {
             model.addAttribute("drivers", List.of());
         }
         return "admin/maintenance_reminders";
+    }
+
+    @PostMapping("/preferred-phone")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<Void> preferredPhone(@RequestParam Long driverId,
+            @RequestParam String plate, @RequestParam String phone) {
+        var assignment = HrDriverDirectory.match(drivers.all(), plate);
+        var driver = assignment.driver();
+        if (!assignment.warning().isEmpty() || !driverId.equals(driver.id()) || (!phone.equals("all") && !driver.phones().contains(phone)))
+            return org.springframework.http.ResponseEntity.status(409).build();
+        if (phone.equals("all")) phones.deleteById(driverId);
+        else phones.save(new DriverReminderPhone(driverId, phone));
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     @PostMapping(params = "!sendNow")

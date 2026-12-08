@@ -46,17 +46,30 @@ public class HrDriverDirectory {
         }
 
         public String phone() {
-            if (phoneNumbers == null) return "";
+            return phones().stream().findFirst().orElse("");
+        }
+
+        public List<String> phones() {
+            if (phoneNumbers == null) return List.of();
+            var valid = new LinkedHashSet<String>();
             for (String raw : phoneNumbers) {
                 if (raw == null) continue;
                 String n = raw.strip().replaceAll("[\\s().-]", "");
                 if (n.startsWith("00")) n = "+" + n.substring(2);
                 else if (n.startsWith("0")) n = "+855" + n.substring(1);
                 else if (n.startsWith("855")) n = "+" + n;
-                if (n.startsWith("+855") ? n.matches("\\+855[1-9][0-9]{7,8}") : n.matches("\\+[1-9][0-9]{6,14}")) return n;
+                if (n.startsWith("+855") ? n.matches("\\+855[1-9][0-9]{7,8}") : n.matches("\\+[1-9][0-9]{6,14}")) valid.add(n);
             }
-            return "";
+            return List.copyOf(valid);
         }
+        public Entry withPreferredPhone(String preferred) {
+            if (preferred == null) return this;
+            var ordered = new ArrayList<>(phones());
+            if (!ordered.remove(preferred)) return this;
+            ordered.add(0, preferred);
+            return new Entry(id, employeeCode, name, latinName, status, ordered, licensePlate, currentTruck);
+        }
+
         public boolean isCurrentFor(String plate) {
             String key = plateKey(plate);
             return "ACTIVE".equals(status) && id != null && currentTruck != null && currentTruck.id() != null
