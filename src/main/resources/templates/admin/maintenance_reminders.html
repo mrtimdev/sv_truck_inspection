@@ -40,6 +40,27 @@
         <aside class="dashboard-blocked" data-monitor-part="blocked"></aside>
         </div>
     </div>
+    <details id="reminder-pipeline" class="reminder-pipeline">
+        <summary><i class="fas fa-project-diagram" aria-hidden="true"></i> Reminder pipeline <span>View workflow</span></summary>
+        <div class="pipeline-tools"><span data-pipeline-state>Waiting for monitor data</span>
+            <button type="button" data-refresh-workflow>Refresh workflow</button>
+            <button type="submit" form="manual-reminder" data-queue-workflow>Queue all due reminders</button>
+            <span data-workflow-result role="status"></span>
+            <a th:href="@{/settings/maintenance-reminders/history}">Delivery history ↗</a></div>
+        <div class="pipeline-scroll"><div class="pipeline-map">
+            <canvas aria-hidden="true"></canvas>
+        </div></div>
+        <div class="pipeline-detail"><section><h3 data-inspector-title>Upcoming trucks</h3><ul data-inspector></ul></section>
+        <section th:data-pipeline-url="@{/settings/maintenance-reminders/history/pipeline}">
+            <h3>Pipeline log <small>Phnom Penh time</small></h3>
+            <form class="pipeline-log-filter"><label>Truck <input name="plate" type="search" placeholder="Exact truck number" maxlength="255"></label>
+                <button type="submit">Filter</button></form>
+            <p data-log-status role="status"></p><ol data-pipeline-log></ol>
+            <div class="pipeline-pages"><button type="button" data-newer disabled>Newer</button>
+                <span data-log-page></span><button type="button" data-older disabled>Older</button></div>
+        </section></div>
+    </details>
+    <script defer th:src="@{/js/reminder-pipeline.js}"></script>
     <div class="dashboard-board">
     <form method="post" th:action="@{/settings/maintenance-reminders}" class="schedule-card">
         <h2 class="text-lg font-bold"><i aria-hidden="true" class="fas fa-clock"></i> Daily schedule</h2>

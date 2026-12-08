@@ -394,6 +394,19 @@ class MaintenanceReminderFlowTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-deliveries")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Greasing")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Totals by truck"))));
+        jdbc.update("""
+                insert into reminder_attempt (id, occurred_at, reminder_key, plate, maintenance, status, outcome, detail)
+                values (random_uuid(),timestamp '2099-01-01 00:00:00','pipeline/test','TEST-1','Shoot fats','RED','Sent','Accepted by Telegram')
+                """);
+        for (int reload = 0; reload < 2; reload++) {
+            mvc.perform(get(settings + "/history/pipeline").with(admin).param("plate", "TEST-1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.events[0].stage").value("Sent"))
+                    .andExpect(jsonPath("$.events[*].stage", org.hamcrest.Matchers.hasItems("Upcoming", "Blocked", "Failed")))
+                    .andExpect(jsonPath("$.events[?(@.stage == 'Failed')].detail",
+                            org.hamcrest.Matchers.contains("Telegram rejected contact")));
+        }
+        jdbc.update("delete from reminder_attempt where reminder_key='pipeline/test'");
         mvc.perform(get(settings + "/history/attempts/13866242-99f7-4bd0-92a0-e05ec4901541").with(admin))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Telegram rejected contact")));
         mvc.perform(get(settings + "/history").with(admin).header("X-Requested-With","XMLHttpRequest").param("outcome","Sent")).andExpect(status().isOk())

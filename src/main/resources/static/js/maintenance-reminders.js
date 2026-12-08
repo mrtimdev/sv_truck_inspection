@@ -4,7 +4,10 @@ manualReminderForm.addEventListener('submit', async event => {
     const button = manualReminderForm.querySelector('button');
     const result = document.getElementById('queue-result');
     if (button.disabled) return;
-    button.disabled = true;
+    const workflowButton = document.querySelector('[data-queue-workflow]');
+    const workflowResult = document.querySelector('[data-workflow-result]');
+    button.disabled = workflowButton.disabled = true;
+    workflowResult.textContent = 'Queuing…';
     button.textContent = 'Queuing…';
     result.textContent = '';
     try {
@@ -25,7 +28,8 @@ manualReminderForm.addEventListener('submit', async event => {
     } catch {
         result.textContent = 'Could not confirm the request. Check the worker admin before sending again.';
     } finally {
-        button.disabled = false;
+        button.disabled = workflowButton.disabled = false;
+        workflowResult.textContent = result.textContent;
         button.textContent = 'Send now';
     }
 });
@@ -84,6 +88,7 @@ function filterMonitor() {
     fragment.querySelector('[data-blocked-empty]').hidden = counts.blocked > 0;
     fragment.querySelector('[data-monitor-no-match]').hidden = !rows.length || Boolean(counts.scheduled + counts.blocked);
     updateCountdowns();
+    monitorResults.dispatchEvent(new Event('monitor-filtered'));
 }
 
 function updateCountdowns() {
@@ -139,12 +144,14 @@ async function refreshMonitor() {
         const checked = document.querySelector('#header [data-dashboard-checked]');
         if (checked) checked.textContent = checked.dataset.label + ' ' + monitorResults.querySelector('[data-checked]').textContent;
         filterMonitor();
+        monitorResults.dispatchEvent(new Event('monitor-updated'));
         status.textContent = '';
         for (const list of monitorResults.querySelectorAll('.monitor-scroll')) {
             const position = positions.get(list.closest('[data-monitor-part]').dataset.monitorPart);
             if (position) list.scrollTo(position);
         }
     } catch {
+        monitorResults.dispatchEvent(new Event('monitor-unavailable'));
         status.textContent = 'Could not refresh upcoming reminders. Check your session or HR connection and retry.';
     } finally {
         monitorResults.setAttribute('aria-busy', 'false');

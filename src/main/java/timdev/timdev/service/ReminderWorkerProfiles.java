@@ -24,11 +24,12 @@ public class ReminderWorkerProfiles {
     }
 
     @Bean
-    static RestClient reminderWorkerClient(@Value("${maintenance.reminder.token:}") String configured) throws IOException {
+    static RestClient reminderWorkerClient(@Value("${maintenance.reminder.token:}") String configured,
+            @Value("${maintenance.reminder.worker-port:8091}") int port) throws IOException {
         var transport = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2)).build());
         transport.setReadTimeout(Duration.ofSeconds(15));
-        return RestClient.builder().baseUrl("http://127.0.0.1:8091").requestFactory(transport)
+        return RestClient.builder().baseUrl("http://127.0.0.1:" + port).requestFactory(transport)
                 .defaultHeader("X-Reminder-Token", ReminderToken.load(configured)).build();
     }
 

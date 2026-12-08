@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import timdev.timdev.service.HrDriverDirectory;
 
 @RestController
@@ -55,8 +56,14 @@ public class DriverTelegramProfileController {
                     String address = username != null && username.matches("[A-Za-z0-9_]+") ? username : phone;
                     profile = new Profile(profile.status(), profile.name(), username, profile.photo(), "https://t.me/" + address);
                 }
+            } catch (RestClientResponseException e) {
+                profile = Profile.message(switch (e.getStatusCode().value()) {
+                    case 401, 403 -> "The console denied the profile request. Check the shared reminder token and console access settings.";
+                    case 404 -> "Profile endpoint missing. Check the Spring worker port and the installed console version.";
+                    default -> "The console returned HTTP " + e.getStatusCode().value() + " during profile lookup.";
+                });
             } catch (RestClientException e) {
-                profile = Profile.message("Worker unavailable. Check the Telegram console and shared reminder token.");
+                profile = Profile.message("Could not read the profile from the console. Check its service status and the Spring worker port.");
             }
         }
         return profile;

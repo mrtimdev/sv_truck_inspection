@@ -25,6 +25,18 @@ public class ReminderHistoryController {
     private final ReminderAttemptRepository attempts;
     private final HrDriverDirectory directory;
     private final ReminderHistoryExcel excel;
+    private final timdev.timdev.repository.PipelineObservationRepository pipeline;
+
+    public record PipelinePage(java.util.List<timdev.timdev.repository.PipelineObservationRepository.Event> events, boolean more) {}
+
+    @GetMapping("/settings/maintenance-reminders/history/pipeline")
+    @ResponseBody
+    public PipelinePage pipeline(@RequestParam(defaultValue="") String plate, @RequestParam(defaultValue="0") int page) {
+        if (page < 0 || page > Integer.MAX_VALUE / 50 || plate.length() > 255)
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        var events = pipeline.timeline(plate.strip(), PageRequest.of(page, 50));
+        return new PipelinePage(events.getContent(), events.hasNext());
+    }
 
     public record DriverCell(String name, String code, String phone, String warning) {}
 

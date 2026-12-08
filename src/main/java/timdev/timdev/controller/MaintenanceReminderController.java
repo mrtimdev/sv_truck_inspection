@@ -22,6 +22,7 @@ import timdev.timdev.repository.MaintenanceReminderRepository;
 public class MaintenanceReminderController {
     private final DriverReminderScheduleRepository schedules;
     private final HrDriverDirectory drivers;
+    private final timdev.timdev.service.ReminderPipeline pipeline;
     private final DriverReminderPhoneRepository phones;
     private final MaintenanceReminderRepository previousSchedules;
 
@@ -47,6 +48,7 @@ public class MaintenanceReminderController {
     public String monitor(Model model) {
         var now = java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Phnom_Penh"));
         var rows = feed.upcoming(now);
+        pipeline.observe(rows, now.atZone(java.time.ZoneId.of("Asia/Phnom_Penh")).toInstant());
         model.addAttribute("checked", now);
         model.addAttribute("scheduled", rows.stream().filter(r -> r.warning().isEmpty()).toList());
         model.addAttribute("blocked", rows.stream().filter(r -> !r.warning().isEmpty()).toList());
