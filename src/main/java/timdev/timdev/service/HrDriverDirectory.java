@@ -39,7 +39,12 @@ public class HrDriverDirectory {
     public record CurrentTruck(Long id, String licensePlate) {}
     @JsonIgnoreProperties(ignoreUnknown=true)
     public record Entry(Long id, String employeeCode, String name, String latinName, String status,
-                        List<String> phoneNumbers, String licensePlate, CurrentTruck currentTruck) {
+                        List<String> phoneNumbers, String licensePlate, CurrentTruck currentTruck, String telegramUsername) {
+        public Entry(Long id, String employeeCode, String name, String latinName, String status,
+                     List<String> phoneNumbers, String licensePlate, CurrentTruck currentTruck) {
+            this(id, employeeCode, name, latinName, status, phoneNumbers, licensePlate, currentTruck, null);
+        }
+
         public String displayName() {
             String value = latinName == null || latinName.isBlank() ? name : latinName;
             return value == null ? "" : org.thymeleaf.util.StringUtils.capitalizeWords(value.toLowerCase(java.util.Locale.ROOT));
@@ -67,7 +72,7 @@ public class HrDriverDirectory {
             var ordered = new ArrayList<>(phones());
             if (!ordered.remove(preferred)) return this;
             ordered.add(0, preferred);
-            return new Entry(id, employeeCode, name, latinName, status, ordered, licensePlate, currentTruck);
+            return new Entry(id, employeeCode, name, latinName, status, ordered, licensePlate, currentTruck, telegramUsername);
         }
 
         public boolean isCurrentFor(String plate) {

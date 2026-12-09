@@ -148,3 +148,10 @@ body:has(.reminder-settings) #content-body {box-shadow:none}
 .pipeline-map button::after {right:-.26rem}
 .pipeline-map button[data-stage=scan]::before,.pipeline-map button:is([data-stage=dispatch],[data-stage=blocked])::after {display:none}
 .pipeline-truck {color:var(--violet);font-weight:700;text-decoration:underline;text-underline-offset:.15em}
+
+#queue-progress {margin-block:1rem}
+#queue-progress .schedule-body {display:block}
+.queue-log {max-height:24rem;overflow:auto}
+.queue-log table {width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
+.queue-log caption {text-align:left;padding:.5rem 0}
+.queue-log th,.queue-log td {padding:.5rem .65rem;border-bottom:1px solid #94a3b844}

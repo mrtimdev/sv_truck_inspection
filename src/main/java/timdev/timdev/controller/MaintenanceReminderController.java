@@ -24,24 +24,36 @@ public class MaintenanceReminderController {
     private final HrDriverDirectory drivers;
     private final timdev.timdev.service.ReminderPipeline pipeline;
     private final DriverReminderPhoneRepository phones;
+    private final org.springframework.web.client.RestClient reminderWorkerClient;
     private final MaintenanceReminderRepository previousSchedules;
 
     private final timdev.timdev.controller.api.v1.MaintenanceReminderFeed feed;
 
     @PostMapping(params = "sendNow", headers = "X-Requested-With!=XMLHttpRequest")
-    public String sendNow(RedirectAttributes flash) {
-        int count = feed.queueManualRun();
-        flash.addFlashAttribute("success", count == 0 ? "No reminders queued. Check Reminder history for assignment or phone warnings."
+    public String sendNow(@RequestParam(required = false) UUID requestId, RedirectAttributes flash) {
+        int count = feed.queueManualRun(requestId);
+        flash.addFlashAttribute("success", count == 0 ? "No new reminders queued. Due items may already be pending. Check Reminder history for assignment warnings."
                 : "Reminders queued: " + count + ". The worker will send them when Telegram allows.");
         return "redirect:/settings/maintenance-reminders";
     }
 
-    public record QueueResult(int queued) {}
+    public record QueueResult(int queued, UUID nextRequestId) {}
 
     @PostMapping(params = "sendNow", headers = "X-Requested-With=XMLHttpRequest", produces = "application/json")
     @ResponseBody
-    public QueueResult sendNowAjax() {
-        return new QueueResult(feed.queueManualRun());
+    public QueueResult sendNowAjax(@RequestParam(required = false) UUID requestId) {
+        return new QueueResult(feed.queueManualRun(requestId), UUID.randomUUID());
+    }
+
+    @GetMapping("/queue-progress")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> queueProgress() {
+        try {
+            var progress = reminderWorkerClient.get().uri("/internal/queue-progress").retrieve().body(Map.class);
+            return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(progress);
+        } catch (org.springframework.web.client.RestClientException unavailable) {
+            return org.springframework.http.ResponseEntity.status(503).build();
+        }
     }
 
     @GetMapping("/monitor")
@@ -57,6 +69,7 @@ public class MaintenanceReminderController {
 
     @GetMapping
     public String index(Model model) {
+        model.addAttribute("manualRequestId", UUID.randomUUID());
         var schedule = schedules.findById(DriverReminderSchedule.SHARED_ID);
         model.addAttribute("times", schedule.map(s -> List.copyOf(s.slots().keySet())).orElse(List.of()));
         model.addAttribute("usesPreviousSchedules", schedule.isEmpty() && previousSchedules.count() > 0);

@@ -20,11 +20,17 @@ manualReminderForm.addEventListener('submit', async event => {
             result.textContent = 'Refresh this page and check your sign-in before sending.';
             return;
         }
-        if (!response.ok) throw new Error();
-        const {queued} = await response.json();
+        if (!response.ok) {
+            result.textContent = response.status === 503
+                ? 'The driver directory is unavailable. Try again when the HR service is online.'
+                : `Spring rejected the queue request (HTTP ${response.status}). Check the Spring application log.`;
+            return;
+        }
+        const {queued, nextRequestId} = await response.json();
         if (!Number.isInteger(queued)) throw new Error();
-        result.textContent = queued === 0 ? 'No reminders queued. Check Reminder history for assignment or phone warnings.'
-            : `Queued ${queued} ${queued === 1 ? 'reminder' : 'reminders'}. Check delivery in the Telegram worker admin.`;
+        if (nextRequestId) manualReminderForm.elements.requestId.value = nextRequestId;
+        result.textContent = queued === 0 ? 'No additional reminders queued. Check Sending progress and the due items above.'
+            : `Queued ${queued} ${queued === 1 ? 'reminder' : 'reminders'}. Waiting for worker pickup. Follow Sending progress below.`;
     } catch {
         result.textContent = 'Could not confirm the request. Check the worker admin before sending again.';
     } finally {
@@ -189,3 +195,50 @@ document.querySelectorAll('form.preferred-phone').forEach(form => {
         }
     });
 });
+
+const queuePanel = document.getElementById('queue-progress');
+const queueSummary = document.getElementById('queue-summary');
+const queueJobs = document.getElementById('queue-jobs');
+const queueTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Phnom_Penh', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+let queueTimer, queueLoading = false, lastQueueRows;
+
+async function refreshQueue() {
+    clearTimeout(queueTimer);
+    if (queueLoading || document.hidden) return;
+    queueLoading = true;
+    try {
+        const response = await fetch(queuePanel.dataset.url, {headers:{Accept:'application/json'}, cache:'no-store'});
+        if (!response.ok) throw new Error();
+        const {running, dryRun, pending, activeJob, jobs} = await response.json();
+        const summary = [running ? 'Worker running' : 'Worker stopped', dryRun ? 'Dry run' : 'Live delivery', pending + ' queued'].join(' · ');
+        if (queueSummary.textContent !== summary) queueSummary.textContent = summary;
+        const values = jobs.map(job => {
+            let status = job.status;
+            if (job.status === 'queued') {
+                if (job.bot_inflight) status = 'Sending';
+                else if (job.reference === activeJob) status = 'Processing';
+                else if (job.ready_at > Date.now()/1000) status = 'Retry at ' + queueTime.format(job.ready_at * 1000);
+                else status = dryRun ? 'Preview · queued' : 'Queued';
+            }
+            return ['#' + job.reference, [job.name, job.plate].filter(Boolean).join(' · '), job.maintenance,
+                job.channel === 'bot' ? 'Bot' : 'User account', job.error ? status + ' · ' + job.error : status,
+                queueTime.format((job.sent_at || job.scheduled_at) * 1000)];
+        });
+        const snapshot = JSON.stringify(values);
+        if (snapshot !== lastQueueRows) {
+            queueJobs.replaceChildren(...values.map(fields => {
+                const row = document.createElement('tr');
+                for (const field of fields) row.insertCell().textContent = field;
+                return row;
+            }));
+            lastQueueRows = snapshot;
+        }
+    } catch {
+        queueSummary.textContent = 'Worker progress unavailable. Retrying…';
+    } finally {
+        queueLoading = false;
+        if (!document.hidden) queueTimer = setTimeout(refreshQueue, 3000);
+    }
+}
+document.addEventListener('visibilitychange', refreshQueue);
+refreshQueue();

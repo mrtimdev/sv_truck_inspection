@@ -11,6 +11,8 @@ import lombok.NoArgsConstructor;
 public class ManualReminder {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(length = 36)
+    private String requestId;
     private Instant requestedAt;
     private Long truckId;
     private Long driverId; // Previous local assignment, retained for existing rows.
@@ -18,7 +20,8 @@ public class ManualReminder {
     private String maintenance;
     private String maintenanceStatus;
 
-    public ManualReminder(Instant requestedAt, Truck truck, Long hrDriverId, String maintenance, String status) {
+    public ManualReminder(Instant requestedAt, Truck truck, Long hrDriverId, String maintenance, String status, String requestId) {
+        this.requestId = requestId;
         this.requestedAt = requestedAt;
         this.truckId = truck.getId();
         this.hrDriverId = hrDriverId;

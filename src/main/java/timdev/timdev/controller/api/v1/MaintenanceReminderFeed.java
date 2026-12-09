@@ -51,7 +51,7 @@ public class MaintenanceReminderFeed {
         this.token = ReminderToken.load(token);
     }
 
-    public record Due(String key, String plate, String maintenance, MaintenanceColor status, double balance,
+    public record Due(String key, String slotKey, long scheduledAt, Long driverId, String plate, String maintenance, MaintenanceColor status, double balance,
                       String phone, List<String> phoneNumbers, boolean allRegistered, String username, String driverName, String driverNativeName,
                       Double currentKm, Double dueKm) {}
 
@@ -135,26 +135,49 @@ public class MaintenanceReminderFeed {
         };
     }
 
-    @Transactional
-    public int queueManualRun() {
-        Instant now = Instant.now();
-        manual.deleteByRequestedAtLessThanEqual(now.minus(Duration.ofDays(1)));
-        List<ManualReminder> requests = new ArrayList<>();
+    private record ManualItem(Long truckId, Long driverId, String maintenance, String status) {}
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public int queueManualRun(java.util.UUID requestId) {
         var drivers = directory.all();
+        if (trucks.findFirstByOrderByIdAsc().isEmpty()) return 0;
+        Instant now = Instant.now();
+        Instant cutoff = now.minus(Duration.ofDays(1));
+        manual.deleteByRequestedAtLessThanEqual(cutoff);
+        if (requestId != null && manual.existsByRequestId(requestId.toString())) return 0;
+        var pending = requestId == null ? pendingManualItems(cutoff) : new java.util.HashSet<ManualItem>();
+        List<ManualReminder> requests = new ArrayList<>();
         for (Truck truck : trucks.findAll()) {
             var assignment = HrDriverDirectory.match(drivers, truck.getLicensePlate());
-            for (Work work : Work.values()) queueIfDue(requests, now, truck, work, assignment);
+            for (Work work : Work.values()) queueIfDue(requests, pending, now, truck, work, assignment, requestId);
         }
         manual.saveAll(requests);
         return requests.size();
     }
 
-    private void queueIfDue(List<ManualReminder> requests, Instant now, Truck truck, Work work, Assignment assignment) {
+    private java.util.Set<ManualItem> pendingManualItems(Instant cutoff) {
+        var recent = manual.findByRequestedAtAfterOrderById(cutoff);
+        var keys = recent.stream().map(m -> "manual/" + m.getId()).toList();
+        var completed = keys.isEmpty() ? java.util.Set.<String>of() : attempts.completedManualKeys(keys);
+        return recent.stream()
+                .filter(m -> !completed.contains("manual/" + m.getId()))
+                .map(m -> new ManualItem(m.getTruckId(), m.getHrDriverId(), m.getMaintenance(), m.getMaintenanceStatus()))
+                .collect(Collectors.toSet());
+    }
+
+    private void queueIfDue(List<ManualReminder> requests, java.util.Set<ManualItem> pending, Instant now, Truck truck, Work work, Assignment assignment, java.util.UUID requestId) {
         MaintenanceColor status = work.color.apply(truck);
         if (status == MaintenanceColor.RED || status == MaintenanceColor.YELLOW) {
-            if (blocked(truck, work, status, assignment.warning())) return;
-            requests.add(new ManualReminder(now, truck, assignment.driver().id(), work.label, status.name()));
+            if (blocked(truck, work, status, assignment)) return;
+            if (!pending.add(new ManualItem(truck.getId(), assignment.driver().id(), work.label, status.name()))) return;
+            requests.add(new ManualReminder(now, truck, assignment.driver().id(), work.label, status.name(), requestId == null ? null : requestId.toString()));
         }
+    }
+
+    private boolean blocked(Truck truck, Work work, MaintenanceColor status, Assignment assignment) {
+        // An active, assigned driver can start the bot even when HR has no phone on file.
+        if (assignment.driver() != null && assignment.driver().isCurrentFor(truck.getLicensePlate())) return false;
+        return blocked(truck, work, status, assignment.warning());
     }
 
     private boolean blocked(Truck truck, Work work, MaintenanceColor status, String warning) {
@@ -189,6 +212,19 @@ public class MaintenanceReminderFeed {
         return ResponseEntity.noContent().build();
     }
 
+    public record Recipient(Long id, String name, List<String> phones) {}
+
+    @GetMapping("/api/v1/maintenance-reminders/drivers")
+    public ResponseEntity<List<Recipient>> drivers(@RequestHeader(value = "X-Reminder-Token", defaultValue = "") String supplied) {
+        if (!authorized(supplied)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        var preferences = phones.preferredNumbers();
+        return ResponseEntity.ok(directory.all().stream()
+                .filter(driver -> driver.id() != null && "ACTIVE".equals(driver.status()))
+                .map(driver -> driver.withPreferredPhone(preferences.get(driver.id())))
+                .map(driver -> new Recipient(driver.id(), driver.displayName(), driver.phones()))
+                .toList());
+    }
+
     @GetMapping("/api/v1/maintenance-reminders/due")
     @Transactional
     public ResponseEntity<List<Due>> due(@RequestHeader(value = "X-Reminder-Token", defaultValue = "") String supplied) {
@@ -216,12 +252,13 @@ public class MaintenanceReminderFeed {
                     MaintenanceColor status = work.color.apply(truck);
                     if ((status == MaintenanceColor.RED || status == MaintenanceColor.YELLOW)
                             && status.name().equals(request.getMaintenanceStatus())) {
-                        if (blocked(truck, work, status, assignment.warning())) continue;
+                        if (blocked(truck, work, status, assignment)) continue;
                         if (!assignment.driver().id().equals(request.getHrDriverId())) {
                             blocked(truck, work, status, "Queued driver assignment changed. Request a new reminder.");
                             continue;
                         }
-                        result.add(message("manual/" + request.getId(), truck, work, status, assignment.driver(), preferences));
+                        String key = "manual/" + request.getId();
+                        result.add(message(key, key, request.getRequestedAt(), truck, work, status, assignment.driver(), preferences));
                     }
                 }
             }
@@ -255,18 +292,20 @@ public class MaintenanceReminderFeed {
         MaintenanceColor status = work.color.apply(truck);
         LocalTime time = slotFor(status, red, yellow);
         if (time == null || now.toLocalTime().isBefore(time)) return;
-        if (blocked(truck, work, status, assignment.warning())) return;
+        if (blocked(truck, work, status, assignment)) return;
         String key = String.join("/", now.toLocalDate().toString(), truck.getId().toString(),
                 "hr-" + assignment.driver().id(), work.label, status.name());
         if (deliveryRevision != null && !deliveryRevision.isEmpty()) key += "/" + deliveryRevision;
-        result.add(message(key, truck, work, status, assignment.driver(), preferences));
+        String slotKey = String.join("/", now.toLocalDate().toString(), truck.getId().toString(), work.label, time.toString());
+        Instant scheduledAt = now.toLocalDate().atTime(time).atZone(ZoneId.of("Asia/Phnom_Penh")).toInstant();
+        result.add(message(key, slotKey, scheduledAt, truck, work, status, assignment.driver(), preferences));
     }
 
-    private static Due message(String key, Truck truck, Work work, MaintenanceColor status, HrDriverDirectory.Entry driver, Map<Long, String> preferences) {
+    private static Due message(String key, String slotKey, Instant scheduledAt, Truck truck, Work work, MaintenanceColor status, HrDriverDirectory.Entry driver, Map<Long, String> preferences) {
         String preferred = preferences.get(driver.id());
         boolean allRegistered = preferred == null || !driver.phones().contains(preferred);
         driver = driver.withPreferredPhone(preferred);
-        return new Due(key, truck.getLicensePlate(), work.label, status, work.balance.apply(truck), driver.phone(), driver.phones(), allRegistered, null,
+        return new Due(key, slotKey, scheduledAt.getEpochSecond(), driver.id(), truck.getLicensePlate(), work.label, status, work.balance.apply(truck), driver.phone(), driver.phones(), allRegistered, driver.telegramUsername(),
                 driver.latinName(), driver.name(), truck.getCurrentKm(),
                 work.target.apply(truck));
     }

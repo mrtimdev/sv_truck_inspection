@@ -61,7 +61,7 @@ public class SecurityConfig {
                                                 .permitAll()
 
                                                 // The reminder feed validates its dedicated worker token.
-                                                .requestMatchers("/api/v1/maintenance-reminders/due", "/api/v1/maintenance-reminders/attempt").permitAll()
+                                                .requestMatchers("/api/v1/maintenance-reminders/due", "/api/v1/maintenance-reminders/drivers", "/api/v1/maintenance-reminders/attempt").permitAll()
 
                                                 // API endpoints
                                                 .requestMatchers("/api/v1/auth/**").permitAll()

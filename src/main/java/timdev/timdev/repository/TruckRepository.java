@@ -19,6 +19,10 @@ import timdev.timdev.entity.Truck;
 @Repository
 public interface TruckRepository extends JpaRepository<Truck, Long> {
 
+    // Serialize fleet-wide manual queue requests on a stable row before reading pending jobs.
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Truck> findFirstByOrderByIdAsc();
+
     @Query("SELECT t.id FROM Truck t WHERE t.id > :afterId AND t.id <= :maxId ORDER BY t.id")
     List<Long> findSyncIds(@Param("afterId") Long afterId, @Param("maxId") Long maxId, Pageable pageable);
 

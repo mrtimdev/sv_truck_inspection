@@ -338,6 +338,25 @@ class MaintenanceReminderFlowTest {
         mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get(settings + "/monitor").with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("0 scheduled · 0 blocked")));
+        String clickId = java.util.UUID.randomUUID().toString();
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<Integer> click = () -> {
+                start.await();
+                var response = mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true").param("requestId",clickId)
+                        .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
+                        .andExpect(status().isOk()).andReturn().getResponse();
+                return com.jayway.jsonpath.JsonPath.read(response.getContentAsString(), "$.queued");
+            };
+            var first = pool.submit(click);
+            var second = pool.submit(click);
+            start.countDown();
+            assertThat(java.util.List.of(first.get(), second.get()))
+                    .containsExactlyInAnyOrder(2, 0);
+        } finally {
+            pool.shutdownNow();
+        }
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true"))
                 .andExpect(redirectedUrl(settings));
         String firstRun = mvc.perform(get(feed).header("X-Reminder-Token","test-secret"))
@@ -353,8 +372,24 @@ class MaintenanceReminderFlowTest {
                 .andExpect(jsonPath("$[0].allRegistered").value(true));
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true")
                 .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(2));
-        mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(jsonPath("$.length()").value(4));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(0));
+        mvc.perform(get(feed).header("X-Reminder-Token","test-secret")).andExpect(jsonPath("$.length()").value(2));
+        String nextClick = java.util.UUID.randomUUID().toString();
+        mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true").param("requestId", nextClick)
+                .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(2))
+                .andExpect(jsonPath("$.nextRequestId").isNotEmpty());
+        mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true").param("requestId", nextClick)
+                .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(0));
+        jdbc.update("delete from manual_reminder where request_id=?", nextClick);
+        String delivered = com.jayway.jsonpath.JsonPath.read(firstRun, "$[0].key");
+        jdbc.update("insert into reminder_attempt(id,reminder_key,outcome,occurred_at,plate,maintenance,status,detail) values(?,?,?,?,?,?,?,?)",
+                java.util.UUID.randomUUID(), delivered, "Sent", java.sql.Timestamp.from(java.time.Instant.now()), "TEST-1", "Shoot fats", "RED", "Delivered");
+        mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true")
+                .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(1));
+        jdbc.update("delete from reminder_attempt where reminder_key=?", delivered);
         mvc.perform(post(settings).with(admin).with(csrf()).param("count","2").param("dailyTime","00:00","00:01"))
                 .andExpect(flash().attributeExists("success"));
         mvc.perform(get(settings).with(admin)).andExpect(status().isOk())

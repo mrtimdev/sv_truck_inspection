@@ -49,6 +49,16 @@ sudo systemctl status sv_truck_fats
 
 sudo journalctl -u sv_truck_fats.service -f
 
+sudo systemctl daemon-reload
+sudo systemctl restart mtproto-reminders.service
+sudo systemctl stop mtproto-reminders.service
+
+sudo journalctl -u mtproto-reminders -f
+
+
+scp -P 2236 ./Archive.zip deverloper@154.26.134.117:~/mtproto-reminders/
+
+
 [Unit]
 Description=SV Services Checker Application
 After=syslog.target

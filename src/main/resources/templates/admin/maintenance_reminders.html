@@ -91,12 +91,22 @@
         <h2 class="text-lg font-bold"><i aria-hidden="true" class="fas fa-paper-plane"></i> On-demand reminders</h2>
         <div class="schedule-body">
         <input type="hidden" name="sendNow" value="true">
-        <p>Queue a reminder for each due or overdue maintenance type on an assigned truck. The worker checks the queue every minute while running.</p>
+        <input type="hidden" name="requestId" th:value="${manualRequestId}">
+        <p>Each click queues a fresh batch for all due and overdue items, including items already pending. The worker picks up new jobs on its next one-minute check.</p>
         <button>Send now</button>
         <p id="queue-result" role="status" aria-live="polite"></p>
         </div>
     </form>
     </div>
+    <section class="schedule-card" id="queue-progress" th:data-url="@{/settings/maintenance-reminders/queue-progress}">
+        <h2>Sending progress</h2>
+        <div class="schedule-body">
+            <p id="queue-summary" role="status">Loading worker queue…</p>
+            <div class="queue-log"><table><caption>Latest 30 reminder jobs · Phnom Penh time</caption>
+                <thead><tr><th>Job</th><th>Driver / truck</th><th>Reminder</th><th>Channel</th><th>Status</th><th>Time</th></tr></thead>
+                <tbody id="queue-jobs"></tbody></table></div>
+        </div>
+    </section>
     <script defer th:src="@{/js/maintenance-reminders.js}"></script>
 
     <section>

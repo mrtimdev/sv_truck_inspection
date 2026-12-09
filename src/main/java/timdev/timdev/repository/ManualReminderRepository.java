@@ -7,5 +7,6 @@ import timdev.timdev.entity.ManualReminder;
 
 public interface ManualReminderRepository extends JpaRepository<ManualReminder, Long> {
     List<ManualReminder> findByRequestedAtAfterOrderById(Instant cutoff);
+    boolean existsByRequestId(String requestId);
     void deleteByRequestedAtLessThanEqual(Instant cutoff);
 }

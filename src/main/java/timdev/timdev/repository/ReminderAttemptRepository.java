@@ -9,6 +9,9 @@ import timdev.timdev.entity.ReminderAttempt;
 public interface ReminderAttemptRepository extends JpaRepository<ReminderAttempt, java.util.UUID> {
     java.util.Optional<ReminderAttempt> findFirstByPlateAndOutcomeAndReceiptTrackedTrueOrderByOccurredAtDescIdDesc(String plate, String outcome);
 
+    @Query("select distinct a.reminderKey from ReminderAttempt a where a.reminderKey in :keys and a.outcome in ('Sent', 'Failed')")
+    java.util.Set<String> completedManualKeys(List<String> keys);
+
     String FILTER = " from ReminderAttempt a where (:plate='' or a.plate=:plate) "
             + "and (:maintenance='' or a.maintenance=:maintenance) and (:status='' or a.status=:status) "
             + "and (:outcome='' or a.outcome=:outcome) and a.occurredAt >= :start and a.occurredAt < :end ";
