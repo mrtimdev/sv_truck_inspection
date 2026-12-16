@@ -32,7 +32,7 @@ public class MaintenanceReminderController {
     @PostMapping(params = "sendNow", headers = "X-Requested-With!=XMLHttpRequest")
     public String sendNow(@RequestParam(required = false) UUID requestId, RedirectAttributes flash) {
         int count = feed.queueManualRun(requestId);
-        flash.addFlashAttribute("success", count == 0 ? "No new reminders queued. Due items may already be pending. Check Reminder history for assignment warnings."
+        flash.addFlashAttribute("success", count == 0 ? "No new due items to queue. Previously requested reminders are counted once, including removed jobs."
                 : "Reminders queued: " + count + ". The worker will send them when Telegram allows.");
         return "redirect:/settings/maintenance-reminders";
     }
@@ -51,6 +51,27 @@ public class MaintenanceReminderController {
         try {
             var progress = reminderWorkerClient.get().uri("/internal/queue-progress").retrieve().body(Map.class);
             return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(progress);
+        } catch (org.springframework.web.client.RestClientException unavailable) {
+            return org.springframework.http.ResponseEntity.status(503).build();
+        }
+    }
+
+    @PostMapping("/queue-control")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> controlQueue(@RequestParam String action,
+                                                                   @RequestParam(required = false) Long reference) {
+        if (!Set.of("pause", "start", "remove", "requeue", "clear-history").contains(action)
+                || (Set.of("remove", "requeue").contains(action) && (reference == null || reference < 1)))
+            return org.springframework.http.ResponseEntity.badRequest().build();
+        Map<String, Object> command = new HashMap<>();
+        command.put("action", action);
+        if (reference != null) command.put("reference", reference);
+        try {
+            return org.springframework.http.ResponseEntity.ok(reminderWorkerClient.post().uri("/internal/queue-control")
+                    .body(command).retrieve().body(Map.class));
+        } catch (org.springframework.web.client.HttpClientErrorException.Conflict conflict) {
+            return org.springframework.http.ResponseEntity.status(409).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(conflict.getResponseBodyAsString());
         } catch (org.springframework.web.client.RestClientException unavailable) {
             return org.springframework.http.ResponseEntity.status(503).build();
         }

@@ -377,7 +377,7 @@ class MaintenanceReminderFlowTest {
         String nextClick = java.util.UUID.randomUUID().toString();
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true").param("requestId", nextClick)
                 .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(2))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(0))
                 .andExpect(jsonPath("$.nextRequestId").isNotEmpty());
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true").param("requestId", nextClick)
                 .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
@@ -388,7 +388,7 @@ class MaintenanceReminderFlowTest {
                 java.util.UUID.randomUUID(), delivered, "Sent", java.sql.Timestamp.from(java.time.Instant.now()), "TEST-1", "Shoot fats", "RED", "Delivered");
         mvc.perform(post(settings).with(admin).with(csrf()).param("sendNow","true")
                 .header("X-Requested-With","XMLHttpRequest").accept("application/json"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(0));
         jdbc.update("delete from reminder_attempt where reminder_key=?", delivered);
         mvc.perform(post(settings).with(admin).with(csrf()).param("count","2").param("dailyTime","00:00","00:01"))
                 .andExpect(flash().attributeExists("success"));

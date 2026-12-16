@@ -1,33 +1,17 @@
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: sv_mysql
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: sv_service_checker
-      MYSQL_USER: root
-      MYSQL_PASSWORD: password
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-
   app:
-    build: .
-    container_name: sv_service_checker_app
-    restart: on-failure
+    image: eclipse-temurin:17-jre
+    container_name: engine-oil-greasing-system
+    working_dir: /app
+    command: ["java", "-jar", "app.jar"]
     ports:
-      - "8081:8081"
-    depends_on:
-      - mysql
+      - "127.0.0.1:${APP_PORT:-8082}:${APP_PORT:-8082}"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sv_service_checker?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: password
-      MAINTENANCE_REMINDER_TOKEN: ${MAINTENANCE_REMINDER_TOKEN:-}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-    command: ["./mvnw", "spring-boot:run"]
-
-volumes:
-  mysql_data:
+      DB_HOST: host.docker.internal
+      HR_DRIVERS_URL: http://host.docker.internal:8083/api/drivers
+      TZ: Asia/Phnom_Penh
+    volumes:
+      - ./target/timdev-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+      - ./src/main/resources/application.properties:/app/application.properties:ro
+      - ./src/main/resources/templates:/app/src/main/resources/templates:ro
+      - ./uploads:/app/uploads

@@ -143,9 +143,8 @@ public class MaintenanceReminderFeed {
         if (trucks.findFirstByOrderByIdAsc().isEmpty()) return 0;
         Instant now = Instant.now();
         Instant cutoff = now.minus(Duration.ofDays(1));
-        manual.deleteByRequestedAtLessThanEqual(cutoff);
         if (requestId != null && manual.existsByRequestId(requestId.toString())) return 0;
-        var pending = requestId == null ? pendingManualItems(cutoff) : new java.util.HashSet<ManualItem>();
+        var pending = legacyManualItems(cutoff);
         List<ManualReminder> requests = new ArrayList<>();
         for (Truck truck : trucks.findAll()) {
             var assignment = HrDriverDirectory.match(drivers, truck.getLicensePlate());
@@ -155,12 +154,9 @@ public class MaintenanceReminderFeed {
         return requests.size();
     }
 
-    private java.util.Set<ManualItem> pendingManualItems(Instant cutoff) {
-        var recent = manual.findByRequestedAtAfterOrderById(cutoff);
-        var keys = recent.stream().map(m -> "manual/" + m.getId()).toList();
-        var completed = keys.isEmpty() ? java.util.Set.<String>of() : attempts.completedManualKeys(keys);
-        return recent.stream()
-                .filter(m -> !completed.contains("manual/" + m.getId()))
+    private java.util.Set<ManualItem> legacyManualItems(Instant cutoff) {
+        return manual.findByRequestedAtAfterOrderById(cutoff).stream()
+                .filter(m -> m.getDueKm() == null)
                 .map(m -> new ManualItem(m.getTruckId(), m.getHrDriverId(), m.getMaintenance(), m.getMaintenanceStatus()))
                 .collect(Collectors.toSet());
     }
@@ -169,8 +165,11 @@ public class MaintenanceReminderFeed {
         MaintenanceColor status = work.color.apply(truck);
         if (status == MaintenanceColor.RED || status == MaintenanceColor.YELLOW) {
             if (blocked(truck, work, status, assignment)) return;
+            Double dueKm = work.target.apply(truck);
+            if (manual.existsByTruckIdAndHrDriverIdAndMaintenanceAndMaintenanceStatusAndDueKm(
+                    truck.getId(), assignment.driver().id(), work.label, status.name(), dueKm)) return;
             if (!pending.add(new ManualItem(truck.getId(), assignment.driver().id(), work.label, status.name()))) return;
-            requests.add(new ManualReminder(now, truck, assignment.driver().id(), work.label, status.name(), requestId == null ? null : requestId.toString()));
+            requests.add(new ManualReminder(now, truck, assignment.driver().id(), work.label, status.name(), dueKm, requestId == null ? null : requestId.toString()));
         }
     }
 
@@ -233,7 +232,7 @@ public class MaintenanceReminderFeed {
         }
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Phnom_Penh"));
         List<Due> result = new ArrayList<>();
-        var requests = manual.findByRequestedAtAfterOrderById(Instant.now().minus(Duration.ofDays(1)));
+        var requests = manual.findByDueKmIsNotNullOrRequestedAtAfterOrderById(Instant.now().minus(Duration.ofDays(1)));
         var shared = schedules.findById(DriverReminderSchedule.SHARED_ID);
         if (requests.isEmpty() && shared.isPresent()
                 && shared.get().slots().keySet().stream().noneMatch(t -> !t.isAfter(now.toLocalTime()))) return ResponseEntity.ok(result);
@@ -251,7 +250,8 @@ public class MaintenanceReminderFeed {
                     if (!work.label.equals(request.getMaintenance())) continue;
                     MaintenanceColor status = work.color.apply(truck);
                     if ((status == MaintenanceColor.RED || status == MaintenanceColor.YELLOW)
-                            && status.name().equals(request.getMaintenanceStatus())) {
+                            && status.name().equals(request.getMaintenanceStatus())
+                            && (request.getDueKm() == null || request.getDueKm().equals(work.target.apply(truck)))) {
                         if (blocked(truck, work, status, assignment)) continue;
                         if (!assignment.driver().id().equals(request.getHrDriverId())) {
                             blocked(truck, work, status, "Queued driver assignment changed. Request a new reminder.");

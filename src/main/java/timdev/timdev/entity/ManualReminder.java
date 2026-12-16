@@ -19,8 +19,10 @@ public class ManualReminder {
     private Long hrDriverId;
     private String maintenance;
     private String maintenanceStatus;
+    private Double dueKm;
 
-    public ManualReminder(Instant requestedAt, Truck truck, Long hrDriverId, String maintenance, String status, String requestId) {
+    public ManualReminder(Instant requestedAt, Truck truck, Long hrDriverId, String maintenance, String status, Double dueKm, String requestId) {
+        this.dueKm = dueKm;
         this.requestId = requestId;
         this.requestedAt = requestedAt;
         this.truckId = truck.getId();
